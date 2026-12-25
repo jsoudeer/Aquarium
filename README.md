@@ -11,6 +11,8 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 - 22 espèces à faire éclore, avec garde-robe et friandises
 - Gros plans : un poisson vient se coller à la vitre et te suit du regard
 - 10 chaînes (ambiances), dont Rétro HD et Briques
+- Œufs livrés dans un sachet, à faire éclater au-dessus de la télé
+- Réglages : FPS, qualité d'image, vibrations, mouvements du téléphone, son
 - 8 mini-jeux, défis du jour, album photo, mode nuit
 - 3 tailles d'aquarium (6, 12 et 20 poissons), de plus en plus peuplées, en vertical ou en horizontal
 
@@ -21,7 +23,10 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 | Glisser sur le cadre ou le fond | Tourner l'aquarium |
 | Glisser sur la vitre | Les poissons suivent le doigt |
 | Toucher un poisson | Le câliner |
-| Toquer à la vitre | Le plus proche vient en gros plan, plus détaillé |
+| Toquer deux fois à la vitre | Le plus proche vient en gros plan, plus détaillé |
+| Toucher la trémie, sur le toit | Nourrir les poissons |
+| Secouer le cadre de gauche à droite | L'eau déborde par l'ouverture du toit |
+| Tapoter le sachet | Faire éclater l'œuf |
 | Deux doigts | Zoomer et tourner |
 
 ## Installer sur le téléphone
@@ -57,6 +62,7 @@ Puis ouvrir http://localhost:8000.
 | `decor.js`, `grand.js` | Décors, et pièces ajoutées aux tailles 2 et 3 |
 | `art.js` | Pixel art des poissons et accessoires |
 | `jeux.js`, `objets.js` | Mini-jeux, jouets et musique |
+| `effets.js` | Débordements, flaque, œuf dans son sachet |
 | `post.js` | Reflets dynamiques, flou et finition de l'image |
 | `sw.js`, `manifest.webmanifest` | Installation et jeu hors ligne |
 | `vendor/` | Three.js 0.170 (MIT), polices Fredoka et Pixelify Sans (OFL) |

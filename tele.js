@@ -15,8 +15,8 @@ export function setSize(n,land=false){
   const wide=land&&n>1,sx=(land?[0,1,1.75,2.62]:[0,1,1.25,1.5])[n],sy=(land?[0,1,1.18,1.46]:[0,1,1.38,1.78])[n],sz=[0,1,1.17,1.36][n],ant=wide?.62+.06*(n-1):land?.6:1+.1*(n-1);HN=wide?5.4:4.2;NE=wide?6.6:5;CS=wide?.66:1;
   HA=1.52*sx;HB=1.33*sy;HY=-.85+HB;BOT=wide?-1.52-.03*(n-1):-1.9-.08*(n-1);const top=HY+HB+(wide?.3:.35);FA=HA+.43;FB=(top-BOT)/2;CY=(top+BOT)/2;
   ZF=.82*sz;F=ZF+.52;ZB=-1.05*sz;BA=FA-.09;BB=FB-.11;YT=HY+HB+.03;LEVEL=YT-.42;
-  const kz=(ZF+.13-ZB-.05)/1.95,hi=CY+BB+(wide?.5+.07*n:1.4*ant),lo=BOT-.2,kx=(BA-IN)/1.79,ky=(land?[0,1,1.06,1.16]:[0,1,1.13,1.27])[n],k=n===1?kx:ky*.98;
-  Object.assign(D,{n,wide:land,pano:wide,sx,sy,sz,ant,kx,ky,k,rx:kx/k,kz,oz:ZB+.05+kz,lo:[-(BA-.11),YB,ZB+.03],hi:[BA-.11,LEVEL+.03,ZF+.3],bot:BOT,halfW:FA*1.108,halfH:(hi-lo)/2+.075,eye:(hi+lo)/2-.255,places:SIZES[n].places});if(n===3)REF[key]={w:D.halfW,h:D.halfH,s:sz};D.ref=REF[key];
+  const kz=(ZF+.13-ZB-.05)/1.95,hi=CY+BB+(wide?1:1.4*Math.max(ant,.72)),lo=BOT-.2,kx=(BA-IN)/1.79,ky=(land?[0,1,1.06,1.16]:[0,1,1.13,1.27])[n],k=n===1?kx:ky*.98;
+  Object.assign(D,{n,wide:land,pano:wide,sx,sy,sz,ant,kx,ky,k,rx:kx/k,kz,oz:ZB+.05+kz,lo:[-(BA-.11),YB,ZB+.03],hi:[BA-.11,LEVEL+.03,ZF+.3],bot:BOT,halfW:FA*1.108,halfH:(hi-lo)/2+.075,eye:(hi+lo)/2-.255,places:SIZES[n].places});D.topY=CY+FB;D.half=FA;D.front=F+.05;D.hole={x:0,y:CY+FB+.09,z:.14,r:.36};D.bec={y:CY+FB+.05,l:F+.1-.14-.36};D.hop={x:-Math.min(BA*.56,1.62),y:0,z:.18};if(n===3)REF[key]={w:D.halfW,h:D.halfH,s:sz};D.ref=REF[key];
   // passage des repères du petit bac à ceux du bac courant
   D.x=x=>x*D.kx;D.z=z=>z*D.kz+D.oz;D.y=y=>YB+(y-YB)*(LEVEL-YB)/2.35;
 }
@@ -69,7 +69,7 @@ export function buildTele(host,wetGLSL,U){
   {const L=[],q=.2,sg=new THREE.CylinderGeometry(.058,.06,.045,20).translate(0,.02,0),up=new V(0,1,0),n=new V(),Q=new THREE.Quaternion(),W=D.pano,cyc=W?-1.18:-1.38;const inO=(x,y,d)=>(Math.abs(x/(FA-d))**NE+Math.abs((y-CY)/(FB-d))**NE)<1;
     for(let i=-30;i<30;i++)for(let j=-16;j<30;j++){const x=(i+.5)*q,y=(j+.5)*q-.02;if(y>-.9||!inO(x,y,.16)||holeR(x,y,HA+.2,HB+.2)<1)continue;if(y<-.9&&(x>FA-(W?1.0:1.32)||x<-(FA-.47)+(W?14+big*4:10+big*2)*.115+.1&&y>(W?-1.42:-1.72)&&y<(W?-.99:-1.08)||x>(W?FA-2.2:-.2)&&y>(W?-1.4:-1.62)&&y<(W?-1:-1.1)))continue;const e=.02;n.set(-(faceZ(x+e,y)-faceZ(x-e,y))/(2*e),-(faceZ(x,y+e)-faceZ(x,y-e))/(2*e),1).normalize();L.push([new V(x,y,faceZ(x,y)-.004),n.clone()]);}
     {let x0=9,y0=9;for(let i=0;i<1600;i++){const t=i/1600*TAU,a=hole(t,.0),b=outer(t,0),x=lerp(a[0],b[0],.55),y=lerp(a[1],b[1],.55);if(y<-.86||Math.hypot(x-x0,y-y0)<q)continue;x0=x;y0=y;const e=.02;n.set(-(faceZ(x+e,y)-faceZ(x-e,y))/(2*e),-(faceZ(x,y+e)-faceZ(x,y-e))/(2*e),1).normalize();L.push([new V(x,y,faceZ(x,y)-.004),n.clone()]);}}
-    for(let j=0;j<20;j++){const z=ZF-.1-j*q;if(z<ZB+.12)break;for(let i=-30;i<30;i++){const x=(i+.5)*q,A=bodyA(z),Bz=bodyB(z);if(Math.abs(x)>A-.42||(Math.abs(x)<.48&&z>-.22&&z<.45)||Math.hypot(x,z-ZB*.476)<.36*D.ant)continue;const y=CY+Bz*Math.max(0,1-Math.abs(x/A)**NE)**(1/NE),x2=x+.02,y2=CY+Bz*Math.max(0,1-Math.abs(x2/A)**NE)**(1/NE);n.set(-(y2-y)/.02,1,0).normalize();L.push([new V(x,y-.003,z),n.clone()]);}}
+    for(let j=0;j<20;j++){const z=ZF-.1-j*q;if(z<ZB+.12)break;for(let i=-30;i<30;i++){const x=(i+.5)*q,A=bodyA(z),Bz=bodyB(z);if(Math.abs(x)>A-.42||Math.hypot(x,z-.14)<.56||(Math.abs(x)<.24&&z>.3)||(Math.abs(x-D.hop.x)<.42&&Math.abs(z-D.hop.z)<.4)||Math.hypot(x,z-ZB*.476)<.36*D.ant)continue;const y=CY+Bz*Math.max(0,1-Math.abs(x/A)**NE)**(1/NE),x2=x+.02,y2=CY+Bz*Math.max(0,1-Math.abs(x2/A)**NE)**(1/NE);n.set(-(y2-y)/.02,1,0).normalize();L.push([new V(x,y-.003,z),n.clone()]);}}
     const o=new THREE.InstancedMesh(sg,new THREE.MeshBasicMaterial(),L.length),m=new THREE.Matrix4(),one=new V(1,1,1);L.forEach(([p,k],i)=>{Q.setFromUnitVectors(up,k);o.setMatrixAt(i,m.compose(p,Q,one));});o.frustumCulled=false;o.visible=false;tank.add(o);parts.studs=[o];}
   // boutons de façade
   const W=D.pano,dots=[],nc=W?14+big*4:10+big*2,cyb=W?.42:(BOT+1.9)*.5;for(let j=0;j<(W?3:5);j++)for(let i=0;i<nc;i++){const x=-(FA-.47)+i*.115+(j%2?.057:0),y=(W?-1.32:-1.6+cyb)+j*.11;dots.push(put(new THREE.CylinderGeometry(.031,.031,.03,12),x,y,faceZ(x,y)-.008,Math.PI/2));}mesh('dark',join(dots));
@@ -83,8 +83,23 @@ export function buildTele(host,wetGLSL,U){
   const plate=mesh('plate',new THREE.PlaneGeometry(.86,.2));plate.position.set(mid,W?-1.13:-1.26+cyb,faceZ(mid,W?-1.13:-1.26+cyb)+.008);plate.rotation.set(.06,.02,0);
   // pieds
   const feet=[];for(const x of[-(FA-.7),FA-.7])for(const[z,r]of[[ZF-.12,.16+big*.02],[ZB+.3,.14+big*.02]])feet.push(put(new THREE.CylinderGeometry(r,r*.72,.34,24),x,CY-bodyB(z)-.1,z,z>0?-.14:.14,0,x>0?.16:-.16));mesh('feet',join(feet));
-  // trappe à granulés
-  const hatch=new THREE.Group();hatch.position.set(0,CY+BB-.005,-.12);tank.add(hatch);mesh('knob',put(new RoundedBoxGeometry(.78,.07,.5,4,.03),0,.01,.27),hatch);mesh('edge',put(new THREE.CapsuleGeometry(.025,.2,4,10),0,.06,.45,0,0,Math.PI/2),hatch);mesh('dark',put(new RoundedBoxGeometry(.68,.03,.42,2,.012),0,CY+BB-.02,.15));
+  // toit : une ouverture ronde avec l'eau au fond et un bec verseur vers l'avant
+  const {hole:ho,bec,hop}=D,top0=CY+BB,ring=(r,y)=>new THREE.Vector2(r,y);
+  mesh('knob',put(new THREE.LatheGeometry([ring(ho.r,top0-.12),ring(ho.r,ho.y-.03),ring(ho.r+.03,ho.y),ring(ho.r+.07,ho.y-.02),ring(ho.r+.1,top0-.08)],56),0,0,ho.z));
+  mesh('edge',put(new THREE.TorusGeometry(ho.r+.035,.03,12,64),0,ho.y,ho.z,Math.PI/2));
+  {const U0=new THREE.Shape();U0.absarc(0,0,.14,Math.PI,TAU,false);U0.lineTo(.105,0);U0.absarc(0,0,.105,TAU,Math.PI,true);U0.closePath();const L0=bec.l+.06,g=new THREE.ExtrudeGeometry(U0,{depth:L0,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:3,curveSegments:18});g.deleteAttribute('uv');g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));mesh('edge',put(g,0,ho.y+.02,ho.z+ho.r-.04,Math.atan2(ho.y-bec.y,bec.l)));}
+  const pool=new THREE.Mesh(new THREE.CircleGeometry(ho.r-.005,48).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:U,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;${wetGLSL}
+    void main(){float r=length(p.xz);float c=caus(p.xz*.9+uT*.01);vec3 o=mix(mix(uWater,uWaterTop,.8),vec3(1.),clamp(c*.5,0.,.8));o*=.62+.5*smoothstep(.42,.1,r);gl_FragColor=vec4(o,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    }`}));pool.position.set(0,ho.y-.1,ho.z);tank.add(pool);
+  // trémie à granulés, posée à gauche du toit : son étiquette se lit de face
+  const hopper=new THREE.Group(),hy=CY+bodyB(hop.z)*Math.max(0,1-Math.abs(hop.x/bodyA(hop.z))**NE)**(1/NE)-.03;hopper.position.set(hop.x,hy,hop.z);tank.add(hopper);D.hop.y=hy;
+  mesh('edge',new RoundedBoxGeometry(.64,.72,.46,4,.06).translate(0,.34,0),hopper);mesh('knob',put(new RoundedBoxGeometry(.8,.1,.62,4,.04),0,.72,0),hopper);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(.56,.42),new THREE.MeshBasicMaterial({toneMapped:false,map:(()=>{const t=canvasTex(24,18,g=>{const r=(c,...a)=>{g.fillStyle=c;for(let i=0;i<a.length;i+=4)g.fillRect(a[i],a[i+1],a[i+2],a[i+3]);};r('#2a1c3a',1,0,22,18,0,1,24,16);r('#fff4d6',1,1,22,16);
+    r('#c9562f',12,8,8,5,13,7,6,7,20,9,1,3,10,8,1,1,9,7,1,2,10,11,1,1,9,11,1,2);r('#ff9a3c',13,8,6,3,12,9,2,2);r('#2a1c3a',18,9,1,1);r('#fff4d6',20,10,1,1);r('#a8642e',4,3,2,2,8,4,2,2,5,8,2,2,3,12,2,2);r('#d98a45',4,3,1,1,8,4,1,1,5,8,1,1,3,12,1,1);});t.magFilter=THREE.NearestFilter;return t;})()}));sign.position.set(0,.44,.238);hopper.add(sign);
+  const hatch=new THREE.Group();hatch.position.set(0,.765,-.29);hopper.add(hatch);mesh('knob',put(new RoundedBoxGeometry(.76,.09,.6,4,.04),0,.035,.3),hatch);mesh('edge',put(new THREE.CapsuleGeometry(.03,.2,4,10),0,.11,.5,0,0,Math.PI/2),hatch);mesh('dark',put(new RoundedBoxGeometry(.64,.03,.5,2,.012),0,.765,0),hopper);
+  const touch=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.15,.9));touch.position.y=.45;touch.visible=false;hopper.add(touch);
   // antennes à ressort
   mesh('knob',put(new THREE.SphereGeometry(.2,28,14,0,TAU,0,Math.PI/2),0,CY+BB-.05,ZB*.476,0,0,0,[1.25*D.ant,.9*D.ant,D.ant]));
   const antennas=[-1,1].map(e=>{const g=new THREE.Group();g.position.set(e*.1*D.ant,CY+BB+.09*D.ant,ZB*.476);g.scale.setScalar(D.ant);tank.add(g);g.userData={rest:-e*(D.pano?1.02:.52),x:0,z:0,vx:0,vz:0};
@@ -126,7 +141,7 @@ export function buildTele(host,wetGLSL,U){
     #include <colorspace_fragment>
     }`});
   const top=new THREE.Mesh(sg,sm);top.renderOrder=4;top.frustumCulled=false;tank.add(top);
-  return{root:tank,top,volume,parts,panes,snow,dial,turn,hatch,antennas};
+  return{root:tank,hopper,top,volume,parts,panes,snow,dial,turn,hatch,antennas};
 }
 
 // une « chaîne » = une ambiance complète

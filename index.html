@@ -102,6 +102,7 @@ body{--w:100vw;--h:100vh;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-
   </button><div id="treats"></div></div>
 </div>
 <p id="msg" role="status" style="margin:0"></p>
+<div id="regl"><button class="ico" id="b-reglages" aria-label="Réglages" aria-expanded="false" title="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/></svg></button><span id="fps" hidden>… FPS</span></div>
 <div id="tag" hidden><b></b><u><i></i></u></div>
 <button id="unfollow">Reculer</button>
 <div id="cadre"><div id="frame"></div><div id="flash"></div><div id="shoot"><p id="ask"></p><button id="shut" aria-label="Déclencher"></button></div></div>
@@ -150,6 +151,9 @@ button:disabled{opacity:.42;cursor:default}
 [data-s=atlantide] .tv{border-color:#f4f1ea;background:linear-gradient(#9cf2e8,#0a74aa 65%,#f6e6c2 66%);box-shadow:0 0 0 2px #e6b84a}
 [data-s=noel] .tv{border-color:#c8142c;background:linear-gradient(#b6ecff,#2f86c4 65%,#f6fbff 66%)}
 [data-s=abysses] .tv{border-color:#2a6b68;background:linear-gradient(#2f8a94,#04222e 65%,#7d8f8c 66%);box-shadow:0 0 0 2px #c9964a}
+#regl{position:fixed;left:calc(14px + var(--sl));top:calc(64px + var(--st));display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}#regl .ico{pointer-events:auto}#b-reglages[aria-expanded=true]{background:var(--btn);color:var(--on)}.playing #regl .ico{display:none}
+#fps{padding:4px 8px 5px;border-radius:13px;background:var(--panel);font-size:13px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums;white-space:pre;text-align:center}.fps:not(.wide) #msg{max-width:min(calc(var(--w) - 172px),420px)!important}
+.set{grid-template-columns:minmax(0,1fr) auto;padding:10px 14px 10px 16px}.set i.sw{display:block;align-self:center;width:52px;height:30px;border-radius:15px;background:var(--line);box-shadow:inset 0 0 0 2px var(--soft);position:relative;transition:.15s}.sw::after{content:'';position:absolute;left:5px;top:5px;width:20px;height:20px;border-radius:10px;background:var(--soft);transition:.15s}.set[aria-checked=true] i.sw{box-shadow:none;background:var(--btn);color:var(--on)}.set[aria-checked=true] .sw::after{left:27px;background:currentColor}
 /* interface sur les côtés en mode horizontal */
 .wide nav{left:calc(10px + var(--sl));translate:none;bottom:auto;top:calc(64px + var(--st));flex-direction:column;gap:2px;padding:5px;border-radius:26px}
 .wide nav button{width:62px;height:calc((var(--h) - 90px)/5);max-height:62px;border-radius:21px;font-size:13px;gap:0}.wide nav svg{width:24px;height:24px}
@@ -159,6 +163,8 @@ button:disabled{opacity:.42;cursor:default}
 .wide #sheet{left:calc(132px + var(--sl));translate:none;top:10px;bottom:10px;max-height:none;width:min(calc(var(--w)*.48),430px)}
 .wide #msg{top:calc(10px + var(--st));max-width:min(calc(var(--w) - 300px),460px)!important}
 .wide #shoot{left:auto;right:calc(16px + var(--sr));bottom:0;top:0;align-content:center}.wide #ask{position:fixed;left:50%;translate:-50% 0;bottom:calc(12px + var(--sb));white-space:nowrap}
+#coins{min-width:92px}.wide #regl{flex-direction:row;align-items:center;left:calc(112px + var(--sl));top:calc(10px + var(--st))}
+.egg #msg{top:auto!important;bottom:calc(96px + var(--sb))}.wide.egg #msg{bottom:calc(12px + var(--sb))}
 .wide #unfollow{bottom:calc(12px + var(--sb))}
 </style>
 <section id="sheet" aria-labelledby="title" inert><header><h2 id="title"></h2><button id="close" aria-label="Fermer">×</button></header><div id="list"></div></section>

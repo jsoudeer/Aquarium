@@ -404,6 +404,8 @@ export function icon(kind,n=0){
   if(kind==='petillant'){const C=[0xff5a7d,0xffb52e,0xffe95a,0x4fe08a,0x4fb4ff,0xb06bff];p.poly([[8.5,1],[11,6],[17,8],[12,11],[13,17],[8.5,13],[4,17],[5,11],[0,8],[6,6]],(x,y)=>C[((x+y)>>1)%6]);p.set(7,7,0xffffff);p.set(8,7,0xffffff);put(0x4a2260);}
   if(kind==='goutte'){const r=ramp(0x6fc8ff);p.poly([[8.5,2],[13,10],[11,15],[6,15],[4,10]],(x,y)=>x<8?r.h:r.m);put(0xffffff);}
   if(kind==='flamme'){p.poly([[8,2],[12,7],[14,11],[12,16],[5,16],[3,11],[6,8]],0xff6a2a);p.poly([[8.5,8],[11,12],[10,16],[6,16],[6,12]],0xffd84a);put(0xa8261a);}
+  if(kind==='fleche'){const r=ramp(0xffc22e);p.poly([[6,2],[11,2],[11,9],[15,9],[8.5,16],[2,9],[6,9]],(x,y)=>x<8?r.l:r.m);put(0x2a1c3a);}
+  if(kind==='bulle'){p.ell(8.5,8.5,6,6,0xbfeaff);p.ell(8.5,8.5,4.6,4.6,0x8fd6f5);p.ell(6.6,6.6,1.4,1.4,0xffffff);put(0xffffff);}
   if(kind==='doigt'){p.ell(8.5,8.5,7,7,0xfff6c8);p.ell(8.5,8.5,4,4,0xffffff);}
   if(kind==='zzz'){for(const[x,y,s]of[[2,9,5],[9,3,5]]){for(let i=0;i<s;i++){p.set(x+i,y,0xffffff);p.set(x+i,y+s,0xffffff);p.set(x+s-1-i,y+i+(i>0?0:0),0xffffff);}p.set(x,y+s-1,0xffffff);}put(0x3a3f7a);}
   if(kind==='heart'){for(const x of[5.6,11.4])p.ell(x,6.4,3.4,3.2,0xff4d73);p.poly([[2.3,7.4],[14.8,7.4],[8.5,15]],0xff4d73);p.ell(5,5.4,1.2,1,0xffd0da);put(0x7a1237);}
