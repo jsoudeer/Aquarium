@@ -9,6 +9,7 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 ## Dans le bac
 
 - 22 espèces à faire éclore, avec garde-robe et friandises
+- Gros plans : un poisson vient se coller à la vitre et te suit du regard
 - 10 chaînes (ambiances), dont Rétro HD et Briques
 - 8 mini-jeux, défis du jour, album photo, mode nuit
 - 3 tailles d'aquarium, en vertical ou en horizontal
@@ -20,6 +21,7 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 | Glisser sur le cadre ou le fond | Tourner l'aquarium |
 | Glisser sur la vitre | Les poissons suivent le doigt |
 | Toucher un poisson | Le câliner |
+| Toquer à la vitre | Le plus proche vient en gros plan, plus détaillé |
 | Deux doigts | Zoomer et tourner |
 
 ## Installer sur le téléphone
