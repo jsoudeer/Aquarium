@@ -12,7 +12,7 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 - Gros plans : un poisson vient se coller à la vitre et te suit du regard
 - 10 chaînes (ambiances), dont Rétro HD et Briques
 - 8 mini-jeux, défis du jour, album photo, mode nuit
-- 3 tailles d'aquarium, en vertical ou en horizontal
+- 3 tailles d'aquarium (6, 12 et 20 poissons), de plus en plus peuplées, en vertical ou en horizontal
 
 ## Gestes
 

@@ -5,6 +5,24 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {limb,put,join,surf,tint,noise,lerp,clamp,smooth,canvasTex} from './decor.js';
 import {D,LEVEL,YB,extX} from './tele.js';
 const V=THREE.Vector3,V2=THREE.Vector2,TAU=Math.PI*2;
+// ---- petits voisins : fretin et poissons sauvages qui peuplent les bacs 2 et 3, un seul appel de dessin par espèce
+const FRY={
+  sardine:['f.....ff......','ff.aaaaaaaa...','.faaaaaaaakaa.','.fbbbbbbbbbbbb','ff.bbbbbbbb...','f.....ff......'],
+  guppy:['......ff......','ff...aaaaa....','fff.aaaaaaaa..','.ffaaaaaaakaa.','..fabbbaaaaaaa','.ffabbbbbbbba.','fff.bbbbbbb...','ff....ff......'],
+  disque:['....fff....','...awaaw...','f.aawaawaa.','ffaawaawka.','ffaawaawaaa','ffaawaawaa.','f.aawaawaa.','...awaaw...','....fff....'],
+  rond:['...ff...','f.aaaa..','ffaaaka.','ffbbaaaa','f.bbbb..','....f...']};
+const TON={nature:[['#7fb7c9','#e8f4f2','#d9654a','#fff'],['#e8b23c','#fff1c4','#c9562f','#5a3a20'],['#5aa2d8','#dff0ff','#27466e','#23406b']],jouet:[['#ff7a9c','#ffe3ea','#ffd23f','#fff'],['#57d0c0','#e6fff6','#ff8a3d','#fff'],['#ffd23f','#fff6cf','#ff5f7e','#ff8a3d']],neon:[['#22e0ff','#c8fbff','#ff3fa8','#fff'],['#ff4fb4','#ffd1ee','#38f2c8','#3a1170'],['#9dff4a','#efffd0','#22b8ff','#174a5a']],noel:[['#e2453f','#ffeae6','#f4f6f0','#fff'],['#4fae6a','#eaf8e6','#f0c04a','#f4f6f0'],['#f3f7fb','#ffffff','#e2453f','#e2453f']],abysses:[['#5f7cff','#bfe0ff','#7af0e0','#dff'],['#8f5be0','#e3c8ff','#58f0d0','#58f0d0'],['#37c9c0','#d3fff4','#7a5cff','#1c2c66']],sakura:[['#f6f1ec','#ffffff','#e8523f','#e8523f'],['#ff9fbd','#fff0f5','#d8506f','#fff'],['#e8743b','#ffe9d2','#b93a2c','#fff']],espace:[['#b58cff','#f0e6ff','#5fe0ff','#fff'],['#ffb45a','#fff0d2','#c04fff','#fff'],['#5fe0ff','#e2fbff','#ff6fb5','#3b2a7a']],atlantide:[['#e9c25a','#fff3cf','#2f9c9a','#fff'],['#3fb6ae','#e2fff8','#e9a93a','#fff'],['#5f8fd6','#e3f0ff','#e9c25a','#f6e4a8']],hd2d:[['#e0a45a','#ffe9c0','#b0503c','#fff'],['#7f9fd0','#e6eefc','#4a4f8a','#fff'],['#cf5f4a','#ffd9b8','#6a2f4a','#ffe6b8']],briques:[['#e3322e','#ffffff','#ffcf1f','#fff'],['#ffcf1f','#fff3b8','#2467d6','#1b1e25'],['#2fa84a','#c8f2b8','#ffcf1f','#fff']]};
+export function fretin(id,n,{wet,U}){
+  const free=new THREE.Group(),ticks=[],d=new THREE.Object3D(),p=new V(),q=new V(),X=1.52*D.sx-.45,ton=TON[id]||TON.nature;
+  const kind=(name,c,N,{shoal=true,px=.024,sp=.2,ph=0,y0=.3,y1=.85})=>{const M=FRY[name],w=M[0].length+2,h=M.length+2,at=(x,y)=>M[y-1]?.[x-1]??'.',col={a:c[0],b:c[1],f:c[2],w:c[3],k:'#14101f'};
+    const t=canvasTex(w,h,g=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=at(x,y);if(v&&v!=='.'){g.fillStyle=col[v];g.fillRect(x,y,1,1);}else if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const e=at(x+a,y+b);return e&&e!=='.';})){g.fillStyle='#1d1838';g.fillRect(x,y,1,1);}}});
+    t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;const o=new THREE.InstancedMesh(new THREE.PlaneGeometry(w*px,h*px),wet(new THREE.MeshBasicMaterial({map:t,alphaTest:.5,side:THREE.DoubleSide})),N);o.frustumCulled=false;free.add(o);
+    const F=[...Array(N)].map((_,i)=>({l:shoal?i*.05+Math.random()*.12:Math.random()*80,a:Math.random()*TAU,r:shoal?.08+.3*Math.sqrt(Math.random()):.05,y:shoal?(Math.random()-.5)*.55:(Math.random()-.5)*.8,k:.7+Math.random()*.7,s:.85+Math.random()*.35,f:1}));
+    const way=(b,t)=>{const a=(t-b.l*4)*sp+ph;p.set(Math.sin(a*1.3)*X*.9,0,D.z(-.02+Math.cos(a*.9+.6*Math.sin(a))*.55));const e=lerp(y0,y1,.5+.5*Math.sin(a*1.7+ph));p.x+=Math.cos(b.a+t*b.k*.8)*b.r;p.z+=Math.sin(b.a+t*b.k*.8)*b.r*.7;p.y=clamp(lerp(YB,LEVEL,e)+b.y+Math.sin(t*1.4+b.a)*.04,YB+.45,LEVEL-.16);p.x=clamp(p.x,-X,X);return p;};
+    ticks.push(t=>{const c=U.uCamT.value;F.forEach((b,i)=>{q.copy(way(b,t+.06));way(b,t);const an=Math.atan2(c.x-p.x,c.z-p.z),s=((q.x-p.x)*Math.cos(an)-(q.z-p.z)*Math.sin(an))/.06;if(Math.abs(s)>.03)b.d=Math.sign(s);b.f+=((b.d||1)-b.f)*.14;d.position.copy(p);d.rotation.set(0,an,Math.sin(t*8+i*2)*.05);d.scale.set((Math.abs(b.f)<.18?.18*(Math.sign(b.f)||1):b.f)*b.s,b.s,1);d.updateMatrix();o.setMatrixAt(i,d.matrix);});o.instanceMatrix.needsUpdate=true;});};
+  if(n===2){kind('sardine',ton[0],10,{ph:1,y0:.45,y1:.88});kind('disque',ton[1],4,{shoal:false,px:.028,sp:.1,ph:3,y0:.35,y1:.75});}
+  if(n===3){kind('sardine',ton[0],20,{ph:1,y0:.55,y1:.92});kind('guppy',ton[2],9,{ph:4,sp:.15,y0:.3,y1:.6});kind('disque',ton[1],7,{shoal:false,px:.029,sp:.09,ph:3,y0:.3,y1:.85});kind('rond',ton[1],14,{ph:6,sp:.17,y0:.65,y1:.93,px:.02});}
+  return{group:new THREE.Group(),free,solids:[],tick:t=>ticks.forEach(f=>f(t))};}
 export function grand(id,level,{wet,raw,G,rx=1}){
   let ax=0;const group=new THREE.Group(),free=new THREE.Group(),rails=new THREE.Group(),solids=[],ticks=[],{U}=G;
   const mk=(par,g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;par.add(o);return o;};

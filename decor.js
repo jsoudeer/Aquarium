@@ -237,7 +237,7 @@ export function buildDecor(kind,env){
     const rope=tm(join([limb([[-.2,.76,.04],[-.1,.7,.05],[0,.68,.05],[.1,.7,.05],[.2,.76,.04]],.016,.016,22,8,.3),...[-.11,0,.11].map(x=>put(new THREE.ConeGeometry(.018,.08,8),x,.64+Math.abs(x)*.25,.05,Math.PI))]),gloss(0xf5e6c0));
     // cerisier : tronc sinueux et nuages de fleurs
     const cx=1.0,cz=-.42,cy=h(cx,cz),br=[limb([[0,-.08,0],[.07,.2,.02],[-.05,.48,.03],[-.12,.78,0],[-.02,1.02,-.04]],.09,.035,30,12,.35),limb([[-.05,.46,.03],[-.24,.68,.12],[-.46,.8,.16]],.045,.014,16,9,.3),limb([[-.1,.74,0],[.12,.92,-.06],[.28,1.04,-.02]],.036,.013,14,9,.3),limb([[.03,.32,.02],[.2,.5,.1],[.3,.64,.12]],.032,.012,12,8,.3)];
-    add(tint(join(br),(X,Y,Z)=>mixc(0x5d4038,0x35242a,.5+.7*noise(X*12,Y*5,Z*12))),mat({vertexColors:true,roughness:.95}),cx,cy,cz);
+    add(tint(join(br),(X,Y,Z)=>mixc(0x5d4038,0x35242a,.5+.7*noise(X*12,Y*5,Z*12))),mat({vertexColors:true,roughness:.95}),cx,cy,cz).userData.ax=cx;
     const cl=[[-.46,.84,.16,.17],[-.3,.78,.1,.13],[-.02,1.1,-.04,.21],[-.2,1.02,.05,.17],[.18,1.02,-.04,.16],[.31,1.08,-.02,.12],[.3,.7,.12,.13],[-.1,.94,.1,.12]];
     const petal=new THREE.IcosahedronGeometry(1,1);inst(petal,mat({roughness:.7,emissive:0xff9ec4,emissiveIntensity:.12},{}),620,(d,i)=>{const[a,b,c,r]=cl[i%cl.length],u=R()*2-1,t=R(TAU),q=r*Math.cbrt(R(.35,1)),k=Math.sqrt(1-u*u);d.position.set(cx+a+Math.cos(t)*k*q,cy+b+u*q*.75,cz+c+Math.sin(t)*k*q);d.scale.setScalar(R(.02,.04));d.rotation.set(R(3),R(3),0);},()=>mixc(0xffb3d1,0xfff2f6,R())).userData.ax=cx;
     // bambous
@@ -339,7 +339,7 @@ export function buildDecor(kind,env){
     for(const[x,z,y]of[[-.62,.42],[.36,.12],[1.22,-.38,top(2)],[-.72,-.22,top(0)]]){const G=new THREE.Group();G.position.set(x,(y??h(x,z))-.01,z);group.add(G);box(.03,.3,.03,mb,null,0,0,0,G);box(.09,.02,.09,mb,null,0,.29,0,G);box(.09,.02,.09,mb,null,0,.4,0,G);const l=new THREE.Mesh(new THREE.BoxGeometry(.065,.09,.065),lit);l.position.y=.355;G.add(l);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.65}));s.position.y=.355;s.scale.setScalar(.55);s.renderOrder=2;G.add(s);ticks.push(t=>{s.material.opacity=.55+.12*Math.sin(t*5+x*9);});}
     // tonneaux, caisses, ruines
     for(const[x,z,s,a]of[[.4,.42,.12,.3],[.5,.36,.1,.9],[.43,.4,.09,.1,.11]])box(s,s,s,mb,null,x,h(x,z)-.01+(s===.09?.12:0),z).rotation.y=a;for(const[x,z,H]of[[-.18,-.34,.52],[.12,-.2,.24],[-1.36,.1,.34]]){box(.13,.05,.13,ms,null,x,h(x,z)-.01,z);box(.085,H,.085,ms,null,x,h(x,z)+.03,z);if(H>.3)box(.13,.05,.13,ms,null,x,h(x,z)+H+.03,z);solid(x,z,.08,h(x,z)+H);}
-    for(const o of group.children)if(!o.userData.stretch&&o.userData.ax===undefined)plate.forEach(([x,z,w,,d])=>{if(Math.abs(o.position.x-x)<w/2+.03&&Math.abs(o.position.z-z)<d/2+.03&&o.position.y>-.5)o.userData.ax=x;});fall.userData.ax=pool.userData.ax=-1.06;
+    for(const o of group.children)if(!o.userData.stretch&&o.userData.ax===undefined)plate.forEach(([x,z,w,,d])=>{if(Math.abs(o.position.x-x)<w/2+.03&&Math.abs(o.position.z-z)<d/2+.03&&o.position.y>-.5)o.userData.ax=x;});fall.userData.ax=pool.userData.ax=-1.06;fall.userData.solo=pool.userData.solo=true;
     ticks.push(t=>{const c=env.cam();for(const[o,s,p]of boards){const k=D0(o);o.rotation.y=Math.atan2(c.x-k.x,c.z-k.z);if(s)o.rotation.z=Math.round(Math.sin(t*1.3+p)*3)/3*s;}});const D0=o=>({x:o.position.x*o.parent.scale.x,z:o.position.z*o.parent.scale.z});
     vents.push([.86,.02,-.17]);vents.push([-.3,h(-.3,.5)+.02,.5]);
   }
@@ -389,5 +389,5 @@ export function buildDecor(kind,env){
       const q=.105;for(let j=-20;j<=24;j++)for(let i=-40;i<=40;i++){const x=(i+.5)*q,z=(j+.5)*q;if(z<D.lo[2]+.07||z>frontZ(x,L)-.04||Math.abs(x)>extX(clamp(z,D.lo[2]+.05,D.hi[2]-.2),L)-.05)continue;W.push([x,L-.02,z,h3(i,j,3)>.8?0x7fd6ff:h3(i,j,4)>.75?0xffffff:0x4fc0ff]);}const w=mk(tile,wm,W,surfG,false);w.renderOrder=4;};
     vents.push([-.98,-.1,-.42]);vents.push([.9,h(.9,.6)+.03,.6]);
   }
-  return{group,solids,floor,vents,loose,nofill:kind==='hd2d'||kind==='briques',fit:env.fit,surf:env.surfG,brick:env.brick,tick:(t,dt,a)=>ticks.forEach(f=>f(t,dt,a))};
+  return{group,solids,floor,vents,loose,flat:kind==='hd2d',fit:env.fit,surf:env.surfG,brick:env.brick,tick:(t,dt,a)=>ticks.forEach(f=>f(t,dt,a))};
 }
