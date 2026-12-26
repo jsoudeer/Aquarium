@@ -78,8 +78,8 @@ Puis ouvrir http://localhost:8000.
 - À l'horizontale sur un écran tenu droit, l'image est dessinée directement couchée (`QUART` dans `main.js`) : seule l'interface est pivotée par le navigateur.
 - Les pièces de la coque ne calculent que leur face visible ; l'envers de la façade et du dos (`lining`) n'apparaît que lorsqu'on le voit à travers le bac.
 - Les reflets dansants sont calculés une fois par image dans une petite texture répétée.
-- Neuf crans de finesse (`NIV` dans `main.js`). De 0 à 3 la définition baisse ; au cran 4 partent le flou et les reflets en direct ; dès le cran 5, matières légères (`LEGER`), sans ombres ni halos, télé à moitié moins de triangles ; puis définition 0,85, 0,7 et 0,55.
-- La qualité auto décide en une seconde, saute directement au cran utile, garde un réglage par chaîne, taille et format, et rend la finesse si baisser ne sert à rien. Elle vise 60 images par seconde, ou 30 régulières sur un petit appareil.
+- Neuf crans de finesse (`NIV` dans `main.js`). De 0 à 3 la définition baisse, avec tous les effets ; dès le cran 4, matières légères (`LEGER`), sans ombres, flou ni halos, télé à moitié moins de triangles, d'abord bien nette puis de moins en moins définie. Sur une tablette Adreno 610, ces matières font passer de 7 à 60 images par seconde.
+- La qualité auto décide en une seconde, saute directement au cran utile, garde un réglage par chaîne, taille et format, rend la finesse si baisser ne sert à rien, et remonte d'un cran quand il reste de la marge. Elle vise 60 images par seconde, ou 30 régulières sur un petit appareil.
 
 ## Interface
 

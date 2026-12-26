@@ -40,7 +40,8 @@ addEventListener('pointerdown',()=>{try{AC??=new (window.AudioContext||window.we
 
 /* ---------- rendu ---------- */
 // image opaque : le navigateur n'a pas à la mélanger avec le fond de la page
-const cv0=document.createElement('canvas'),lisse=!Object.values(S.auto||{}).some(k=>k>=7)&&!(S.q>=7),gl0=cv0.getContext('webgl2',{alpha:false,antialias:lisse,depth:true,stencil:false,powerPreference:'high-performance'});
+if(S.q==='max')S.q=0;if(S.q==='eco')S.q=6;if(S.autoV!==2){for(const k in S.auto||{})S.auto[k]=S.auto[k]>4?Math.min(8,S.auto[k]+1):Math.min(3,S.auto[k]);S.autoV=2;}
+const cv0=document.createElement('canvas'),lisse=!Object.values(S.auto||{}).some(k=>k>7)&&!(S.q>7),gl0=cv0.getContext('webgl2',{alpha:false,antialias:lisse,depth:true,stencil:false,powerPreference:'high-performance'});
 const ren=new THREE.WebGLRenderer(gl0?{canvas:cv0,context:gl0,antialias:lisse}:{antialias:true});
 ren.toneMapping=THREE.NeutralToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;
 const el=ren.domElement;$('stage').append(el);
@@ -281,7 +282,7 @@ function applySkin(i){
   skin=SKINS[i];S.skin=i;const first=!decors[i];
   if(decor){tank.remove(decor.group);decor.free.forEach(f=>tank.remove(f));}
   if(!decors[i]){const n=D.n,w=D.wide;setSize(1);decors[i]=buildDecor(skin.id,env);setSize(n,w);}decor=place(decors[i],skin.id);tank.add(decor.group);
-  legerMode(niv()>4);if(!leger)envs[i]??=makeEnv(ren,skin);scene.environment=glassM.envMap=leger?null:envs[i];scene.environmentIntensity=skin.env;glassM.envMapIntensity=skin.glass??1;
+  legerMode(niv()>3);if(!leger)envs[i]??=makeEnv(ren,skin);scene.environment=glassM.envMap=leger?null:envs[i];scene.environmentIntensity=skin.env;glassM.envMapIntensity=skin.glass??1;
   const m=mats[i]??=skin.mats();
   for(const n of['face','body','trim','edge','knob','mark','dark','metal','feet','inside','label','plate','rivet','studs','sigle'])T.parts[n].forEach(o=>{const M=m[n]||n==='sigle'&&m.mark;o.visible=!!M;if(M)o.material=M;});
   T.parts.lamps.forEach((o,k)=>o.material=k===i?m.lamps[k].on:m.lamps[k].off);T.panes.forEach(o=>o.material=glassM);legerize(tank);
@@ -571,7 +572,7 @@ dbg=makeDebug({ren,
   save:()=>{const b={skin:S.skin,q:S.q,lvl:{...lvl},yaw,pitch,zoom:zoomT};S.q='auto';for(const k in lvl)delete lvl[k];return b;},
   restore:b=>{tuneN++;hold=false;zapOff();mul=1;force=-1;S.q=b.q;adapt=false;for(const k in b.lvl)lvl[k]??=b.lvl[k];keepLvl();allSeen();vari='';applySkin(b.skin);quality();yaw=lastYaw=b.yaw;pitch=b.pitch;zoom=zoomT=b.zoom;wS=wP=0;near.next=rest0();save();},
   set:s=>{const go=()=>{allSeen();mul=s.mul||1;adapt=!!s.auto;force=s.niv??-1;cran=null;bad=bon=0;win=[];vari=(s.niv!=null?'cran '+s.niv:s.vari||'')+(mul>1?', rendu x'+mul:'');if(S.skin!==s.skin)applySkin(s.skin);else quality();if(vari.startsWith('sans décor'))decor.group.visible=false;if(vari.startsWith('sans petits voisins'))decor.free.forEach(o=>{if(o.name==='fretin')o.visible=false;});};
-    const f0=force;force=s.niv??-1;const chg=niv(s.skin)>4!==leger;force=f0;if(chg)prets.clear();if(S.skin!==s.skin||chg||(s.vari||'').startsWith('sans finition'))tune(s.skin+'|'+D.n+'|'+lay.wide+((s.vari||'').startsWith('sans finition')?'|nu':''),s.nom,go);else go();},
+    const f0=force;force=s.niv??-1;const chg=niv(s.skin)>3!==leger;force=f0;if(chg)prets.clear();if(S.skin!==s.skin||chg||(s.vari||'').startsWith('sans finition'))tune(s.skin+'|'+D.n+'|'+lay.wide+((s.vari||'').startsWith('sans finition')?'|nu':''),s.nom,go);else go();},
   look:t=>{yaw=.55*Math.sin(t*.5);pitch=.14+.05*Math.sin(t*.37);zoom=zoomT=1;vy=vp=0;near.next=1e6;},
   panel:p=>{const g=p.gpu==null?'GPU non mesurable':`GPU ${p.gpu.toFixed(1)} ms`;$('dbgt').textContent=`${Math.floor(p.t/60)}:${String(Math.floor(p.t%60)).padStart(2,'0')}   ${Math.round(p.fps)} FPS\npire image ${Math.round(p.worst)} ms\nCPU ${(p.cs+p.cr).toFixed(1)} ms\n${g}\n${p.calls} appels, ${Math.round(p.tri/1000)}k tri\ndéf. ${p.s.def.toFixed(2)}, niveau ${p.s.lvl}`;if(p.tour){$('banct').textContent=`Test ${p.tour.i} sur ${p.tour.n} : ${p.tour.name}`;$('bancb').style.width=p.tour.i/p.tour.n*100+'%';}},
   done:r=>{rep=r;try{localStorage.setItem(REP,JSON.stringify(r));}catch{}dbgUi();closeSheet();openSheet('rapport');}});
@@ -583,7 +584,7 @@ function banc(){if(game||pend>=0||pendV||dbg.on)return;closeSheet();stopFollow()
   const L=SKINS.map((k,i)=>({skin:i,auto:!man(),s:7,nom:k.name}));
   // puis les crans un par un sur une chaîne simple et sur la plus lourde, enfin chaque image dessinée deux ou trois fois :
   // l'écran plafonne à 60, c'est ce qui révèle la marge restante
-  for(const i of[0,9]){for(const n of[0,3,4,5,6,7,8])L.push({skin:i,niv:n,s:4.2,nom:SKINS[i].name+', cran '+n+' sur 8'});for(const x of[2,3])L.push({skin:i,niv:5,mul:x,s:4.2,nom:SKINS[i].name+', cran 5, rendu x'+x});}dbg.start(L);dbgUi();}
+  for(const i of[0,9]){for(const n of[0,3,4,5,6,7,8])L.push({skin:i,niv:n,s:4.2,nom:SKINS[i].name+', cran '+n+' sur 8'});for(const n of[4,6])L.push({skin:i,niv:n,mul:3,s:4.2,nom:SKINS[i].name+', cran '+n+', rendu x3'});}dbg.start(L);dbgUi();}
 VIEWS.rapport=['Rapport debug',()=>{const r=lastRep();if(!r)return[h('p',{textContent:'Aucun rapport.'})];const txt=repText(r),area=h('textarea',{cls:'json',readOnly:true,value:txt,spellcheck:false}),nm=k=>SKINS.find(s=>s.id===k)?.name||k;
   return[h('p',{textContent:`${r.type}, ${Math.round(r.duree_s)} s : ${r.resume.fps} FPS en moyenne, ${r.resume.fps_1pc_bas} sur les images les plus lentes. ${r.resume.images_plus_de_33ms} à-coups.`}),
     h('div',{cls:'two'},h('button',{cls:'plain go',textContent:'Copier le JSON',on:async e=>{const b=e.currentTarget;let ok=true;try{await navigator.clipboard.writeText(txt);}catch{area.focus();area.select();area.setSelectionRange(0,txt.length);ok=document.execCommand('copy');}b.textContent=ok?'Copié':'Copie refusée : sélectionne le texte';}}),
@@ -619,7 +620,7 @@ function resize(){const w=VW(),hh=VH();ren.setPixelRatio(dpr);ren.setSize(innerW
   if(comp)sizeComp();}
 // les halos sont calculés en demi-définition : même douceur, quatre fois moins de pixels
 function sizeComp(){const w=innerWidth,h=innerHeight;comp.setPixelRatio(dpr);comp.setSize(w,h);bloom.setSize(w*dpr/2,h*dpr/2);}
-function glow(){if(!comp){comp=new EffectComposer(ren,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4,depthTexture:new THREE.DepthTexture(4,4)}));{const a=comp.renderTarget1;a.samples=0;a.depthTexture=null;a.depthBuffer=false;}comp.addPass(new RenderPass(scene,cam));finish=new Finish();comp.addPass(finish);bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.5,.42,.95);comp.addPass(bloom);comp.addPass(new OutputPass());sizeComp();['scene','finition','halos','sortie'].forEach((n,i)=>{const p=comp.passes[i],f=p.render;p.render=(...a)=>dbg.span(n,()=>f.apply(p,a));});}{const n=dpr>=1.4||niv()>3?2:4,a=comp.renderTarget2;if(a.samples!==n){a.dispose();a.samples=n;}}bloom.strength=skin.bloom;bloom.threshold=skin.thr||.95;const p=skin.post;finish.enabled=!!p&&!noFin;if(p){const u=finish.u,t=Math.tan(cam.fov*Math.PI/360);u.nf.value.set(cam.near,cam.far);u.rz.value=+lay.rot;if(lay.rot)u.asp.value.set(t,t*cam.aspect);else u.asp.value.set(t*cam.aspect,t);u.foc.value=cam.position.distanceTo(camL);u.band.value=D.sz;u.dof.value=(p.dof||0)*dpr*(1-.9*eggK);u.tilt.value=(p.tilt||0)*(lay.wide?.75:.45)*(1-eggK);u.ao.value=p.ao||0;u.vig.value=p.vig||0;u.warm.value=p.warm||0;}return comp;}
+function glow(){if(!comp){comp=new EffectComposer(ren,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4,depthTexture:new THREE.DepthTexture(4,4)}));{const a=comp.renderTarget1;a.samples=0;a.depthTexture=null;a.depthBuffer=false;}comp.addPass(new RenderPass(scene,cam));finish=new Finish();comp.addPass(finish);bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.5,.42,.95);comp.addPass(bloom);comp.addPass(new OutputPass());sizeComp();['scene','finition','halos','sortie'].forEach((n,i)=>{const p=comp.passes[i],f=p.render;p.render=(...a)=>dbg.span(n,()=>f.apply(p,a));});}{const n=dpr>=1.4||niv()>1?2:4,a=comp.renderTarget2;if(a.samples!==n){a.dispose();a.samples=n;}}bloom.strength=skin.bloom;bloom.threshold=skin.thr||.95;const p=skin.post;finish.enabled=!!p&&!noFin;if(p){const u=finish.u,t=Math.tan(cam.fov*Math.PI/360);u.nf.value.set(cam.near,cam.far);u.rz.value=+lay.rot;if(lay.rot)u.asp.value.set(t,t*cam.aspect);else u.asp.value.set(t*cam.aspect,t);u.foc.value=cam.position.distanceTo(camL);u.band.value=D.sz;u.dof.value=(p.dof||0)*dpr*(1-.9*eggK);u.tilt.value=(p.tilt||0)*(lay.wide?.75:.45)*(1-eggK);u.ao.value=p.ao||0;u.vig.value=p.vig||0;u.warm.value=p.warm||0;}return comp;}
 
 let noBloom=false,noFin=false,shN=0;
 const raw3=()=>decor?.maigre||[];
@@ -668,7 +669,7 @@ function step(dt){
   vsx+=((gx-sx)*46-vsx*2.6)*dt+clamp(w,-6,6)*dt*Math.sin(t*5)*.25;vsz+=((gz-sz)*46-vsz*2.6)*dt;sx=clamp(sx+vsx*dt,-.27/D.kx,.27/D.kx);sz=clamp(sz+vsz*dt,-.38/D.kz,.38/D.kz);U.uPlane.value.set(LEVEL-fxs.lost-Math.max(0,Math.abs(sx)*1.6*D.kx+Math.abs(sz)*D.kz-.26),sx,sz,.011+agit*.045);
   // bouton, trappe, antennes
   if(pendV){if((statik=Math.min(1,statik+dt*9))>=1){const n=pendV,up=n>D.n;pendV=0;tune(S.skin+'|'+n+'|'+lay.wide,'Taille '+n+', '+SIZES[n].n,()=>{reshape(n);grow=up?.7:1.25;growV=0;S.view=n;save();if(up){snd.win();buzz([30,50,30,50,60]);for(let i=0;i<4;i++)pop('star',new V(rand(-1,1)*D.kx,LEVEL-.4,.5),3,.2);}say(up?`Taille ${n}, ${SIZES[n].n} : ${D.places} places et de nouveaux décors !`:`Taille ${n}, ${SIZES[n].n}`,5);});}}
-  else if(pend>=0){if((statik=Math.min(1,statik+dt*9))>=1){const p=pend;pend=-1;if(niv(p)>4!==leger)prets.clear();tune(p+'|'+D.n+'|'+lay.wide,'Chaîne '+(p+1)+', '+SKINS[p].name,()=>{applySkin(p);save();say('Chaîne '+(p+1)+' : '+SKINS[p].name,2.5);if(tagL)$('tag').hidden=true;});}}else statik=Math.max(0,statik-dt*2.6);
+  else if(pend>=0){if((statik=Math.min(1,statik+dt*9))>=1){const p=pend;pend=-1;if(niv(p)>3!==leger)prets.clear();tune(p+'|'+D.n+'|'+lay.wide,'Chaîne '+(p+1)+', '+SKINS[p].name,()=>{applySkin(p);save();say('Chaîne '+(p+1)+' : '+SKINS[p].name,2.5);if(tagL)$('tag').hidden=true;});}}else statik=Math.max(0,statik-dt*2.6);
   T.snow.uniforms.k.value=statik;T.parts.snow.forEach(o=>o.visible=statik>.01);
   const da=(3.5-(pend>=0?pend:S.skin))*.42;dialV+=((da-dialA)*180-dialV*16)*dt;dialA+=dialV*dt;T.turn.rotation.z=dialA;
   press.t=Math.max(0,press.t-dt);{const k0=press.k||press.last;if(press.k)press.last=press.k;const on=press.k||press.t>0,f=1-Math.exp(-dt*26);for(const k of['poissons','lamp']){const c=T.btn[k].cap;c.position.z+=((on&&k0===k?-.05:0)-c.position.z)*f;}T.turn.position.z+=((on&&k0==='dial'?-.05:0)-T.turn.position.z)*f;T.btn.lamp.m[0].visible=!S.night;T.btn.lamp.m[1].visible=!!S.night;veil.visible=nightK>.02;veil.material.opacity=nightK*.55;}
@@ -766,21 +767,23 @@ function fusion(dt){if(nightK>.4)return;for(const[x,y,z,txt]of PAIRS){if(S.fish.
 // qualité : baisse la définition, puis le halo, si l'appareil peine
 let win=[],plaf=0,bad=0,bon=0,cran=null,adapt=false,force=-1,demi=false;// chaque chaîne garde son propre cran : Briques peut s'alléger sans que Naturel perde en netteté
 // et chaque taille aussi. Le réglage trouvé est gardé d'une visite à l'autre ; au bout de trois jours, on retente un cran plus net.
-const lvl={},lock={},monte={},qk=(i=S.skin)=>SKINS[i].id+D.n+(lay.wide?'h':'v'),keepLvl=()=>{S.auto={...lvl};S.autoT=Date.now();};{const vieux=Date.now()-(S.autoT||0)>2592e5;for(const k in S.auto||{})if(S.auto[k]>+vieux)lvl[k]=S.auto[k]-(vieux&&S.auto[k]!==5);}
-if(S.q==='max')S.q=0;if(S.q==='eco')S.q=5;const man=()=>typeof S.q==='number';
-// neuf crans. De 0 à 3 la définition baisse, à 4 partent le flou et les reflets en direct, dès 5 les matières passent en version légère
-const NIV=[['Maximale','Tous les effets'],['Très fine','Tous les effets'],['Fine','Tous les effets'],['Bonne','Tous les effets, image plus douce'],['Correcte','Sans flou de maquette ni reflets en direct'],['Légère','Matières simples, sans ombres ni halos'],['Très légère','Comme Légère, avec moins de reflets sur la vitre'],['Minimale','Comme Légère, avec une image adoucie'],['Extrême','Tout pour la fluidité']],
-  // coût estimé de chaque cran : sert à sauter directement au bon quand l'appareil est très loin du compte
-  COUT=[1,.84,.71,.6,.42,.24,.19,.15,.11],
-  defin=k=>{const m=devicePixelRatio||1,b=Math.min(m,SKINS[S.skin].bloom?1.75:2);return k<4?Math.max(Math.min(m,1),b*[1,.9,.8,.7][k]):Math.min(b,[1.1,1,.85,.7,.55][k-4]);};
+const lvl={},lock={},monte={},qk=(i=S.skin)=>SKINS[i].id+D.n+(lay.wide?'h':'v'),keepLvl=()=>{S.auto={...lvl};S.autoM={...monte};S.autoT=Date.now();};{const vieux=Date.now()-(S.autoT||0)>2592e5;if(!vieux)Object.assign(monte,S.autoM);for(const k in S.auto||{})if(S.auto[k]>+vieux)lvl[k]=S.auto[k]-(vieux&&S.auto[k]!==4);}
+const man=()=>typeof S.q==='number';
+// neuf crans. De 0 à 3 la définition baisse ; dès 4 les matières passent en version légère, et la netteté revient avant de rebaisser.
+// Mesuré sur une tablette d'entrée de gamme : les matières complètes et leurs ombres pèsent dix fois plus lourd que les légères
+const NIV=[['Maximale','Tous les effets'],['Très fine','Tous les effets'],['Fine','Tous les effets'],['Bonne','Tous les effets, image plus douce'],['Équilibrée','Matières simples, sans ombres ni halos, image nette'],['Légère','Matières simples, image un peu plus douce'],['Très légère','Matières simples, définition réduite'],['Minimale','Comme Très légère, image adoucie'],['Extrême','Tout pour la fluidité']],
+  // coût relatif de chaque cran : sert à sauter directement au bon quand l'appareil est loin du compte
+  COUT=[1,.87,.76,.65,.16,.12,.095,.077,.063],
+  defin=k=>{const m=devicePixelRatio||1,b=Math.min(m,SKINS[S.skin].bloom?1.75:2);return k<4?Math.max(Math.min(m,1),b*[1,.9,.8,.7][k]):Math.min(b,[1.5,1.22,1,.8,.6][k-4]);},
+  pareil=(a,b)=>a>3===b>3&&defin(a)===defin(b);
 // une puce d'entrée de gamme connue démarre directement en matières légères
 const faible=(()=>{try{const g=ren.getContext(),x=g.getExtension('WEBGL_debug_renderer_info'),n=String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER));return!/or similar/.test(n)&&/Adreno \(TM\) ([1-5]\d\d|6[01]\d)\b|Mali-(4|T|G31|G51|G52|G57)|PowerVR/.test(n);}catch{return false;}})();
 // une chaîne jamais vue part du meilleur cran déjà trouvé, si l'appareil s'est révélé modeste
-const depart=()=>{const l=Object.values(lvl);if(!l.length)return faible?5:0;const w=Math.min(...l);return w>3?w:0;},niv=(i=S.skin)=>force>=0?force:man()?S.q:lvl[qk(i)]??depart();
-const quality=()=>{const k=niv(),was=dpr;dpr=defin(k);noRT=noFin=k>3;noBloom=k>4;if(vari.startsWith('définition 1'))dpr=1;if(vari.startsWith('sans finition'))noBloom=true;if(k>4!==leger){legerMode(k>4);if(decor)applySkin(S.skin);}
-  motes.visible=k<6;shafts.forEach(o=>{o.visible=k<6;});T.panes.forEach((p,i)=>{p.visible=!i||k<6;});demi=false;if(was!==dpr||fit===12)resize();win=[];};
+const depart=()=>{const l=Object.values(lvl);if(!l.length)return faible?6:0;const w=Math.min(...l);return w>3?w:0;},niv=(i=S.skin)=>force>=0?force:man()?S.q:lvl[qk(i)]??depart();
+const quality=()=>{const k=niv(),was=dpr;dpr=defin(k);noRT=noFin=noBloom=k>3;if(vari.startsWith('définition 1'))dpr=1;if(vari.startsWith('sans finition'))noBloom=true;if(k>3!==leger){legerMode(k>3);if(decor)applySkin(S.skin);}
+  motes.visible=k<7;shafts.forEach(o=>{o.visible=k<7;});T.panes.forEach((p,i)=>{p.visible=!i||k<7;});demi=false;if(was!==dpr||fit===12)resize();win=[];};
 // changement de cran : derrière la neige si les matières changent, à vue sinon
-function cranA(k,f){const g=()=>{f();quality();render();if(sheetKind==='reglages')draw();save();};if(k>4===leger||manual)g();else tune('m'+Math.random(),k>4?'Image allégée pour ton appareil':'Image plus belle',g);}
+function cranA(k,f){const g=()=>{f();quality();render();if(sheetKind==='reglages')draw();save();};if(k>3===leger||manual)g();else tune('m'+Math.random(),k>3?'Image allégée pour ton appareil':'Image plus belle',g);}
 const fpsUi=()=>{$('fps').hidden=!S.fps||dbg.on;document.body.classList.toggle('fps',!!S.fps);};let fA=0,fB=0,fW=0;
 function meter(dt){if(!S.fps||dt<=0)return;fA+=dt;fB++;fW=Math.max(fW,dt);if(fA<.5)return;$('fps').textContent=`${Math.round(fB/fA)} FPS\nmini ${Math.round(1/fW)}`;fA=fB=fW=0;}
 // le vrai téléphone : l'eau reste à l'horizontale, une secousse la fait déborder (site web seulement)
@@ -794,23 +797,23 @@ function pace(dt){if(man()||dbg.tour&&!adapt)return;if(dt>1){win=[];return;}win.
   const moy=som/win.length,late=win.filter(x=>x>.0235).length/win.length,id=qk(),k=niv(),go=n=>cranA(n,()=>{lvl[id]=n;keepLvl();});win=[];
   if(document.hidden||U.uT.value<2||lock[id]||plaf&&Math.abs(moy-plaf)<plaf*.06)return;
   if(cran&&cran.id!==id)cran=null;
-  // au-dessus du cran 4 on vise 60 images par seconde ; plus bas, l'image a déjà beaucoup donné : 30 bien régulières suffisent
-  const rate=k<3?late>.07:k<5?moy>.0222:moy>.036;
+  // on vise 60 images par seconde tant qu'un cran plus bas peut les donner ; sinon 30 bien régulières suffisent
+  const soixante=moy*COUT[8]/COUT[k]<=.0168,rate=late>(k===3?.15:.07)&&(soixante||moy>.036);
   if(cran){if(cran.up){if(rate){monte[id]=k;const b=cran.k;cran=null;go(b);return;}cran=null;}
     else if(late<=cran.late*.75||moy<=cran.moy*.95)cran=null;
     // deux crans sans effet (téléphone bridé, par exemple) : on rend la netteté et on n'y touche plus
     else{const b=cran.k;if(++cran.n===1&&k<3)go(k+1);else if(cran.n>1){plaf=cran.moy;cran=null;lock[id]=true;go(b);}return;}}
-  if(rate){bon=0;bad+=moy>.045||late>.25?2:1;if(bad>1&&k<8){bad=0;const but=n=>n<4?.0172:.034;let n=k+1;while(n<8&&(defin(n)===defin(k)&&n<4||moy*COUT[n]/COUT[k]>but(n)))n++;if(moy<.036)n=Math.min(n,3);cran={id,k,late,moy,n:0};go(Math.max(n,k+1));}return;}
+  if(rate){bon=0;bad+=moy>.045||late>.25?2:1;if(bad>1&&k<8){bad=0;const but=soixante?.0168:.0333;let n=k+1;while(n<8&&(pareil(n,k)||moy*COUT[n]/COUT[k]>but))n++;if(moy<.036&&k<3)n=Math.min(n,3);monte[id]=k;cran={id,k,late,moy,n:0};go(n);}return;}
   bad=0;
   // cadence inégale entre 30 et 40 : mieux vaut 30 régulières
-  if(k>4&&!demi&&moy>.0235){demi=true;return;}
-  // de la marge depuis dix secondes : on essaie une fois le cran du dessus
-  if(k>0&&k!==5&&!demi&&late<.02&&monte[id]!==k-1&&!near.l&&!game){if(++bon>6){bon=0;cran={id,k,late,moy,up:true};go(k-1);}}else bon=0;}
+  if(k>3&&!demi&&moy>.0235){demi=true;return;}
+  // de la marge depuis dix secondes : on essaie le cran du dessus, une seule fois, et jamais en changeant de matières
+  if(k>0&&!demi&&late<.02&&!near.l&&!game){let n=k-1;while(n>0&&pareil(n,k))n--;if(n>3!==k>3||pareil(n,k)||monte[id]>=n){bon=0;return;}if(++bon>6){bon=0;cran={id,k,late,moy,up:true};go(n);}}else bon=0;}
 // certains téléphones annoncent l'ancienne taille juste après une rotation : on revérifie un peu plus tard
 let vuW='';const relay=()=>{const k=innerWidth+'x'+innerHeight;if(k!==vuW){vuW=k;layout();}},later=()=>{relay();for(const d of[120,400,1000])setTimeout(relay,d);};
 for(const e of['resize','orientationchange','pageshow'])addEventListener(e,later);visualViewport?.addEventListener('resize',later);document.addEventListener('visibilitychange',later);screen.orientation?.addEventListener?.('change',later);
 fpsUi();if(S.mvt){if(window.claude||!window.DeviceMotionEvent)S.mvt=false;else if(DeviceMotionEvent.requestPermission)addEventListener('click',()=>phone.set(true,true),{once:true});else phone.listen();}
-layout();setSize(S.view,lay.wide);legerMode(niv()>4);refit();pret=true;if(!S.plein){S.plein=1;fill();}
+layout();setSize(S.view,lay.wide);legerMode(niv()>3);refit();pret=true;if(!S.plein){S.plein=1;fill();}
 applySkin(S.skin);if(S.pending){const k=Math.min(3,S.pending.k|0);layEgg(S.pending.sp,true);S.pending.k=k;egg.o.material.map=ptex(icon('egg',egg.t*4+k));}
 sync();hud();lampUi();closeSheet();for(let i=0;i<30;i++)swim(.05,i*.05,0);
 $('load').remove();
@@ -819,4 +822,4 @@ uiCls();if(S.ui)resize();if(!manual&&!S.aide)setTimeout(()=>{if(!game&&!sheetOpe
 let last=0;
 if(!manual)ren.setAnimationLoop(n=>{const raw=(n-last)/1000;if(demi&&raw<.029)return;const nb=clamp(Math.ceil(raw/.05),1,4),dt=Math.min(raw||.016,.2)/nb;last=n;if(hold){gap=Math.max(gap,raw*1000);return;}const a=performance.now();for(let k=0;k<nb&&!hold;k++)step(dt);const b=performance.now();for(let k=0;k<mul;k++)render();if(dbg.on)dbg.frame(raw,b-a,performance.now()-b);if(raw<1.2){pace(raw);meter(raw);}});
 addEventListener('pagehide',()=>{if(dbg.on)dbg.stop();save();});
-window.AQ={legerMode,LEG,niv,night,get leger(){return leger;},get demi(){return demi;},set force(v){force=v;},quality,aideOn,aideOff,setUi,hotspot,anc,press,tray,dbg,pace,lvl,fxs,phone,get shk(){return shk;},near,visit,leave,lay,layout,onGlass,sync,D,B,trick,giveTreat,setView,U,get mode(){return mode;},get lure(){return lure;},get vor(){return vor;},G,EX,toys,day:()=>day(),album:()=>album,ren,decor:()=>decor,say,step,render,channel,play,feed,tap,live,cam,tank,toPx,get T(){return T;},get S(){return S;},get game(){return game;},get egg(){return egg;},food,dirt,coins,stain,coin,setNeed,layEgg,tick(s,k=1/30){for(let i=0;i<s/k;i++)step(k);},pose(y,p,z=1){yaw=y;pitch=p;vy=vp=0;zoom=zoomT=z;lastYaw=y;wS=wP=restY=restP=0;}};
+window.AQ={get monte(){return monte;},legerMode,LEG,niv,night,get leger(){return leger;},get demi(){return demi;},set force(v){force=v;},quality,aideOn,aideOff,setUi,hotspot,anc,press,tray,dbg,pace,lvl,fxs,phone,get shk(){return shk;},near,visit,leave,lay,layout,onGlass,sync,D,B,trick,giveTreat,setView,U,get mode(){return mode;},get lure(){return lure;},get vor(){return vor;},G,EX,toys,day:()=>day(),album:()=>album,ren,decor:()=>decor,say,step,render,channel,play,feed,tap,live,cam,tank,toPx,get T(){return T;},get S(){return S;},get game(){return game;},get egg(){return egg;},food,dirt,coins,stain,coin,setNeed,layEgg,tick(s,k=1/30){for(let i=0;i<s/k;i++)step(k);},pose(y,p,z=1){yaw=y;pitch=p;vy=vp=0;zoom=zoomT=z;lastYaw=y;wS=wP=restY=restP=0;}};
