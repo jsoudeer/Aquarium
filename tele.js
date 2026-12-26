@@ -36,6 +36,8 @@ const angAt=(z,y,ins)=>{let a=-1.5,b=1.5;for(let i=0;i<30;i++){const m=(a+b)/2;i
 const loopTube=(f,r,n=180,m=10)=>surf(n,m,(u,v,o)=>{const p=f(u*TAU),q=f(u*TAU+.01),tx=q[0]-p[0],ty=q[1]-p[1],l=Math.hypot(tx,ty),a=v*TAU;o.set(p[0]+ty/l*Math.cos(a)*r,p[1]-tx/l*Math.cos(a)*r,p[2]+Math.sin(a)*r);},true);
 
 export const LEVELGL=`uniform vec4 uPlane,uVor,uRip;float level(vec2 p){vec2 q=p-uVor.xy,r=p-uRip.xy;float e=dot(q,q),k=length(r)-uRip.z*1.15;return -uVor.z*exp(-e*4.5)+uVor.z*.05*sin(atan(q.y,q.x)*2.+sqrt(e)*9.-uT*uVor.w)*smoothstep(.02,.4,e)+uRip.w*exp(-uRip.z*1.4)*sin(k*17.)*exp(-k*k*16.)+uPlane.x+uPlane.y*p.x+uPlane.z*p.y+uPlane.w*(sin(p.x*4.3+uT*2.3)*.5+sin(p.y*5.1-uT*2.9+p.x*2.)*.35+sin((p.x+p.y)*9.-uT*4.1)*.15);}`;
+// retourne une surface : son extérieur devient sa face avant. Aucune pièce de la coque n'est vue des deux côtés, inutile donc de calculer l'autre
+function flip(g){const n=g.attributes.normal,ix=g.index;if(ix){const a=ix.array;for(let i=0;i<a.length;i+=3){const q=a[i];a[i]=a[i+1];a[i+1]=q;}}else for(const k in g.attributes){const{array:a,itemSize:s}=g.attributes[k];for(let i=0;i<a.length;i+=3*s)for(let j=0;j<s;j++){const q=a[i+j];a[i+j]=a[i+s+j];a[i+s+j]=q;}}for(let i=0;i<n.array.length;i++)n.array[i]*=-1;return g;}
 export function buildTele(host,wetGLSL,U){
   const tank=new THREE.Group(),big=D.n-1;host.add(tank);
   const parts={},mesh=(name,g,par=tank)=>{const o=new THREE.Mesh(g);o.name=name;par.add(o);(parts[name]??=[]).push(o);return o;};
@@ -46,21 +48,21 @@ export function buildTele(host,wetGLSL,U){
   for(let i=1;i<=8;i++){const a=i/8*Math.PI/2;prof.push(['o',-.2+.2*Math.sin(a),F-.2+.2*Math.cos(a),1]);}
   prof.push(['o',0,ZF+.18,.6],['o',0,ZF+.08,.2],['o',-.02,ZF,0],['o',-.1,ZF-.03,0]);
   const hole=(t,d)=>{const p=se(t,HA+d,HB+d,HN);return[p[0],p[1]+HY];},outer=(t,d)=>{const p=se(t,FA+d,FB+d,NE);return[p[0],p[1]+CY];};
-  mesh('face',surf(200,prof.length-1,(u,v,o)=>{const[k,d,z,w]=prof[Math.round(v*(prof.length-1))],t=u*TAU;let p=k==='h'?hole(t,d):k==='o'?outer(t,d):null;if(!p){const a=hole(t,.12),b=outer(t,-.2);p=[lerp(a[0],b[0],d),lerp(a[1],b[1],d)];}o.set(p[0],p[1],z-w*curv(p[0],p[1]));},true));
+  const facade=mesh('face',flip(surf(200,prof.length-1,(u,v,o)=>{const[k,d,z,w]=prof[Math.round(v*(prof.length-1))],t=u*TAU;let p=k==='h'?hole(t,d):k==='o'?outer(t,d):null;if(!p){const a=hole(t,.12),b=outer(t,-.2);p=[lerp(a[0],b[0],d),lerp(a[1],b[1],d)];}o.set(p[0],p[1],z-w*curv(p[0],p[1]));},true)));
   mesh('trim',loopTube(t=>{const p=hole(t,.055);return[...p,faceZ(...p)-.012];},.034));
   mesh('edge',loopTube(t=>{const p=outer(t,.0);return[...p,ZF+.11];},.026));
   // corps : dessus et dessous, prolongés par le galbe
   const arc=(z,u,top)=>{const a=top?angAt(z,YT,0):angAt(z,YB,0);return top?lerp(a,Math.PI-a,u):lerp(Math.PI-a,TAU+a,u);};
   for(const top of[true,false]){
-    mesh('body',surf(72,16,(u,v,o)=>{const z=lerp(ZF+.02,ZB,v),p=se(arc(z,u,top),bodyA(z),bodyB(z),NE);o.set(p[0],p[1]+CY,z);}));
-    mesh('inside',surf(1,16,(u,v,o)=>{const z=lerp(ZF+.02,ZB,v),y=top?YT:YB,p=se(top?angAt(z,YT,0):angAt(z,YB,0),bodyA(z),bodyB(z),NE);o.set(p[0]*(u*2-1),y,z);}));
-    for(const e of[-1,1])mesh('edge',surf(10,16,(u,v,o)=>{const z=lerp(ZF+.02,ZB,v),p=se(top?angAt(z,YT,0):angAt(z,YB,0),bodyA(z),bodyB(z),NE),a=u*TAU;o.set(e*(p[0]+Math.cos(a)*.022),p[1]+CY+Math.sin(a)*.022,z);},true));
+    mesh('body',flip(surf(72,16,(u,v,o)=>{const z=lerp(ZF+.02,ZB,v),p=se(arc(z,u,top),bodyA(z),bodyB(z),NE);o.set(p[0],p[1]+CY,z);})));
+    mesh('inside',(top?flip:g=>g)(surf(1,16,(u,v,o)=>{const z=lerp(ZF+.02,ZB,v),y=top?YT:YB,p=se(top?angAt(z,YT,0):angAt(z,YB,0),bodyA(z),bodyB(z),NE);o.set(p[0]*(u*2-1),y,z);})));
+    for(const e of[-1,1])mesh('edge',(e<0?flip:g=>g)(surf(10,16,(u,v,o)=>{const z=lerp(ZF+.02,ZB,v),p=se(top?angAt(z,YT,0):angAt(z,YB,0),bodyA(z),bodyB(z),NE),a=u*TAU;o.set(e*(p[0]+Math.cos(a)*.022),p[1]+CY+Math.sin(a)*.022,z);},true)));
   }
   // dos
   const oB=(t,d)=>{const p=se(t,bodyA(ZB)+d,bodyB(ZB)+d,NE);return[p[0],p[1]+CY];},hB=(t,d)=>{const p=se(t,1.16*D.sx+d,HB-.33+d,4);return[p[0],p[1]+HY];};
   const pb=[['h',0,ZB+.05],['h',0,ZB-.11]];for(let i=1;i<=5;i++){const a=i/5*Math.PI/2;pb.push(['h',.09*(1-Math.cos(a)),ZB-.11-.09*Math.sin(a)]);}
   for(let i=1;i<=6;i++)pb.push(['m',i/6,ZB-.2]);for(let i=1;i<=7;i++){const a=i/7*Math.PI/2;pb.push(['o',-.2+.23*Math.sin(a),ZB-.2*Math.cos(a)]);}pb.push(['o',.03,ZB+.07],['o',-.06,ZB+.09]);
-  mesh('face',surf(170,pb.length-1,(u,v,o)=>{const[k,d,z]=pb[Math.round(v*(pb.length-1))],t=u*TAU;let p=k==='h'?hB(t,d):k==='o'?oB(t,d):null;if(!p){const a=hB(t,.09),b=oB(t,-.2);p=[lerp(a[0],b[0],d),lerp(a[1],b[1],d)];}o.set(p[0],p[1],z);},true));
+  const dos=mesh('face',surf(170,pb.length-1,(u,v,o)=>{const[k,d,z]=pb[Math.round(v*(pb.length-1))],t=u*TAU;let p=k==='h'?hB(t,d):k==='o'?oB(t,d):null;if(!p){const a=hB(t,.09),b=oB(t,-.2);p=[lerp(a[0],b[0],d),lerp(a[1],b[1],d)];}o.set(p[0],p[1],z);},true));
   mesh('trim',loopTube(t=>[...hB(t,.045),ZB-.186],.024));
   const vent=[];for(let i=0;i<9;i++)vent.push(put(new RoundedBoxGeometry(.05,.34,.06,2,.02),-(BA*.88-.437)+i*.12,D.pano?-1.0:-1.22+(BOT+1.9)*.5,ZB-.185));mesh('dark',join(vent));
   const scr=[];for(const[x,y]of[[-1,1],[1,1],[-1,0],[1,0]].map(([a,b])=>[a*(BA*.88-.367),b?CY+BB*.96-.373:CY-BB*.96+.27])){scr.push(put(new THREE.CylinderGeometry(.045,.05,.04,18),x,y,ZB-.21,Math.PI/2));}mesh('knob',join(scr));
@@ -77,7 +79,7 @@ export function buildTele(host,wetGLSL,U){
   mesh('edge',put(new THREE.TorusGeometry(.36,.03,12,60),0,0,.04),dial);mesh('dark',put(new THREE.CylinderGeometry(.36,.36,.05,48),0,0,.01,Math.PI/2),dial);
   const turn=new THREE.Group();dial.add(turn);
   const grip=[];for(let i=0;i<26;i++){const a=i/26*TAU;grip.push(put(new THREE.CapsuleGeometry(.018,.09,4,8),Math.cos(a)*.275,Math.sin(a)*.275,.1,Math.PI/2));}
-  mesh('knob',join([put(new THREE.LatheGeometry([[0,.2],[.17,.195],[.215,.18],[.235,.15],[.275,.14],[.28,.02],[.28,0]].map(p=>new THREE.Vector2(...p)),48),0,0,0,Math.PI/2),...grip]),turn);
+  mesh('knob',join([put(flip(new THREE.LatheGeometry([[0,.2],[.17,.195],[.215,.18],[.235,.15],[.275,.14],[.28,.02],[.28,0]].map(p=>new THREE.Vector2(...p)),48)),0,0,0,Math.PI/2),...grip]),turn);
   mesh('mark',put(new RoundedBoxGeometry(.035,.13,.03,2,.012),0,.115,.195),turn);
   parts.lamps=[0,1,2,3,4,5,6,7,8,9].map(i=>{const x=mid+(i-4.5)*.078,y=W?-1.3:-1.52+cyb,o=mesh('lamp'+i,put(new THREE.SphereGeometry(.026,18,12),0,0,0));o.position.set(x,y,faceZ(x,y)+.004);return o;});
   const plate=mesh('plate',new THREE.PlaneGeometry(.86,.2));plate.position.set(mid,W?-1.13:-1.26+cyb,faceZ(mid,W?-1.13:-1.26+cyb)+.008);plate.rotation.set(.06,.02,0);
@@ -85,7 +87,7 @@ export function buildTele(host,wetGLSL,U){
   const feet=[];for(const sg of[-1,1])for(const[z,r]of[[ZF-.12,.16+big*.02],[ZB+.3,.14+big*.02]]){const x=sg*Math.min(FA-.7,bodyA(z)*.8-r),e=Math.abs(x)+r,y1=CY-bodyB(z)*Math.max(0,1-(e/bodyA(z))**NE)**(1/NE)+.09,y0=CY-BB-.27,H=y1-y0;feet.push(put(new THREE.CylinderGeometry(r,r*.72,H,24),x,(y0+y1)/2,z,z>0?-.14:.14,0,x>0?.12:-.12));}mesh('feet',join(feet));
   // toit : une ouverture ronde avec l'eau au fond et un bec verseur vers l'avant
   const {hole:ho,bec,hop}=D,top0=CY+BB,ring=(r,y)=>new THREE.Vector2(r,y);
-  mesh('knob',put(new THREE.LatheGeometry([ring(ho.r,top0-.12),ring(ho.r,ho.y-.03),ring(ho.r+.03,ho.y),ring(ho.r+.07,ho.y-.02),ring(ho.r+.1,top0-.08)],56),0,0,ho.z));
+  mesh('knob',put(flip(new THREE.LatheGeometry([ring(ho.r,top0-.12),ring(ho.r,ho.y-.03),ring(ho.r+.03,ho.y),ring(ho.r+.07,ho.y-.02),ring(ho.r+.1,top0-.08)],56)),0,0,ho.z));
   mesh('edge',put(new THREE.TorusGeometry(ho.r+.035,.03,12,64),0,ho.y,ho.z,Math.PI/2));
   {const U0=new THREE.Shape();U0.absarc(0,0,.115,Math.PI,TAU,false);U0.lineTo(.086,0);U0.absarc(0,0,.086,TAU,Math.PI,true);U0.closePath();const L0=bec.l+.06,g=new THREE.ExtrudeGeometry(U0,{depth:L0,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:3,curveSegments:18});g.deleteAttribute('uv');g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));mesh('edge',put(g,0,ho.y+.02,ho.z+ho.r-.04,Math.atan2(ho.y-bec.y,bec.l)));}
   const pool=new THREE.Mesh(new THREE.CircleGeometry(ho.r-.005,48).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:U,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;${wetGLSL}
@@ -107,6 +109,8 @@ export function buildTele(host,wetGLSL,U){
     mesh('metal',join([put(new THREE.CylinderGeometry(.026,.03,.5,14),0,.25,0),put(new THREE.CylinderGeometry(.019,.021,.45,14),0,.7,0),put(new THREE.CylinderGeometry(.013,.014,.32,12),0,1.06,0)]),g);mesh('mark',put(new THREE.SphereGeometry(.075,20,14),0,1.24,0),g);return g;});
 
   for(const o of parts.face){const p=o.geometry.attributes.position,a=o.geometry.attributes.uv;for(let i=0;i<p.count;i++)a.setXY(i,(p.getX(i)+p.getZ(i)*.6)*.25,(p.getY(i)+p.getZ(i)*.35)*.25);}
+  // doublures : l'envers de la façade et du dos, vus seulement à travers le bac
+  const lining=[facade,dos].map(o=>mesh('face',flip(o.geometry.clone())));
   // vitres : on n'ajoute que les reflets
   const pane=surf(96,26,(u,v,o)=>{const p=hole(u*TAU,.03),x=p[0]*v,y=HY+(p[1]-HY)*v;o.set(x,y,glassZ(x,y));},true);
   const paneB=surf(80,12,(u,v,o)=>{const p=hB(u*TAU,.02),x=p[0]*v,y=HY+(p[1]-HY)*v;o.set(x,y,ZB-.08-.1*(1-v*v));},true);
@@ -142,14 +146,14 @@ export function buildTele(host,wetGLSL,U){
     #include <colorspace_fragment>
     }`});
   const top=new THREE.Mesh(sg,sm);top.renderOrder=4;top.frustumCulled=false;tank.add(top);
-  return{root:tank,hopper,top,volume,parts,panes,snow,dial,turn,hatch,antennas};
+  return{root:tank,lining,hopper,top,volume,parts,panes,snow,dial,turn,hatch,antennas};
 }
 
 // une « chaîne » = une ambiance complète
 const label=(bg,ink,line)=>canvasTex(512,256,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle=g.fillStyle=ink;g.lineWidth=5;g.strokeRect(14,14,w-28,h-28);g.font='600 46px Fredoka,ui-rounded,sans-serif';g.fillText('Bullovision',40,78);g.font='500 27px Fredoka,ui-rounded,sans-serif';g.fillText('Aquarium 10 chaînes',40,122);g.fillText('Ne pas secouer les poissons.',40,166);g.fillStyle=line;for(let i=0;i<34;i++)g.fillRect(40+i*12.6,190,i%3?4:8,34);});
 const plate=(ink,glow)=>canvasTex(512,120,(g,w,h)=>{g.clearRect(0,0,w,h);g.font='600 78px Fredoka,ui-rounded,sans-serif';g.textAlign='center';g.textBaseline='middle';if(glow){g.shadowColor=glow;g.shadowBlur=22;}g.fillStyle=ink;g.fillText('Bullovision',w/2,h/2+4);});
-const std=o=>new THREE.MeshPhysicalMaterial({side:THREE.DoubleSide,...o});
-const glow=(c,k)=>{const m=new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide});m.color.multiplyScalar(k);return m;};
+const std=o=>new THREE.MeshPhysicalMaterial(o);
+const glow=(c,k)=>{const m=new THREE.MeshBasicMaterial({color:c});m.color.multiplyScalar(k);return m;};
 const toy=(c,o)=>std({color:c,roughness:.22,clearcoat:1,clearcoatRoughness:.06,...o});
 const lampSet=(on,off)=>[0,1,2,3,4,5,6,7,8,9].map(i=>({on:glow(on[i%on.length],1.6),off:std({color:off,roughness:.3,clearcoat:1})}));
 

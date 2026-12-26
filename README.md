@@ -44,7 +44,7 @@ Dans le dépôt : **Settings > Pages > Deploy from a branch**, branche `main`, d
 
 ## Mesurer les performances
 
-Réglages > Mode debug. « Mesure libre » enregistre pendant qu'on joue ; « Test auto » passe les dix chaînes, puis retire un effet à la fois sur les deux plus lourdes. L'écran plafonnant à 60 images, il dessine aussi chaque image deux ou trois fois pour révéler la marge restante. À l'arrêt, le rapport JSON se copie ou s'enregistre. Rien n'est envoyé.
+Réglages > Mode debug. « Mesure libre » enregistre pendant qu'on joue ; « Test auto » passe les dix chaînes, dessine ensuite trois d'entre elles deux ou trois fois par image (l'écran plafonne à 60, c'est ce qui révèle la marge restante), puis laisse agir la qualité auto et garde ce qu'elle a trouvé. À l'arrêt, le rapport JSON se copie ou s'enregistre. Rien n'est envoyé.
 
 ## Lancer en local
 
@@ -72,3 +72,10 @@ Puis ouvrir http://localhost:8000.
 | `post.js` | Reflets dynamiques, flou et finition de l'image |
 | `sw.js`, `manifest.webmanifest` | Installation et jeu hors ligne |
 | `vendor/` | Three.js 0.170 (MIT), polices Fredoka et Pixelify Sans (OFL) |
+
+## Choix de performance
+
+- À l'horizontale sur un écran tenu droit, l'image est dessinée directement couchée (`QUART` dans `main.js`) : seule l'interface est pivotée par le navigateur.
+- Les pièces de la coque ne calculent que leur face visible ; l'envers de la façade et du dos (`lining`) n'apparaît que lorsqu'on le voit à travers le bac.
+- Les reflets dansants sont calculés une fois par image dans une petite texture répétée.
+- La qualité auto compte les images en retard, garde un réglage par chaîne, taille et format, et rend la netteté si baisser ne sert à rien.
