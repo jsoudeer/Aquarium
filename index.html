@@ -58,8 +58,8 @@ body{--w:100vw;--h:100vh;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-
 
 <style>
 /* fenêtres de vieux jeu de rôle, coins de briques */
-[data-skin=hd2d]{font-family:"Pixelify Sans",Fredoka,ui-monospace,monospace}[data-skin=hd2d] :is(.ico,nav,#sheet,#msg,#tag,#hudgame,#tray,#aide p,#aide button,.row,.day,.plain,.grid button,.case,.chan button,#ask){border-radius:7px!important}[data-skin=hd2d] :is(.ico,nav,#sheet,#msg,#tag,#hudgame,#tray,#ask){box-shadow:inset 0 0 0 2px #1d2450,inset 0 0 0 4px #e8e2c8}[data-skin=hd2d] nav button{border-radius:5px}[data-skin=hd2d] :is(#nb,em,output,.case b,.set b,#hudgame b){font-family:Fredoka,ui-rounded,sans-serif}
-[data-skin=briques] :is(.ico,nav,#sheet,#msg,#tag,#hudgame,#tray,#aide p,#aide button,.row,.day,.plain,.grid button,.case,.chan button,#ask){border-radius:9px!important}[data-skin=briques] nav button{border-radius:7px}[data-skin=briques] :is(.ico,nav,#tray,#msg){box-shadow:0 3px 0 #05070a}
+[data-skin=hd2d]{font-family:"Pixelify Sans",Fredoka,ui-monospace,monospace}[data-skin=hd2d] :is(.ico,nav,#sheet,#msg,#tag,#hudgame,#tray,#aide p,#aide button,.row,.day,.plain,.grid button,.case,.chan button,#ask,#fin){border-radius:7px!important}[data-skin=hd2d] :is(.ico,nav,#sheet,#msg,#tag,#hudgame,#tray,#ask,#fin){box-shadow:inset 0 0 0 2px #1d2450,inset 0 0 0 4px #e8e2c8}[data-skin=hd2d] nav button{border-radius:5px}[data-skin=hd2d] :is(#nb,em,output,.case b,.set b,#hudgame b){font-family:Fredoka,ui-rounded,sans-serif}
+[data-skin=briques] :is(.ico,nav,#sheet,#msg,#tag,#hudgame,#tray,#aide p,#aide button,.row,.day,.plain,.grid button,.case,.chan button,#ask,#fin){border-radius:9px!important}[data-skin=briques] nav button{border-radius:7px}[data-skin=briques] :is(.ico,nav,#tray,#msg){box-shadow:0 3px 0 #05070a}
 #top{position:fixed;top:0;left:0;right:0;padding:calc(12px + var(--st)) max(14px,var(--sr)) 0 max(14px,var(--sl));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 #top>*{pointer-events:auto}
 #solde{display:flex;align-items:center;gap:8px}#coins{display:block;height:28px}#coins canvas{width:28px;display:block}#nb{font-size:23px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -70,8 +70,9 @@ body{--w:100vw;--h:100vh;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-
 #feed svg{width:100%;display:block;overflow:visible}
 #feed .jar{transform-origin:32px 34px}
 #feed.go .jar{animation:pour .6s}@keyframes pour{25%{transform:rotate(-24deg)}45%{transform:rotate(-8deg)}65%{transform:rotate(-24deg)}}
-#hudgame{display:none;align-items:center;gap:14px;height:52px;padding:0 6px 0 18px;border-radius:26px;background:var(--panel)}
-#hudgame b,#gname{white-space:nowrap}#hudgame b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+#hudgame{display:none;align-items:center;gap:14px;height:52px;padding:0 6px 0 18px;border-radius:26px;background:var(--panel);position:relative;overflow:hidden}#gt{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--btn);transform-origin:0 50%}#hudgame.presse #gb{color:#ff5a6d}#hudgame.presse #gt{background:#ff5a6d}
+#fin{position:fixed;left:50%;translate:-50% 0;bottom:calc(24px + var(--sb));width:min(calc(var(--w) - 32px),340px);padding:16px 18px 16px;border-radius:26px;background:var(--panel);text-align:center;box-shadow:0 18px 50px #0006;animation:monte .2s ease-out}#fint{color:var(--soft)}#fins{display:block;font:600 52px/1 Fredoka,ui-rounded,sans-serif;margin:4px 0 6px}#fin p{margin:0 0 6px}#finr:empty{display:none}#finp{display:flex;align-items:center;justify-content:center;gap:6px;font:600 19px Fredoka,ui-rounded,sans-serif}#finp canvas{width:24px}#fin .two{margin-top:12px}#fin.attend .two{opacity:.4;pointer-events:none}
+#hudgame{max-width:calc(var(--w) - 28px)}#hudgame b,#gname{white-space:nowrap}#gname{overflow:hidden;text-overflow:ellipsis}#hudgame b,#quit{flex:none}#hudgame b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
 #quit,#unfollow{height:40px;padding:0 16px;border-radius:20px;background:var(--btn);color:var(--on);font-weight:600}
 #left{display:flex;gap:8px}
 .ico{width:44px;height:44px;border-radius:22px;background:var(--panel);display:grid;place-items:center;padding:0}.ico svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
@@ -96,7 +97,7 @@ body{--w:100vw;--h:100vh;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-
   <div id="left">
     <button class="ico" id="b-cam" aria-label="Prendre une photo" title="Photo"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1.500 1.500 0 0 1 1.500 1.500v9A1.500 1.500 0 0 1 20 20H4a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 4 8zM12 10a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600z"/></svg></button>
     <button class="ico" id="b-rot" aria-label="Mode horizontal" aria-pressed="false" title="Mode horizontal"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2.500"/><path d="M5 7a8 8 0 0 1 12-2.500M17.500 1.500v3.500H14"/></svg></button></div>
-  <div id="hudgame"><span id="gname"></span><b id="ga"></b><b id="gb"></b><button id="quit">Quitter</button></div>
+  <div id="hudgame"><span id="gname"></span><b id="ga"></b><b id="gb"></b><button id="quit">Quitter</button><i id="gt"></i></div>
   <div id="right"><button id="feed" aria-label="Nourrir les poissons" title="Nourrir">
     <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="var(--btn)"/><path d="M6 24a27 27 0 0 1 52 0A29 29 0 0 0 6 24z" fill="#fff" opacity=".28"/>
       <g transform="rotate(-52 34 32)"><g class="jar"><rect x="21" y="20" width="24" height="28" rx="6" fill="#fff" opacity=".92"/><path d="M21 33h24v9a6 6 0 0 1-6 6H27a6 6 0 0 1-6-6z" fill="#e8843c"/><path d="M27 37h.1M33 41h.1M39 36h.1M32 35h.1M27 43h.1M39 43h.1" stroke="#a84f1c" stroke-width="3.6" stroke-linecap="round"/><rect x="19" y="12" width="28" height="10" rx="4" fill="#2b2440"/><path d="M27 17h.1M33 17h.1M39 17h.1" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g></g>
@@ -110,6 +111,7 @@ body{--w:100vw;--h:100vh;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-
 <button id="unfollow">Reculer</button>
 <svg id="hold" viewBox="0 0 80 80" hidden><circle cx="40" cy="40" r="35"/><circle cx="40" cy="40" r="35" pathLength="100"/></svg>
 <div id="tray" role="group" aria-label="Friandises" hidden></div>
+<div id="fin" role="dialog" aria-labelledby="fint" hidden><span id="fint"></span><b id="fins"></b><p id="finr"></p><p id="finp"><span id="finn"></span></p><div class="two"><button class="plain" id="finj">Autres jeux</button><button class="plain go" id="finre">Rejouer</button></div></div>
 <div id="aide" hidden><svg><line id="l-hopper"/><circle r="5"/><line id="l-lamp"/><circle r="5"/><line id="l-menu"/><rect/><line id="l-dial"/><circle r="5"/></svg>
   <p data-a="hopper"><b>Nourrir</b>Garde appuyé pour les friandises</p><p data-a="lamp"><b>Lumière</b>Allume ou éteint la pièce</p>
   <p data-a="menu"><b>Pièces et menu</b>Poissons, boutique, jeux, réglages</p><p data-a="dial"><b>Chaîne suivante</b>Garde appuyé : format, volume, chaînes</p>
@@ -201,6 +203,8 @@ button:disabled{opacity:.42;cursor:default}
 .wide #sheet.tele{width:min(calc(var(--w)*.88),760px)}.wide .tele #list{grid-template-columns:minmax(0,41%) minmax(0,1fr);align-items:start;column-gap:14px}.wide .tele .pan{position:sticky;top:0}.wide .tele #list p{grid-column:2}
 [data-skin=hd2d] #onglets,[data-skin=hd2d] #onglets button{border-radius:6px}[data-skin=briques] #onglets,[data-skin=briques] #onglets button{border-radius:8px}
 #b-oeufs{position:relative}.cadeau:not([aria-selected=true])::after{content:'';position:absolute;right:14px;top:5px;width:11px;height:11px;border-radius:50%;background:#ff5a7d}
+/* fin de partie, sur le côté quand l'écran est couché */
+.wide #fin{left:auto;translate:none;right:calc(16px + var(--sr));bottom:auto;top:50%;transform:translateY(-50%);width:290px;animation:none}.wide.playing #msg{left:auto;translate:none;right:calc(12px + var(--sr));top:calc(12px + var(--st));max-width:min(calc(var(--w) - 340px),460px)!important}#fin .plain{padding:0 8px}
 /* mode épuré : plus rien à l'écran, la télé porte tout */
 .epure #left{display:none}.epure nav{padding:0;background:none;box-shadow:none!important}.epure nav button{background:var(--panel)}
 .epure #regl{top:calc(12px + var(--st))}.wide.epure #regl{left:calc(14px + var(--sl))}

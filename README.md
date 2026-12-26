@@ -13,7 +13,7 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 - 10 chaînes (ambiances), dont Rétro HD et Briques
 - Œufs livrés dans un sachet, à faire éclater au-dessus de la télé
 - Réglages : FPS, qualité d'image, vibrations, mouvements du téléphone, son
-- 8 mini-jeux, défis du jour, album photo, mode nuit
+- 10 mini-jeux d'une minute maximum, défis du jour, album photo, mode nuit
 - 3 tailles d'aquarium (6, 12 et 20 poissons), de plus en plus peuplées, en vertical ou en horizontal
 
 ## Gestes
@@ -87,3 +87,5 @@ Puis ouvrir http://localhost:8000.
 - Réglages > Interface : « Complète » ajoute des raccourcis à l'écran, « Épurée » ne laisse que la télé.
 - Menu Poissons : « Ranger » libère une place, un poisson de la réserve la prend. Le curseur « Petits voisins » règle le nombre de poissons sans nom, pour chaque taille de bac.
 - `vignettes/` : aperçus des dix chaînes tirés du rendu du jeu, en télé debout et panoramique. À refaire si l'allure d'une chaîne change.
+- Mini-jeux (`jeux.js`) : une partie ne dépasse jamais 60 secondes. Les bonus de temps fondent au fil de la partie (`plus`), et chaque chaîne a son effet sur les jeux d'adresse (`AMB` : glisse, rebond, gravité, courant, rafales, houle, vitesse, taille, butin doré).
+- Caméra en jeu (`cam` dans `LIST`) : `fixe` (de face, cadrée sur la vitre), `libre` (il faut tourner autour), `jeu` (le jeu tient le bac).

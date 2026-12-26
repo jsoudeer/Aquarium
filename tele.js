@@ -16,7 +16,7 @@ export function setSize(n,land=false){
   HA=1.52*sx;HB=1.33*sy;HY=-.85+HB;BOT=wide?-1.52-.03*(n-1):-1.9-.08*(n-1);const top=HY+HB+(wide?.3:.35);FA=HA+.43;FB=(top-BOT)/2;CY=(top+BOT)/2;
   ZF=.82*sz;F=ZF+.52;ZB=-1.05*sz;BA=FA-.09;BB=FB-.11;YT=HY+HB+.03;LEVEL=YT-.42;
   const kz=(ZF+.13-ZB-.05)/1.95,hi=CY+BB+(wide?1:1.22),lo=BOT-.2,kx=(BA-IN)/1.79,ky=(land?[0,1,1.06,1.16]:[0,1,1.13,1.27])[n],k=n===1?kx:ky*.98;
-  Object.assign(D,{n,wide:land,pano:wide,sx,sy,sz,ant,kx,ky,k,rx:kx/k,kz,oz:ZB+.05+kz,lo:[-(BA-.11),YB,ZB+.03],hi:[BA-.11,LEVEL+.03,ZF+.3],bot:BOT,halfW:FA*1.108,halfH:(hi-lo)/2+.075,eye:(hi+lo)/2-.255,places:SIZES[n].places});D.topY=CY+FB;D.half=FA;D.front=F+.05;D.hole={x:0,y:CY+FB+.09,z:.14,r:.36};D.bec={y:CY+FB+.05,l:F+.04-.14-.36};D.mat={x:Math.min(BA*.56,1.62),z:-.3};D.hop={x:-Math.min(BA*.56,1.62),y:0,z:.18};if(n===3)REF[key]={w:D.halfW,h:D.halfH,s:sz};D.ref=REF[key];
+  Object.assign(D,{n,wide:land,pano:wide,sx,sy,sz,ant,kx,ky,k,rx:kx/k,kz,oz:ZB+.05+kz,lo:[-(BA-.11),YB,ZB+.03],hi:[BA-.11,LEVEL+.03,ZF+.3],bot:BOT,halfW:FA*1.108,halfH:(hi-lo)/2+.075,eye:(hi+lo)/2-.255,places:SIZES[n].places});D.topY=CY+FB;D.fen={x:HA,y:HB,cy:HY,z:F};D.half=FA;D.front=F+.05;D.hole={x:0,y:CY+FB+.09,z:.14,r:.36};D.bec={y:CY+FB+.05,l:F+.04-.14-.36};D.mat={x:Math.min(BA*.56,1.62),z:-.3};D.hop={x:-Math.min(BA*.56,1.62),y:0,z:.18};if(n===3)REF[key]={w:D.halfW,h:D.halfH,s:sz};D.ref=REF[key];
   // passage des repères du petit bac à ceux du bac courant
   D.x=x=>x*D.kx;D.z=z=>z*D.kz+D.oz;D.y=y=>YB+(y-YB)*(LEVEL-YB)/2.35;
 }
