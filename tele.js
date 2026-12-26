@@ -33,7 +33,9 @@ export const extX=(z,y)=>(bodyA(z)-IN)*Math.max(0,1-Math.abs((y-CY)/(bodyB(z)-IN
 export const frontZ=(x,y)=>waterZ(x,y);
 export function span(v,u,y){const k=u*2-1;let z=lerp(ZB+.05,ZF+.13,v),x=k*extX(z,y);z=lerp(ZB+.05,waterZ(x,y),v);x=k*extX(z,y);return{x,z};}
 const angAt=(z,y,ins)=>{let a=-1.5,b=1.5;for(let i=0;i<30;i++){const m=(a+b)/2;if(se(m,bodyA(z)-ins,bodyB(z)-ins,NE)[1]+CY<y)a=m;else b=m;}return a;};
-const loopTube=(f,r,n=180,m=10)=>surf(n,m,(u,v,o)=>{const p=f(u*TAU),q=f(u*TAU+.01),tx=q[0]-p[0],ty=q[1]-p[1],l=Math.hypot(tx,ty),a=v*TAU;o.set(p[0]+ty/l*Math.cos(a)*r,p[1]-tx/l*Math.cos(a)*r,p[2]+Math.sin(a)*r);},true);
+// finesse du maillage : 1 pour la télé complète, moins pour les petits appareils
+let fin=1;export const setFin=k=>{fin=k;};const Q=(n,min=5)=>Math.max(min,Math.round(n*fin));
+const loopTube=(f,r,n=Q(150),m=Q(10,5))=>surf(n,m,(u,v,o)=>{const p=f(u*TAU),q=f(u*TAU+.01),tx=q[0]-p[0],ty=q[1]-p[1],l=Math.hypot(tx,ty),a=v*TAU;o.set(p[0]+ty/l*Math.cos(a)*r,p[1]-tx/l*Math.cos(a)*r,p[2]+Math.sin(a)*r);},true);
 
 export const LEVELGL=`uniform vec4 uPlane,uVor,uRip;float level(vec2 p){vec2 q=p-uVor.xy,r=p-uRip.xy;float e=dot(q,q),k=length(r)-uRip.z*1.15;return -uVor.z*exp(-e*4.5)+uVor.z*.05*sin(atan(q.y,q.x)*2.+sqrt(e)*9.-uT*uVor.w)*smoothstep(.02,.4,e)+uRip.w*exp(-uRip.z*1.4)*sin(k*17.)*exp(-k*k*16.)+uPlane.x+uPlane.y*p.x+uPlane.z*p.y+uPlane.w*(sin(p.x*4.3+uT*2.3)*.5+sin(p.y*5.1-uT*2.9+p.x*2.)*.35+sin((p.x+p.y)*9.-uT*4.1)*.15);}`;
 // retourne une surface : son extérieur devient sa face avant. Aucune pièce de la coque n'est vue des deux côtés, inutile donc de calculer l'autre
@@ -48,46 +50,46 @@ export function buildTele(host,wetGLSL,U){
   for(let i=1;i<=8;i++){const a=i/8*Math.PI/2;prof.push(['o',-.2+.2*Math.sin(a),F-.2+.2*Math.cos(a),1]);}
   prof.push(['o',0,ZF+.18,.6],['o',0,ZF+.08,.2],['o',-.02,ZF,0],['o',-.1,ZF-.03,0]);
   const hole=(t,d)=>{const p=se(t,HA+d,HB+d,HN);return[p[0],p[1]+HY];},outer=(t,d)=>{const p=se(t,FA+d,FB+d,NE);return[p[0],p[1]+CY];};
-  const facade=mesh('face',flip(surf(200,prof.length-1,(u,v,o)=>{const[k,d,z,w]=prof[Math.round(v*(prof.length-1))],t=u*TAU;let p=k==='h'?hole(t,d):k==='o'?outer(t,d):null;if(!p){const a=hole(t,.12),b=outer(t,-.2);p=[lerp(a[0],b[0],d),lerp(a[1],b[1],d)];}o.set(p[0],p[1],z-w*curv(p[0],p[1]));},true)));
+  const facade=mesh('face',flip(surf(Q(200),prof.length-1,(u,v,o)=>{const[k,d,z,w]=prof[Math.round(v*(prof.length-1))],t=u*TAU;let p=k==='h'?hole(t,d):k==='o'?outer(t,d):null;if(!p){const a=hole(t,.12),b=outer(t,-.2);p=[lerp(a[0],b[0],d),lerp(a[1],b[1],d)];}o.set(p[0],p[1],z-w*curv(p[0],p[1]));},true)));
   mesh('trim',loopTube(t=>{const p=hole(t,.055);return[...p,faceZ(...p)-.012];},.034));
   mesh('edge',loopTube(t=>{const p=outer(t,.0);return[...p,ZF+.11];},.026));
   // corps : dessus et dessous, prolongés par le galbe
   const arc=(z,u,top)=>{const a=top?angAt(z,YT,0):angAt(z,YB,0);return top?lerp(a,Math.PI-a,u):lerp(Math.PI-a,TAU+a,u);};
   for(const top of[true,false]){
-    mesh('body',flip(surf(72,16,(u,v,o)=>{const z=lerp(ZF+.02,ZB,v),p=se(arc(z,u,top),bodyA(z),bodyB(z),NE);o.set(p[0],p[1]+CY,z);})));
-    mesh('inside',(top?flip:g=>g)(surf(1,16,(u,v,o)=>{const z=lerp(ZF+.02,ZB,v),y=top?YT:YB,p=se(top?angAt(z,YT,0):angAt(z,YB,0),bodyA(z),bodyB(z),NE);o.set(p[0]*(u*2-1),y,z);})));
-    for(const e of[-1,1])mesh('edge',(e<0?flip:g=>g)(surf(10,16,(u,v,o)=>{const z=lerp(ZF+.02,ZB,v),p=se(top?angAt(z,YT,0):angAt(z,YB,0),bodyA(z),bodyB(z),NE),a=u*TAU;o.set(e*(p[0]+Math.cos(a)*.022),p[1]+CY+Math.sin(a)*.022,z);},true)));
+    mesh('body',flip(surf(Q(72),Q(16,6),(u,v,o)=>{const z=lerp(ZF+.02,ZB,v),p=se(arc(z,u,top),bodyA(z),bodyB(z),NE);o.set(p[0],p[1]+CY,z);})));
+    mesh('inside',(top?flip:g=>g)(surf(1,Q(16,6),(u,v,o)=>{const z=lerp(ZF+.02,ZB,v),y=top?YT:YB,p=se(top?angAt(z,YT,0):angAt(z,YB,0),bodyA(z),bodyB(z),NE);o.set(p[0]*(u*2-1),y,z);})));
+    for(const e of[-1,1])mesh('edge',(e<0?flip:g=>g)(surf(Q(10),Q(16,6),(u,v,o)=>{const z=lerp(ZF+.02,ZB,v),p=se(top?angAt(z,YT,0):angAt(z,YB,0),bodyA(z),bodyB(z),NE),a=u*TAU;o.set(e*(p[0]+Math.cos(a)*.022),p[1]+CY+Math.sin(a)*.022,z);},true)));
   }
   // dos
   const oB=(t,d)=>{const p=se(t,bodyA(ZB)+d,bodyB(ZB)+d,NE);return[p[0],p[1]+CY];},hB=(t,d)=>{const p=se(t,1.16*D.sx+d,HB-.33+d,4);return[p[0],p[1]+HY];};
   const pb=[['h',0,ZB+.05],['h',0,ZB-.11]];for(let i=1;i<=5;i++){const a=i/5*Math.PI/2;pb.push(['h',.09*(1-Math.cos(a)),ZB-.11-.09*Math.sin(a)]);}
   for(let i=1;i<=6;i++)pb.push(['m',i/6,ZB-.2]);for(let i=1;i<=7;i++){const a=i/7*Math.PI/2;pb.push(['o',-.2+.23*Math.sin(a),ZB-.2*Math.cos(a)]);}pb.push(['o',.03,ZB+.07],['o',-.06,ZB+.09]);
-  const dos=mesh('face',surf(170,pb.length-1,(u,v,o)=>{const[k,d,z]=pb[Math.round(v*(pb.length-1))],t=u*TAU;let p=k==='h'?hB(t,d):k==='o'?oB(t,d):null;if(!p){const a=hB(t,.09),b=oB(t,-.2);p=[lerp(a[0],b[0],d),lerp(a[1],b[1],d)];}o.set(p[0],p[1],z);},true));
+  const dos=mesh('face',surf(Q(170),pb.length-1,(u,v,o)=>{const[k,d,z]=pb[Math.round(v*(pb.length-1))],t=u*TAU;let p=k==='h'?hB(t,d):k==='o'?oB(t,d):null;if(!p){const a=hB(t,.09),b=oB(t,-.2);p=[lerp(a[0],b[0],d),lerp(a[1],b[1],d)];}o.set(p[0],p[1],z);},true));
   mesh('trim',loopTube(t=>[...hB(t,.045),ZB-.186],.024));
   const vent=[];for(let i=0;i<9;i++)vent.push(put(new RoundedBoxGeometry(.05,.34,.06,2,.02),-(BA*.88-.437)+i*.12,D.pano?-1.0:-1.22+(BOT+1.9)*.5,ZB-.185));mesh('dark',join(vent));
   const scr=[];for(const[x,y]of[[-1,1],[1,1],[-1,0],[1,0]].map(([a,b])=>[a*(BA*.88-.367),b?CY+BB*.96-.373:CY-BB*.96+.27])){scr.push(put(new THREE.CylinderGeometry(.045,.05,.04,18),x,y,ZB-.21,Math.PI/2));}mesh('knob',join(scr));
   const label=mesh('label',new THREE.PlaneGeometry(1.0,.5));label.position.set(BA*.88-.917,D.pano?-1.02:-1.2+(BOT+1.9)*.5,ZB-.212);if(D.pano)label.scale.setScalar(.72);label.rotation.y=Math.PI;
   const W=D.pano,nc=W?14+big*4:10+big*2,cyb=W?.42:(BOT+1.9)*.5,mid=W?FA-1.62:(-(FA-.47)+nc*.115+FA-1.2)/2+.1,gx=-(FA-.47)+(W?.52:.88),gn=W?nc:Math.floor((mid-.47-gx)/.115),
     kh=2**(-1/HN),ko=2**(-1/NE),lum={x:(HA*kh+FA*ko)/2+.02,y:(HY+HB*kh+CY+FB*ko)/2+.01,r:W?.135:.155},pois={x:-(FA-(W?.62:.81)),y:W?-1.19:-1.38+cyb,r:W?.205:.29},libreL=(x,y,d)=>Math.hypot(x-lum.x,y-lum.y)>lum.r+d;
-  const rv=[];for(let i=0;i<30+big*6;i++){const p=hole(i/(30+big*6)*TAU,.2);if(libreL(p[0],p[1],.1))rv.push(put(new THREE.SphereGeometry(.034,14,8),p[0],p[1],faceZ(...p)-.004,0,0,0,[1,1,.55]));}for(let i=0;i<34+big*8;i++){const p=outer(i/(34+big*8)*TAU,.0);rv.push(put(new THREE.SphereGeometry(.03,12,8),p[0]*.998,p[1],ZF+.24));}mesh('rivet',join(rv));
+  const rv=[];for(let i=0;i<30+big*6;i++){const p=hole(i/(30+big*6)*TAU,.2);if(libreL(p[0],p[1],.1))rv.push(put(new THREE.SphereGeometry(.034,Q(14,6),Q(8,4)),p[0],p[1],faceZ(...p)-.004,0,0,0,[1,1,.55]));}for(let i=0;i<34+big*8;i++){const p=outer(i/(34+big*8)*TAU,.0);rv.push(put(new THREE.SphereGeometry(.03,Q(12,6),Q(8,4)),p[0]*.998,p[1],ZF+.24));}mesh('rivet',join(rv));
   {const L=[],q=.2,sg=join([new THREE.CylinderGeometry(.058,.06,.045,14,1,true).translate(0,.02,0),new THREE.CircleGeometry(.058,14).rotateX(-Math.PI/2).translate(0,.0425,0)]),up=new V(0,1,0),n=new V(),Q=new THREE.Quaternion(),cyc=W?-1.18:-1.38;const inO=(x,y,d)=>(Math.abs(x/(FA-d))**NE+Math.abs((y-CY)/(FB-d))**NE)<1;
     for(let i=-30;i<30;i++)for(let j=-16;j<30;j++){const x=(i+.5)*q,y=(j+.5)*q-.02;if(y>-.9||!inO(x,y,.16)||holeR(x,y,HA+.2,HB+.2)<1)continue;if(y<-.9&&(x>FA-(W?1.0:1.32)||x<gx+gn*.115+.1&&y>(W?-1.44:-1.76+cyb)&&y<(W?-.93:-1.02+cyb)||x>(W?FA-2.2:-.2)&&y>(W?-1.4:-1.62)&&y<(W?-1:-1.1)))continue;const e=.02;n.set(-(faceZ(x+e,y)-faceZ(x-e,y))/(2*e),-(faceZ(x,y+e)-faceZ(x,y-e))/(2*e),1).normalize();L.push([new V(x,y,faceZ(x,y)-.004),n.clone()]);}
     {let x0=9,y0=9;for(let i=0;i<1600;i++){const t=i/1600*TAU,a=hole(t,.0),b=outer(t,0),x=lerp(a[0],b[0],.55),y=lerp(a[1],b[1],.55);if(y<-.86||!libreL(x,y,.12)||Math.abs(x)<.26&&y>CY||Math.hypot(x-x0,y-y0)<q)continue;x0=x;y0=y;const e=.02;n.set(-(faceZ(x+e,y)-faceZ(x-e,y))/(2*e),-(faceZ(x,y+e)-faceZ(x,y-e))/(2*e),1).normalize();L.push([new V(x,y,faceZ(x,y)-.004),n.clone()]);}}
     for(let j=0;j<20;j++){const z=ZF-.1-j*q;if(z<ZB+.12)break;for(let i=-30;i<30;i++){const x=(i+.5)*q,A=bodyA(z),Bz=bodyB(z);if(Math.abs(x)>A-.42||Math.hypot(x,z-.14)<.56||(Math.abs(x)<.24&&z>.3)||(Math.abs(x-D.hop.x)<.42&&Math.abs(z-D.hop.z)<.4)||Math.hypot(x-D.mat.x,z-D.mat.z)<.3)continue;const y=CY+Bz*Math.max(0,1-Math.abs(x/A)**NE)**(1/NE),x2=x+.02,y2=CY+Bz*Math.max(0,1-Math.abs(x2/A)**NE)**(1/NE);n.set(-(y2-y)/.02,1,0).normalize();L.push([new V(x,y-.003,z),n.clone()]);}}
     const o=new THREE.InstancedMesh(sg,new THREE.MeshBasicMaterial(),L.length),m=new THREE.Matrix4(),one=new V(1,1,1);L.forEach(([p,k],i)=>{Q.setFromUnitVectors(up,k);o.setMatrixAt(i,m.compose(p,Q,one));});o.frustumCulled=false;o.visible=false;tank.add(o);parts.studs=[o];}
   // boutons de façade
-  const dots=[];for(let j=0;j<(W?3:5);j++)for(let i=0;i<gn;i++){const x=gx+i*.115+(j%2?.057:0),y=(W?-1.32:-1.6+cyb)+j*.11;dots.push(put(new THREE.CylinderGeometry(.031,.031,.03,12),x,y,faceZ(x,y)-.008,Math.PI/2));}mesh('dark',join(dots));
+  const dots=[];for(let j=0;j<(W?3:5);j++)for(let i=0;i<gn;i++){const x=gx+i*.115+(j%2?.057:0),y=(W?-1.32:-1.6+cyb)+j*.11;dots.push(put(new THREE.CylinderGeometry(.031,.031,.03,Q(12,7)),x,y,faceZ(x,y)-.008,Math.PI/2));}mesh('dark',join(dots));
   const ax=FA-(W?.62:.81),ay=W?-1.19:-1.38+cyb,dial=new THREE.Group();dial.position.set(ax,ay,faceZ(ax,ay)-.03);dial.rotation.set(.09,.08,0);dial.scale.setScalar(CS);tank.add(dial);
-  mesh('edge',put(new THREE.TorusGeometry(.36,.03,12,60),0,0,.04),dial);mesh('dark',put(new THREE.CylinderGeometry(.36,.36,.05,48),0,0,.01,Math.PI/2),dial);
+  mesh('edge',put(new THREE.TorusGeometry(.36,.03,Q(12,6),Q(60)),0,0,.04),dial);mesh('dark',put(new THREE.CylinderGeometry(.36,.36,.05,Q(48)),0,0,.01,Math.PI/2),dial);
   const turn=new THREE.Group();dial.add(turn);
-  const grip=[];for(let i=0;i<26;i++){const a=i/26*TAU;grip.push(put(new THREE.CapsuleGeometry(.018,.09,4,8),Math.cos(a)*.275,Math.sin(a)*.275,.1,Math.PI/2));}
-  mesh('knob',join([put(flip(new THREE.LatheGeometry([[0,.2],[.17,.195],[.215,.18],[.235,.15],[.275,.14],[.28,.02],[.28,0]].map(p=>new THREE.Vector2(...p)),48)),0,0,0,Math.PI/2),...grip]),turn);
+  const grip=[];for(let i=0;i<26;i++){const a=i/26*TAU;grip.push(put(new THREE.CapsuleGeometry(.018,.09,fin<1?1:4,Q(8,4)),Math.cos(a)*.275,Math.sin(a)*.275,.1,Math.PI/2));}
+  mesh('knob',join([put(flip(new THREE.LatheGeometry([[0,.2],[.17,.195],[.215,.18],[.235,.15],[.275,.14],[.28,.02],[.28,0]].map(p=>new THREE.Vector2(...p)),Q(48))),0,0,0,Math.PI/2),...grip]),turn);
   mesh('mark',put(new RoundedBoxGeometry(.035,.13,.03,2,.012),0,.115,.195),turn);
-  parts.lamps=[0,1,2,3,4,5,6,7,8,9].map(i=>{const x=mid+(i-4.5)*.078,y=W?-1.3:-1.52+cyb,o=mesh('lamp'+i,put(new THREE.SphereGeometry(.026,18,12),0,0,0));o.position.set(x,y,faceZ(x,y)+.004);return o;});
+  parts.lamps=[0,1,2,3,4,5,6,7,8,9].map(i=>{const x=mid+(i-4.5)*.078,y=W?-1.3:-1.52+cyb,o=mesh('lamp'+i,put(new THREE.SphereGeometry(.026,Q(18,8),Q(12,6)),0,0,0));o.position.set(x,y,faceZ(x,y)+.004);return o;});
   const plate=mesh('plate',new THREE.PlaneGeometry(.86,.2));plate.position.set(mid,W?-1.13:-1.26+cyb,faceZ(mid,W?-1.13:-1.26+cyb)+.008);plate.rotation.set(.06,.02,0);
   // deux vrais boutons : les poissons en bas à gauche, la lumière en haut à droite. Le capuchon s'enfonce, le motif est en relief
   const bouton=({x,y,r},...motifs)=>{const g=new THREE.Group(),cap=new THREE.Group(),e=.02;g.position.set(x,y,faceZ(x,y)-.03);g.quaternion.setFromUnitVectors(new V(0,0,1),new V(-(faceZ(x+e,y)-faceZ(x-e,y))/(2*e),-(faceZ(x,y+e)-faceZ(x,y-e))/(2*e),1).normalize());tank.add(g);g.add(cap);
-    mesh('edge',put(new THREE.TorusGeometry(r,.026,12,52),0,0,.04),g);mesh('dark',put(new THREE.CylinderGeometry(r,r,.06,44),0,0,.012,Math.PI/2),g);
+    mesh('edge',put(new THREE.TorusGeometry(r,.026,Q(12,6),Q(52)),0,0,.04),g);mesh('dark',put(new THREE.CylinderGeometry(r,r,.06,44),0,0,.012,Math.PI/2),g);
     const q=r*.86,p=(a,b)=>new THREE.Vector2(a,b);mesh('knob',put(flip(new THREE.LatheGeometry([p(0,.118),p(q*.72,.115),p(q*.88,.105),p(q*.97,.085),p(q,.06),p(q,0)],44)),0,0,0,Math.PI/2),cap);
     const m=motifs.map(f=>{const s=new THREE.Group();cap.add(s);const o=new THREE.ExtrudeGeometry(f(),{depth:.014/r,bevelEnabled:false,curveSegments:20});o.scale(r,r,r).translate(0,0,.112);mesh('sigle',o,s);return s;});return{g,cap,m,x,y,r};};
   const sh=f=>{const s=new THREE.Shape();f(s);return s;},soleil=()=>[sh(s=>s.absarc(0,0,.23,0,TAU)),...[...Array(8)].map((_,i)=>{const a=i/8*TAU,c=Math.cos(a),n=Math.sin(a),w=.055;return sh(s=>{s.moveTo(c*.35-n*w,n*.35+c*w);s.lineTo(c*.35+n*w,n*.35-c*w);s.lineTo(c*.57+n*w,n*.57-c*w);s.lineTo(c*.57-n*w,n*.57+c*w);});})],
@@ -99,7 +101,7 @@ export function buildTele(host,wetGLSL,U){
   // toit : une ouverture ronde avec l'eau au fond et un bec verseur vers l'avant
   const {hole:ho,bec,hop}=D,top0=CY+BB,ring=(r,y)=>new THREE.Vector2(r,y);
   mesh('knob',put(flip(new THREE.LatheGeometry([ring(ho.r,top0-.12),ring(ho.r,ho.y-.03),ring(ho.r+.03,ho.y),ring(ho.r+.07,ho.y-.02),ring(ho.r+.1,top0-.08)],56)),0,0,ho.z));
-  mesh('edge',put(new THREE.TorusGeometry(ho.r+.035,.03,12,64),0,ho.y,ho.z,Math.PI/2));
+  mesh('edge',put(new THREE.TorusGeometry(ho.r+.035,.03,Q(12,6),Q(64)),0,ho.y,ho.z,Math.PI/2));
   {const U0=new THREE.Shape();U0.absarc(0,0,.115,Math.PI,TAU,false);U0.lineTo(.086,0);U0.absarc(0,0,.086,TAU,Math.PI,true);U0.closePath();const L0=bec.l+.06,g=new THREE.ExtrudeGeometry(U0,{depth:L0,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:3,curveSegments:18});g.deleteAttribute('uv');g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));mesh('edge',put(g,0,ho.y+.02,ho.z+ho.r-.04,Math.atan2(ho.y-bec.y,bec.l)));}
   const pool=new THREE.Mesh(new THREE.CircleGeometry(ho.r-.005,48).rotateX(-Math.PI/2),new THREE.ShaderMaterial({uniforms:U,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p;${wetGLSL}
     void main(){float r=length(p.xz);float c=caus(p.xz*.9+uT*.01);vec3 o=mix(mix(uWater,uWaterTop,.8),vec3(1.),clamp(c*.5,0.,.8));o*=.62+.5*smoothstep(.42,.1,r);gl_FragColor=vec4(o,1.);
@@ -108,10 +110,10 @@ export function buildTele(host,wetGLSL,U){
     }`}));pool.position.set(0,ho.y-.1,ho.z);tank.add(pool);
   // trémie à granulés, posée à gauche du toit : son étiquette se lit de face
   const hopper=new THREE.Group(),hy=CY+bodyB(hop.z)*Math.max(0,1-Math.abs(hop.x/bodyA(hop.z))**NE)**(1/NE)-.03;hopper.position.set(hop.x,hy,hop.z);tank.add(hopper);D.hop.y=hy;
-  mesh('edge',new RoundedBoxGeometry(.64,.72,.46,4,.06).translate(0,.34,0),hopper);mesh('knob',put(new RoundedBoxGeometry(.8,.1,.62,4,.04),0,.72,0),hopper);
+  mesh('edge',new RoundedBoxGeometry(.64,.72,.46,fin<1?1:4,.06).translate(0,.34,0),hopper);mesh('knob',put(new RoundedBoxGeometry(.8,.1,.62,fin<1?1:4,.04),0,.72,0),hopper);
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(.56,.42),new THREE.MeshBasicMaterial({toneMapped:false,map:(()=>{const t=canvasTex(24,18,g=>{const r=(c,...a)=>{g.fillStyle=c;for(let i=0;i<a.length;i+=4)g.fillRect(a[i],a[i+1],a[i+2],a[i+3]);};r('#2a1c3a',1,0,22,18,0,1,24,16);r('#fff4d6',1,1,22,16);
     r('#c9562f',12,8,8,5,13,7,6,7,20,9,1,3,10,8,1,1,9,7,1,2,10,11,1,1,9,11,1,2);r('#ff9a3c',13,8,6,3,12,9,2,2);r('#2a1c3a',18,9,1,1);r('#fff4d6',20,10,1,1);r('#a8642e',4,3,2,2,8,4,2,2,5,8,2,2,3,12,2,2);r('#d98a45',4,3,1,1,8,4,1,1,5,8,1,1,3,12,1,1);});t.magFilter=THREE.NearestFilter;return t;})()}));sign.position.set(0,.44,.238);hopper.add(sign);
-  const hatch=new THREE.Group();hatch.position.set(0,.765,-.29);hopper.add(hatch);mesh('knob',put(new RoundedBoxGeometry(.76,.09,.6,4,.04),0,.035,.3),hatch);mesh('edge',put(new THREE.CapsuleGeometry(.03,.2,4,10),0,.11,.5,0,0,Math.PI/2),hatch);mesh('dark',put(new RoundedBoxGeometry(.64,.03,.5,2,.012),0,.765,0),hopper);
+  const hatch=new THREE.Group();hatch.position.set(0,.765,-.29);hopper.add(hatch);mesh('knob',put(new RoundedBoxGeometry(.76,.09,.6,fin<1?1:4,.04),0,.035,.3),hatch);mesh('edge',put(new THREE.CapsuleGeometry(.03,.2,4,10),0,.11,.5,0,0,Math.PI/2),hatch);mesh('dark',put(new RoundedBoxGeometry(.64,.03,.5,2,.012),0,.765,0),hopper);
   const touch=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.15,.9));touch.position.y=.45;touch.visible=false;hopper.add(touch);
   // une seule antenne à ressort, à droite, pour répondre à la trémie de gauche
   const my=CY+bodyB(D.mat.z)*Math.max(0,1-(D.mat.x/bodyA(D.mat.z))**NE)**(1/NE);
@@ -123,10 +125,10 @@ export function buildTele(host,wetGLSL,U){
   // doublures : l'envers de la façade et du dos, vus seulement à travers le bac
   const lining=[facade,dos].map(o=>mesh('face',flip(o.geometry.clone())));
   // vitres : on n'ajoute que les reflets
-  const pane=surf(96,26,(u,v,o)=>{const p=hole(u*TAU,.03),x=p[0]*v,y=HY+(p[1]-HY)*v;o.set(x,y,glassZ(x,y));},true);
-  const paneB=surf(80,12,(u,v,o)=>{const p=hB(u*TAU,.02),x=p[0]*v,y=HY+(p[1]-HY)*v;o.set(x,y,ZB-.08-.1*(1-v*v));},true);
+  const pane=surf(Q(96),Q(26,8),(u,v,o)=>{const p=hole(u*TAU,.03),x=p[0]*v,y=HY+(p[1]-HY)*v;o.set(x,y,glassZ(x,y));},true);
+  const paneB=surf(Q(80),Q(12,4),(u,v,o)=>{const p=hB(u*TAU,.02),x=p[0]*v,y=HY+(p[1]-HY)*v;o.set(x,y,ZB-.08-.1*(1-v*v));},true);
   const panes=[mesh('glass',pane),mesh('glass',paneB)];
-  for(const e of[-1,1])panes.push(mesh('glass',surf(22,18,(u,v,o)=>{const z=lerp(ZF,ZB+.05,v),a=lerp(angAt(z,YB,.01),angAt(z,YT,.01),u),p=se(a,bodyA(z)-.01,bodyB(z)-.01,NE);o.set(e*p[0],p[1]+CY,z);})));
+  for(const e of[-1,1])panes.push(mesh('glass',surf(Q(22,8),Q(18,8),(u,v,o)=>{const z=lerp(ZF,ZB+.05,v),a=lerp(angAt(z,YB,.01),angAt(z,YT,.01),u),p=se(a,bodyA(z)-.01,bodyB(z)-.01,NE);o.set(e*p[0],p[1]+CY,z);})));
   panes.forEach(p=>p.renderOrder=10);
   const snow=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:U.uT,k:{value:0}},vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec3 p;uniform float uT,k;float h(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233))+uT*7.)*43758.5453);}
@@ -137,18 +139,18 @@ export function buildTele(host,wetGLSL,U){
 
   // eau : volume teinté selon l'épaisseur traversée, plus la surface qui reste à l'horizontale
   const line=(t,z)=>{const p=se(t,bodyA(z)-IN,bodyB(z)-IN,NE);return[p[0],clamp(p[1]+CY,YB+.005,YT-.02)];};
-  const vol=join([surf(90,20,(u,v,o)=>{const z=lerp(ZB+.05,ZF+.13,v),p=line(u*TAU,z);o.set(p[0],p[1],z);},true),surf(90,18,(u,v,o)=>{const p=line(u*TAU,ZF+.13),x=p[0]*v,y=lerp((YB+YT)/2,p[1],v);o.set(x,y,waterZ(x,y));},true),surf(60,4,(u,v,o)=>{const p=line(u*TAU,ZB+.05);o.set(p[0]*v,lerp((YB+YT)/2,p[1],v),ZB+.05);},true)]);
+  const vol=join([surf(Q(90),Q(20,8),(u,v,o)=>{const z=lerp(ZB+.05,ZF+.13,v),p=line(u*TAU,z);o.set(p[0],p[1],z);},true),surf(Q(90),Q(18,7),(u,v,o)=>{const p=line(u*TAU,ZF+.13),x=p[0]*v,y=lerp((YB+YT)/2,p[1],v);o.set(x,y,waterZ(x,y));},true),surf(Q(60),2,(u,v,o)=>{const p=line(u*TAU,ZB+.05);o.set(p[0]*v,lerp((YB+YT)/2,p[1],v),ZB+.05);},true)]);
   const glsl=wetGLSL+LEVELGL;
   const vm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:U,
     vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec3 p;uniform float uMin;${glsl}
-    void main(){float s=level(p.xz)-p.y;if(s<0.)discard;float d=wpath(p);float a=1.-exp(-d*uDens*1.35);a=max(a,uMin*smoothstep(.15,.9,d));vec3 c=wcol(p.y)*(1.+.3*smoothstep(.55,0.,s));
+    void main(){float s=uPlane.x+uPlane.y*p.x+uPlane.z*p.z-p.y;if(s<.7||uVor.z>.01)s=level(p.xz)-p.y;if(s<0.)discard;float d=wpath(p);float a=1.-exp(-d*uDens*1.35);a=max(a,uMin*smoothstep(.15,.9,d));vec3 c=wcol(p.y)*(1.+.3*smoothstep(.55,0.,s));
     float m=smoothstep(.028,.0,s);c=mix(c,vec3(1.),m*.75);a=mix(a,1.,m*.6);gl_FragColor=vec4(c,a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }`});
   const volume=new THREE.Mesh(vol,vm);volume.renderOrder=1;volume.frustumCulled=false;tank.add(volume);
-  const sg=surf(56,42,(u,v,o)=>{const s=span(v,u,LEVEL);o.set(s.x,0,s.z);});
+  const sg=surf(Q(56),Q(42),(u,v,o)=>{const s=span(v,u,LEVEL);o.set(s.x,0,s.z);});
   const sm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:U,
     vertexShader:`varying vec3 p;varying vec3 n;${glsl}void main(){vec3 q=position;q.y=level(q.xz);float e=.03;n=normalize(vec3(level(q.xz-vec2(e,0.))-level(q.xz+vec2(e,0.)),2.*e,level(q.xz-vec2(0.,e))-level(q.xz+vec2(0.,e))));p=q;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,
     fragmentShader:`varying vec3 p;varying vec3 n;${glsl}
