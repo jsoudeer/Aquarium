@@ -42,6 +42,10 @@ Après un premier chargement complet, le jeu marche hors ligne. La partie est en
 
 Dans le dépôt : **Settings > Pages > Deploy from a branch**, branche `main`, dossier `/ (root)`. Chaque envoi sur `main` met ensuite le jeu à jour.
 
+## Mesurer les performances
+
+Réglages > Mode debug. « Mesure libre » enregistre pendant qu'on joue ; « Test auto » passe les dix chaînes, puis retire un effet à la fois sur les deux plus lourdes. À l'arrêt, le rapport JSON se copie ou s'enregistre. Rien n'est envoyé.
+
 ## Lancer en local
 
 Aucune compilation :
@@ -63,6 +67,7 @@ Puis ouvrir http://localhost:8000.
 | `art.js` | Pixel art des poissons et accessoires |
 | `jeux.js`, `objets.js` | Mini-jeux, jouets et musique |
 | `atelier.js` | Peint les poissons détaillés dans un fil séparé |
+| `debug.js` | Mode debug : mesures et rapport JSON |
 | `effets.js` | Débordements, flaque, œuf dans son sachet |
 | `post.js` | Reflets dynamiques, flou et finition de l'image |
 | `sw.js`, `manifest.webmanifest` | Installation et jeu hors ligne |
