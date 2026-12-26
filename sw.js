@@ -1,10 +1,11 @@
 // Jeu jouable hors ligne : réseau d'abord (toujours la dernière version), copie locale sinon.
 // Changer VERSION si la liste de fichiers change.
-const VERSION='aquarium-2';
+const VERSION='aquarium-3';
 const FILES=[
  "./",
  "manifest.webmanifest",
  "art.js",
+ "atelier.js",
  "decor.js",
  "effets.js",
  "grand.js",

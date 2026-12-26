@@ -62,6 +62,7 @@ Puis ouvrir http://localhost:8000.
 | `decor.js`, `grand.js` | Décors, et pièces ajoutées aux tailles 2 et 3 |
 | `art.js` | Pixel art des poissons et accessoires |
 | `jeux.js`, `objets.js` | Mini-jeux, jouets et musique |
+| `atelier.js` | Peint les poissons détaillés dans un fil séparé |
 | `effets.js` | Débordements, flaque, œuf dans son sachet |
 | `post.js` | Reflets dynamiques, flou et finition de l'image |
 | `sw.js`, `manifest.webmanifest` | Installation et jeu hors ligne |

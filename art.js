@@ -355,12 +355,18 @@ export const ACCS=[
 ];
 function wear(p,id){const a=ACCS.find(a=>a.id===id);if(!a||!p.eyes)return null;const e=p.eyes,x=e.length>1?Math.round((e[0][0]+e[1][0])/2)+1:e[0][0];let y=e[0][1]-(p.get(x,e[0][1])<0||p.get(x,e[0][1]-1)<0?1:0);while(y>0&&p.get(x,y-1)>=0)y--;const q=p.make();a.d(q,x,y,e);if(!a.eyes&&!p.hd)q.outline(0x241426);return q;}
 // feuille détaillée, peinte une image à la fois pour ne jamais bloquer l'animation : appeler next() jusqu'à ce que done soit vrai
+export function hdFrame(sp,adult,tint,hat,i){const w=(SPECIES[sp].w||W)*HS,h=(SPECIES[sp].h||H)*HS,[m,b,f]=SPECIES[sp].c,r=ramp(tint??m),F=ramp(f),st=i/COLS|0,q=i%COLS,p=new Hd(w/HS,h/HS);p.baby=!adult;let a,k=null;
+  fine=true;iris=ramp(mix(f,0x3aa0ff,.25));try{DRAW[sp](p,{s:[0,1,0,-1][q],q,st,k:adult?1:.66,ad:adult,r,b,f:F});k=hat&&wear(p,hat);a=finish(p,r.x,SKIN[sp]);if(k)k=finish(k,0x241426,'',true);}finally{fine=false;}
+  if(k)for(let j=0;j<a.length;j+=4)if(k[j+3]){a[j]=k[j];a[j+1]=k[j+1];a[j+2]=k[j+2];a[j+3]=255;}
+  return{a,w,h,look:hat==='lunettes'?[]:p.look};}
+// l'atelier peint les images à part, sans jamais retenir l'animation ; s'il est indisponible, on les peint ici, une par une
+let shop=null,jobs=new Map(),jobN=0;
+function atelier(){if(shop!==null)return shop;try{if(self.__manual)throw 0;shop=new Worker(new URL('./atelier.js',import.meta.url),{type:'module'});shop.onmessage=e=>jobs.get(e.data.id)?.(e.data);shop.onerror=()=>{shop=false;for(const f of jobs.values())f(null);};}catch{shop=false;}return shop;}
 export function hdSheet(sp,adult,tint,hat){
-  const w=(SPECIES[sp].w||W)*HS,h=(SPECIES[sp].h||H)*HS,c=document.createElement('canvas');c.width=w*COLS;c.height=h*ROWS;const g=c.getContext('2d'),[m,b,f]=SPECIES[sp].c,r=ramp(tint??m),F=ramp(f),eyes=[];let i=0;
-  return{canvas:c,eyes,done:false,next(){if(this.done)return true;const st=i/COLS|0,q=i%COLS,p=new Hd(w/HS,h/HS);p.baby=!adult;let a,k=null;
-    fine=true;iris=ramp(mix(f,0x3aa0ff,.25));try{DRAW[sp](p,{s:[0,1,0,-1][q],q,st,k:adult?1:.66,ad:adult,r,b,f:F});k=hat&&wear(p,hat);a=finish(p,r.x,SKIN[sp]);if(k)k=finish(k,0x241426,'',true);}finally{fine=false;}
-    if(k)for(let j=0;j<a.length;j+=4)if(k[j+3]){a[j]=k[j];a[j+1]=k[j+1];a[j+2]=k[j+2];a[j+3]=255;}
-    g.putImageData(new ImageData(a,w,h),q*w,st*h);eyes[i]=hat==='lunettes'?[]:p.look;return this.done=++i>=COLS*ROWS;}};}
+  const w=(SPECIES[sp].w||W)*HS,h=(SPECIES[sp].h||H)*HS,c=document.createElement('canvas');c.width=w*COLS;c.height=h*ROWS;const g=c.getContext('2d'),eyes=[],N=COLS*ROWS,id=++jobN,args=[sp,adult,tint,hat];let left=N,away=false;
+  const lay=(i,a,look)=>{if(eyes[i])return;g.putImageData(new ImageData(a,w,h),(i%COLS)*w,(i/COLS|0)*h);eyes[i]=look;if(!--left){o.done=true;jobs.delete(id);}};
+  const o={canvas:c,eyes,done:false,next(now){if(o.done)return true;if(!now&&!away&&atelier()){away=true;jobs.set(id,m=>{if(m)lay(m.i,new Uint8ClampedArray(m.px),m.look);else away=false;});shop.postMessage({id,args,N});}
+    if(away&&!now)return false;let i=0;while(eyes[i])i++;const r=hdFrame(...args,i);lay(i,r.a,r.look);return o.done;}};return o;}
 const cache=new Map();
 export function sheet(sp,adult,tint,hat){
   const key=sp+'|'+adult+'|'+tint+'|'+hat;if(cache.has(key))return cache.get(key);
