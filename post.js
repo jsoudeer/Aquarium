@@ -6,7 +6,7 @@ export class Finish extends Pass{
     this.q=new FullScreenQuad(new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:this.u,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`
     varying vec2 u;uniform sampler2D tC;uniform highp sampler2D tD;uniform vec2 px,nf,asp;uniform float foc,band,dof,tilt,ao,vig,warm,uT,rz;
     float Z(vec2 q){float n=texture2D(tD,q).x*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-n*(nf.y-nf.x));}
-    float coc(float z,vec2 q){float y=rz>.5?q.x:q.y;return clamp(max((abs(z-foc)-band*.55)/(band*1.7),smoothstep(.2,.52,abs(y-.5))*tilt),0.,1.);}
+    float coc(float z,vec2 q){float y=rz>.5?q.x:q.y;return clamp(max((abs(z-foc)-band*.55)/(band*(z<foc?3.6:1.7)),smoothstep(.2,.52,abs(y-.5))*tilt),0.,1.);}
     vec3 P(vec2 q){float z=Z(q);return vec3((q*2.-1.)*asp*z,-z);}
     void main(){float z=Z(u);vec3 c=texture2D(tC,u).rgb;float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
       if(dof>0.){float k0=coc(z,u)*dof;vec3 s=c;float w=1.;for(int i=0;i<16;i++){float a=float(i)*2.39996+n*1.6,r=sqrt((float(i)+.35+.3*n)/16.);vec2 q=u+vec2(cos(a),sin(a))*r*dof*px;float zz=Z(q),k=coc(zz,q)*dof;float m=smoothstep(r*dof-1.2,r*dof+.6,zz<z-.25?k:min(k,k0));vec3 t=texture2D(tC,q).rgb;float l=m*(1.+min(dot(t,vec3(.33)),4.)*.8);s+=t*l;w+=l;}c=s/w;}

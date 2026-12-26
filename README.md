@@ -79,3 +79,9 @@ Puis ouvrir http://localhost:8000.
 - Les pièces de la coque ne calculent que leur face visible ; l'envers de la façade et du dos (`lining`) n'apparaît que lorsqu'on le voit à travers le bac.
 - Les reflets dansants sont calculés une fois par image dans une petite texture répétée.
 - La qualité auto compte les images en retard, garde un réglage par chaîne, taille et format, et rend la netteté si baisser ne sert à rien.
+
+## Interface
+
+- La télé sert d'interface : bouton « poisson » en bas à gauche, lumière en haut à droite, gros bouton pour changer de chaîne, trémie pour nourrir. Un appui long sur le gros bouton ouvre la liste des chaînes, sur la trémie le plateau de friandises (on peut glisser le doigt dessus sans le lever).
+- Réglages > Interface : « Complète » garde les boutons à l'écran, « Épurée » ne laisse que le compteur de pièces, qui s'efface quand on ne touche à rien. Il ouvre la boutique, avec jeux, album et réglages en onglets.
+- Menu Poissons : « Ranger » libère une place, un poisson de la réserve la prend. Le curseur « Petits voisins » règle le nombre de poissons sans nom, pour chaque taille de bac.
