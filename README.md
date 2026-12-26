@@ -83,6 +83,6 @@ Puis ouvrir http://localhost:8000.
 
 ## Interface
 
-- La télé sert d'interface : bouton « poisson » en bas à gauche, lumière en haut à droite, gros bouton pour changer de chaîne, trémie pour nourrir. Un appui long sur le gros bouton ouvre la liste des chaînes, sur la trémie le plateau de friandises (on peut glisser le doigt dessus sans le lever).
-- Réglages > Interface : « Complète » garde les boutons à l'écran, « Épurée » ne laisse que le compteur de pièces, qui s'efface quand on ne touche à rien. Il ouvre la boutique, avec jeux, album et réglages en onglets.
+- La télé sert d'interface : le compteur de pièces en bas à gauche ouvre la fenêtre unique (poissons, boutique, jeux, album, réglages en onglets), la lumière est en haut à droite, le gros bouton change de chaîne, la trémie nourrit. Un appui long sur le gros bouton ouvre la liste des chaînes, sur la trémie le plateau de friandises (on peut glisser le doigt dessus sans le lever).
+- Réglages > Interface : « Complète » ajoute des raccourcis à l'écran, « Épurée » ne laisse que la télé.
 - Menu Poissons : « Ranger » libère une place, un poisson de la réserve la prend. Le curseur « Petits voisins » règle le nombre de poissons sans nom, pour chaque taille de bac.

@@ -202,7 +202,7 @@ function redress(f){const l=live.get(f.id);if(l){l.fine=null;l.mat.uniforms.hd.v
 function setNeed(l,n){l.need=n;l.age=0;if(l.bub){tank.remove(l.bub);l.bub=null;}if(n)l.bub=spr(icon(n),.3);else l.next=rand(26,60);}
 const sp=f=>SPECIES[f.sp];
 function love(f,n){if(f.adult||f.id<0)return;f.love=Math.min(100,f.love+n);if(f.love>=100){f.adult=true;gain(25);redress(f);const l=live.get(f.id);if(l){pop('heart',l.pos,6);l.mat.uniforms.flash.value=1.6;l.joy=2;}snd.win();say(sp(f).n+' est adulte ! +25 pièces',4);}}
-const gain=n=>{S.coins+=n;hud();const c=$('coins');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');};
+const gain=n=>{S.coins+=n;hud();tinte=1;const c=$('coins');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');};
 
 /* nourriture, pièces, œuf, algues */
 const food=[],coins=[],dirt=[];let egg=null;
@@ -309,19 +309,19 @@ const pt=e=>lay.rot?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.client
 const aim=(x,y)=>ray.setFromCamera(nd.set(x/VW()*2-1,1-y/VH()*2),cam);
 const toPx=p=>{const q=tank.localToWorld(p.clone()).project(cam);return{x:(q.x+1)/2*VW(),y:(1-q.y)/2*VH()};};
 // la vitre est aux poissons, le cadre et le fond servent à tourner
-const onGlass=(x,y)=>{aim(x,y);const h=ray.intersectObjects([...T.panes,...T.parts.face,...T.parts.body,...T.parts.trim,T.dial,T.hopper,T.btn.poissons.g,T.btn.lamp.g],true)[0];return!!h&&T.panes.includes(h.object);};
+const onGlass=(x,y)=>{aim(x,y);const h=ray.intersectObjects([...T.panes,...T.parts.face,...T.parts.body,...T.parts.trim,T.dial,T.hopper,T.btn.menu.g,T.btn.lamp.g],true)[0];return!!h&&T.panes.includes(h.object);};
 const nearest=(list,x,y,max,f)=>{let b=null,d=max;for(const o of list){const q=toPx(f(o)),e=Math.hypot(q.x-x,q.y-y);if(e<d){d=e;b=o;}}return b;};
 const unit=()=>{const a=toPx(new V(0,.3,0)),b=toPx(new V(0,1.3,0));return Math.hypot(a.x-b.x,a.y-b.y);};
 const ptr=new Map();let mode=null,start=null,pinch=0,mid=null,lure=null,lureT=0,lureS=null,vor=0,vorD=1,spin=0,pendV=0,grow=1,growV=0;
 function scrub(x,y){aim(x,y);const h=ray.intersectObjects(dirt.map(d=>d.o))[0];if(!h)return false;const d=dirt.find(d=>d.o===h.object);d.hp-=.09;d.o.material.opacity=Math.max(0,d.hp)*.95;if(Math.random()<.25)hiss(.06,3800,.05);if(d.hp<=0){tank.remove(d.o);dirt.splice(dirt.indexOf(d),1);gain(2);bump('laver');snd.blip();if(!dirt.length){say('Vitre impeccable !');save();}}return true;}
-/* ---------- la télé est l'interface : bouton de chaîne, trémie, poissons, lumière ---------- */
-const TV={dial:()=>T.dial,hopper:()=>T.hopper,poissons:()=>T.btn.poissons.g,lamp:()=>T.btn.lamp.g},anc={dial:()=>T.dial.position,hopper:()=>T.hopper.position.clone().add(new V(0,.42,.2)),poissons:()=>T.btn.poissons.g.position,lamp:()=>T.btn.lamp.g.position};
+/* ---------- la télé est l'interface : bouton de chaîne, trémie, compteur de pièces, lumière ---------- */
+const TV={dial:()=>T.dial,hopper:()=>T.hopper,menu:()=>T.btn.menu.g,lamp:()=>T.btn.lamp.g},anc={dial:()=>T.dial.position,hopper:()=>T.hopper.position.clone().add(new V(0,.42,.2)),menu:()=>T.btn.menu.g.position,lamp:()=>T.btn.lamp.g.position};
 // quel organe est sous le doigt ? d'abord le toucher exact, puis une marge confortable pour les petits boutons
 function hotspot(x,y){if(game)return'';aim(x,y);const l=Object.keys(TV),h=ray.intersectObjects([...l.map(k=>TV[k]()),...T.panes,...T.parts.face,...T.parts.body,...T.parts.trim],true)[0];
   if(h)for(const k of l){const g=TV[k]();for(let o=h.object;o;o=o.parent)if(o===g)return k;}
-  if(h&&T.panes.includes(h.object))return'';const c=U.uCamT.value,u=unit();let b='',d=1;for(const k of['poissons','lamp','dial']){const p=anc[k]();if(c.z-p.z<.35*Math.hypot(c.x-p.x,c.y-p.y,c.z-p.z))continue;const q=toPx(p),r=Math.max(27,(k==='dial'?.36:T.btn[k].r)*u*1.25),e=Math.hypot(q.x-x,q.y-y)/r;if(e<d){d=e;b=k;}}return b;}
+  if(h&&T.panes.includes(h.object))return'';const c=U.uCamT.value,u=unit();let b='',d=1;for(const[k,dx]of[['menu',-.6],['menu',0],['menu',.6],['lamp',0],['dial',0]]){const p=anc[k]().clone();if(dx)p.x+=dx*T.btn.menu.w;if(c.z-p.z<.35*Math.hypot(c.x-p.x,c.y-p.y,c.z-p.z))continue;const q=toPx(p),r=Math.max(27,(k==='dial'?.36:T.btn[k].r)*u*1.25),e=Math.hypot(q.x-x,q.y-y)/r;if(e<d){d=e;b=k;}}return b;}
 const press={k:'',t:0,id:0,long:false,was:''};
-function act(k,was=''){if(k==='dial')channel((S.skin+1)%SKINS.length);else if(k==='hopper'){S.tr=(S.tr|0)+1;feed();}else if(k==='lamp')$('b-lamp').onclick();else if(was!=='poissons')openSheet('poissons');}
+function act(k,was=''){if(k==='dial')channel((S.skin+1)%SKINS.length);else if(k==='hopper'){S.tr=(S.tr|0)+1;feed();}else if(k==='lamp')$('b-lamp').onclick();else if(!ONG.includes(was))openSheet(S.egg>0?'oeufs':'poissons');}
 const unhold=()=>{clearTimeout(press.id);$('hold').hidden=true;};
 // appui long : l'anneau se remplit sous le doigt, puis la fenêtre s'ouvre
 function holdOn(k){const q=toPx(anc[k]()),o=$('hold');press.id=setTimeout(()=>{o.style.left=q.x+'px';o.style.top=q.y+'px';o.hidden=false;press.id=setTimeout(()=>{unhold();press.long=true;press.k='';vy=vp=0;buzz([12,40,20]);S.appui=1;if(k==='dial')openSheet('chaine');else tray();},330);},130);}
@@ -469,11 +469,14 @@ function bump(k,n=1,max){const D=day(),m=D.m.find(m=>m.k===k);if(!m||m.ok)return
 let sayT=0;const say=(t,d=3)=>{const m=$('msg');m.textContent=t;m.classList.add('on');sayT=d;};
 const thumb=(c,sx=0,sy=0,w=c.width,h=c.height)=>{const d=document.createElement('canvas');d.width=w;d.height=h;d.getContext('2d').drawImage(c,sx,sy,w,h,0,0,w,h);return d;};
 const face=(i,a,t,k)=>{const c=sheet(i,a,t,k);return thumb(c,0,0,c.width/COLS,c.height/ROWS);};
-function hud(){$('nb').textContent=S.coins;$('b-oeufs').setAttribute('aria-label',`Boutique, ${S.coins} pièces`);$('b-oeufs').classList.toggle('cadeau',S.egg>0);const b=$('treats');document.body.classList.toggle('treats',Object.values(S.treats).some(n=>n>0));b.replaceChildren(...Object.keys(TREATS).filter(k=>S.treats[k]>0).map(k=>h('button',{cls:'ico','aria-label':'Lancer : '+TREATS[k][0],title:TREATS[k][0],on:()=>giveTreat(k)},thumb(icon(k)),h('i',{textContent:S.treats[k]}))));}
+// le compteur de la télé : les chiffres défilent jusqu'au bon total, la touche tressaute à chaque gain
+let compte=-1,tinte=0;const piece=icon('coin');
+function compter(dt){const b=T.btn.menu,d=S.coins-compte;if(d&&(compte<0||calm||Math.abs(d)>400))compte=S.coins;else if(d)compte+=Math.sign(d)*Math.min(Math.abs(d),Math.max(1,Math.round(Math.abs(d)*dt*9)));const k=compte+(S.egg>0?'!':'');if(b.vu!==k){b.vu=k;b.ecran(compte,piece,S.egg>0);}tinte=Math.max(0,tinte-dt*2.6);b.cap.scale.setScalar(1+(calm?0:.09*Math.sin(tinte*Math.PI)));}
+function hud(){$('nb').textContent=S.coins;$('solde').setAttribute('aria-label',`${S.coins} pièces`);$('b-oeufs').classList.toggle('cadeau',S.egg>0);const b=$('treats');document.body.classList.toggle('treats',Object.values(S.treats).some(n=>n>0));b.replaceChildren(...Object.keys(TREATS).filter(k=>S.treats[k]>0).map(k=>h('button',{cls:'ico','aria-label':'Lancer : '+TREATS[k][0],title:TREATS[k][0],on:()=>giveTreat(k)},thumb(icon(k)),h('i',{textContent:S.treats[k]}))));}
 $('coins').prepend(thumb(icon('coin')));
 let tagL=null,tagT=0;const tag=l=>{tagL=l;tagT=2.2;const t=$('tag');t.querySelector('b').textContent=sp(l.f).n;t.querySelector('i').style.width=(l.f.adult?100:l.f.love)+'%';t.hidden=false;};
 const sheetOpen=()=>$('sheet').classList.contains('on');let sheetKind='';
-function closeSheet(){$('sheet').classList.remove('on');$('sheet').inert=true;sheetKind='';who=null;shot=-1;sel=libre=venir=0;document.querySelectorAll('nav button,#b-reglages,#b-poissons').forEach(b=>b.setAttribute('aria-expanded','false'));}
+function closeSheet(){$('sheet').classList.remove('on');$('sheet').inert=true;sheetKind='';who=null;shot=-1;sel=libre=venir=0;document.querySelectorAll('nav button,#b-reglages').forEach(b=>b.setAttribute('aria-expanded','false'));}
 const h=(t,o={},...c)=>{const e=document.createElement(t);for(const k in o)k==='on'?e.onclick=o.on:k==='cls'?e.className=o.cls:k in e?e[k]=o[k]:e.setAttribute(k,o[k]);e.append(...c.filter(x=>x!=null&&x!==false));return e;};
 function openSheet(kind){const again=sheetKind===kind;closeSheet();if(again)return;sheetKind=kind;$('sheet').inert=false;$('sheet').classList.add('on');$('b-'+kind)?.setAttribute('aria-expanded','true');draw();$('list').scrollTop=0;}
 const buy=(n,f)=>()=>{if(S.coins<n)return;S.coins-=n;snd.coin();f();save();hud();};
@@ -503,8 +506,8 @@ function glisseur({t,max:M,v:v0,dit,vu=v=>String(v),live,fini}){let v=v0;const o
 const voisView=()=>glisseur({t:'Petits voisins',max:VMAX[D.n],v:voisins(),dit:()=>'Les poissons sans nom qui traînent autour',live:v=>{(S.vois??={})[D.n]=v;decor.fret.nombre(v);},fini:save});
 const VIEWS={
   reglages:['Réglages',()=>[H3('Affichage'),
-    seg('Interface',[['','Complète'],['epure','Épurée']],S.ui||'',k=>setUi(k)),h('p',{textContent:S.ui==='epure'?'La télé fait tout : ses boutons, sa trémie, et les pièces pour ce menu.':'Le mode épuré ne garde à l\'écran que le compteur de pièces.'}),
-    h('button',{cls:'plain',textContent:'Montrer les gestes de la télé',on:()=>{closeSheet();aideOn();}}),
+    seg('Interface',[['','Complète'],['epure','Épurée']],S.ui||'',k=>setUi(k)),h('p',{textContent:S.ui==='epure'?'Plus rien à l\'écran : le compteur de pièces de la télé ouvre ce menu.':'Le mode épuré retire tous les boutons de l\'écran, la télé fait tout.'}),
+    h('div',{cls:'two'},h('button',{cls:'plain',textContent:'Gestes de la télé',on:()=>{closeSheet();aideOn();}}),h('button',{cls:'plain',textContent:'Chaînes et taille',on:()=>openSheet('chaine')})),
     sw('Afficher les FPS','Images par seconde, en direct',S.fps,()=>{S.fps=!S.fps;fpsUi();}),
     sw('Qualité automatique','S\'adapte à l\'appareil, chaîne par chaîne',!man(),()=>{S.q=man()?'auto':niv();cran=null;lock[qk()]=false;if(!man())cranA(niv(),()=>{});}),
     glisseur({t:'Finesse de l\'image',max:8,v:8-niv(),dit:v=>NIV[8-v],vu:v=>NIV[8-v][0],fini:v=>{if(man()&&S.q===8-v)return;cranA(8-v,()=>{S.q=8-v;});}}),
@@ -549,9 +552,9 @@ const VIEWS={
   chaine:['Chaînes',()=>[h('div',{cls:'chan'},...SKINS.map((s,i)=>h('button',{'aria-pressed':String(i===S.skin),'data-s':s.id,on:()=>{closeSheet();channel(i);}},h('span',{cls:'tv'}),h('b',{textContent:s.name}),h('small',{textContent:s.sub}))),h('button',{'data-s':'zap',on:()=>{closeSheet();channel(pick(SKINS.map((_,i)=>i).filter(i=>i!==S.skin)));}},h('span',{cls:'tv'}),h('b',{textContent:'Zapper'}),h('small',{textContent:'Une chaîne au hasard'}))),S.size>1&&h('div',{cls:'seg'},h('span',{textContent:'Taille du bac'}),...SIZES.slice(1,S.size+1).map((z,i)=>h('button',{'aria-pressed':String(D.n===i+1),textContent:z.n,on:()=>{closeSheet();setView(i+1);}}))),
     h('div',{cls:'two'},h('button',{cls:'plain','aria-pressed':String(!!S.music),textContent:S.music?'Couper la musique':'Mettre la musique',on:()=>{S.music=!S.music;if(S.music)mute=false;music.set(S.music);save();draw();}}),h('button',{cls:'plain',textContent:mute?'Activer le son':'Couper le son',on:()=>{mute=!mute;try{localStorage.setItem(KEY+'-muet',mute?'1':'0');}catch{}draw();}})),h('p',{textContent:'Le gros bouton de la télé passe à la chaîne suivante. Garde-le appuyé pour revenir ici.'}),h('claude-share')].filter(Boolean)],
 };
-// en mode épuré, la fenêtre porte elle-même le menu : quatre onglets au lieu de quatre boutons à l'écran
-const ONG=['oeufs','jeux','album','reglages'];
-function onglets(){const on=S.ui==='epure'&&ONG.includes(sheetKind),o=$('onglets');o.hidden=!on;if(on)o.replaceChildren(...ONG.map(k=>h('button',{role:'tab','aria-selected':String(k===sheetKind),'aria-label':VIEWS[k][0],on:()=>{if(k!==sheetKind)openSheet(k);}},k==='oeufs'?thumb(icon('coin')):$('b-'+k).querySelector('svg').cloneNode(true),k==='oeufs'&&h('b',{textContent:S.coins}))));}
+// une seule fenêtre pour tout : le compteur de pièces l'ouvre, les onglets passent d'une page à l'autre
+const ONG=['poissons','oeufs','jeux','album','reglages'];
+function onglets(){const on=ONG.includes(sheetKind),o=$('onglets');$('sheet').classList.toggle('menu',on);o.hidden=$('solde').hidden=!on;if(on)o.replaceChildren(...ONG.map(k=>h('button',{role:'tab',cls:k==='oeufs'&&S.egg>0?'cadeau':'','aria-selected':String(k===sheetKind),on:()=>{if(k!==sheetKind)openSheet(k);}},$('b-'+k).querySelector('svg').cloneNode(true),h('span',{textContent:VIEWS[k][0]}))));}
 function draw(){const v=VIEWS[sheetKind];if(!v)return;$('title').textContent=v[0];onglets();$('list').replaceChildren(...v[1]());}
 for(const k in VIEWS)$('b-'+k).onclick=()=>openSheet(k);
 /* ---------- mode épuré, et repères posés sur la télé ---------- */
@@ -561,9 +564,11 @@ const aide={on:false,l:[]};
 function aideOn(choix){aide.on=true;trayOff();yaw=((yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;if(!calm)lastYaw=yaw;$('aide').hidden=false;document.body.classList.add('aidant');$('aide').classList.toggle('choix',!!choix);aideStep(0);}
 function aideOff(){if(!aide.on)return;aide.on=false;$('aide').hidden=true;document.body.classList.remove('aidant');zoomT=1;idle=0;if(!S.aide){S.aide=1;save();}}
 // chaque étiquette est reliée à son organe, même pendant que la télé se remet de face
-function aideStep(dt){const f=1-Math.exp(-dt*5);yaw+=(.12-yaw)*f;pitch+=(.12-pitch)*f;zoomT=lay.wide?[1,1,.92,.76][D.n]:1;vy=vp=0;idle=0;for(const p of $('aide').querySelectorAll('p[data-a]')){const l=$('l-'+p.dataset.a),b=p.dataset.a==='pieces'?null:toPx(anc[p.dataset.a]()),x=p.offsetLeft+p.offsetWidth/2,y=p.offsetTop+(b&&b.y<p.offsetTop?0:p.offsetHeight);if(!b||!l)continue;const X=clamp(b.x,p.offsetLeft+14,p.offsetLeft+p.offsetWidth-14),dedans=b.y>p.offsetTop&&b.y<p.offsetTop+p.offsetHeight,x0=dedans?(b.x<x?p.offsetLeft:p.offsetLeft+p.offsetWidth):X,y0=dedans?p.offsetTop+p.offsetHeight/2:y;const R=p.dataset.a==='lamp'?20:26,L=Math.hypot(b.x-x0,b.y-y0)||1,c=l.nextElementSibling;c.setAttribute('r',R);for(const[k,v]of[['x1',x0],['y1',y0],['x2',b.x-(b.x-x0)/L*R],['y2',b.y-(b.y-y0)/L*R]])l.setAttribute(k,v.toFixed(1));c.setAttribute('cx',b.x.toFixed(1));c.setAttribute('cy',b.y.toFixed(1));}}
+function aideStep(dt){const f=1-Math.exp(-dt*5);yaw+=(.12-yaw)*f;pitch+=(.12-pitch)*f;zoomT=lay.wide?[1,1,.92,.76][D.n]:1;vy=vp=0;idle=0;for(const p of $('aide').querySelectorAll('p[data-a]')){const l=$('l-'+p.dataset.a),b=toPx(anc[p.dataset.a]()),x=p.offsetLeft+p.offsetWidth/2,y=p.offsetTop+(b&&b.y<p.offsetTop?0:p.offsetHeight);if(!b||!l)continue;const X=clamp(b.x,p.offsetLeft+14,p.offsetLeft+p.offsetWidth-14),dedans=b.y>p.offsetTop&&b.y<p.offsetTop+p.offsetHeight,x0=dedans?(b.x<x?p.offsetLeft:p.offsetLeft+p.offsetWidth):X,y0=dedans?p.offsetTop+p.offsetHeight/2:y;const c=l.nextElementSibling;
+  // le compteur est allongé : un cadre arrondi au lieu d'un cercle
+  if(p.dataset.a==='menu'){const m=T.btn.menu,u=unit(),w=m.w*u+9,H=m.r*u+9,q=Math.abs(b.x-x0)/w>Math.abs(b.y-y0)/H?[b.x-Math.sign(b.x-x0)*w,b.y]:[b.x,b.y-Math.sign(b.y-y0)*H];for(const[k,v]of[['x1',x0],['y1',y0],['x2',q[0]],['y2',q[1]]])l.setAttribute(k,v.toFixed(1));for(const[k,v]of[['x',b.x-w],['y',b.y-H],['width',w*2],['height',H*2],['rx',H]])c.setAttribute(k,v.toFixed(1));continue;}
+  const R=p.dataset.a==='lamp'?20:26,L=Math.hypot(b.x-x0,b.y-y0)||1;c.setAttribute('r',R);for(const[k,v]of[['x1',x0],['y1',y0],['x2',b.x-(b.x-x0)/L*R],['y2',b.y-(b.y-y0)/L*R]])l.setAttribute(k,v.toFixed(1));c.setAttribute('cx',b.x.toFixed(1));c.setAttribute('cy',b.y.toFixed(1));}}
 $('aide').onclick=e=>{const b=e.target.closest('button');if(b?.dataset.ui!==undefined&&b.dataset.ui!=='ok')setUi(b.dataset.ui);aideOff();};
-addEventListener('pointerdown',()=>{if(S.ui==='epure')idle=Math.min(idle,1);},{capture:true});
 /* ---------- mode debug ---------- */
 let rep=null;const REP=KEY+'-debug',lastRep=()=>{if(!rep)try{rep=JSON.parse(localStorage.getItem(REP)||'null');}catch{}return rep;},repText=r=>{const deep=JSON.stringify(r,(k,v)=>['segments','a_coups','evenements'].includes(k)?v.map(x=>'§'+JSON.stringify(x)):k==='valeurs'?'§'+JSON.stringify(v):v,1);return deep.replace(/"§((?:[^"\\]|\\.)*)"/g,(_,x)=>JSON.parse('"'+x+'"'));};
 dbg=makeDebug({ren,
@@ -630,7 +635,7 @@ function render(){if(!leger||shN%3===0){ren.setRenderTarget(cauT);cauQ.render(re
   if(!lay.rot){paint();return;}PM.copy(cam.projectionMatrix);PI_.copy(cam.projectionMatrixInverse);cam.projectionMatrix.premultiply(QUART);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   try{paint();}finally{cam.projectionMatrix.copy(PM);cam.projectionMatrixInverse.copy(PI_);}}
 function paint(){T.lining[0].visible=U.uCamT.value.z<3;T.lining[1].visible=U.uCamT.value.z>-4;if(shN++%(skin.post?4:3)===0&&!leger)ren.shadowMap.needsUpdate=true;
-  if(skin.rt){if(noRT)U.uRt.value=0;else{const hide=[...raw3(),T.hopper,...T.antennas,...['studs','face','knob','edge','dark','mark','metal','feet','label','plate','rivet','sigle'].flatMap(n=>T.parts[n]||[]),...T.panes,...T.parts.snow,...fx.map(e=>e.o),...[...live.values()].map(l=>l.bub).filter(Boolean),bubs,motes,amb,...[...live.values()].filter(l=>l.nk>.02).map(l=>l.m)];if(!U.uRt.value||shN&1)dbg.span('reflets',()=>probe.step(ren,scene,hide,U.uRt.value?1:12));}
+  if(skin.rt){if(noRT)U.uRt.value=0;else{const hide=[...raw3(),T.hopper,...T.antennas,...['studs','face','knob','edge','dark','mark','metal','feet','label','plate','rivet','sigle','ecran'].flatMap(n=>T.parts[n]||[]),...T.panes,...T.parts.snow,...fx.map(e=>e.o),...[...live.values()].map(l=>l.bub).filter(Boolean),bubs,motes,amb,...[...live.values()].filter(l=>l.nk>.02).map(l=>l.m)];if(!U.uRt.value||shN&1)dbg.span('reflets',()=>probe.step(ren,scene,hide,U.uRt.value?1:12));}
     // l'œil s'adapte : la pose baisse quand le phare éblouit
     expo+=((1-.38*(D.n>1?G.glare||0:0))*(1-.12*nightK)-expo)*.07;ren.toneMappingExposure=expo*1.12;}if(skin.bloom&&!noBloom){const c=glow();c.writeBuffer=c.renderTarget1;c.readBuffer=c.renderTarget2;c.render();}else dbg.span('scene',()=>ren.render(scene,cam));}
 const tmp=new V(),camL=new V(0,D.eye,0),q0=new THREE.Quaternion(),dm=new THREE.Object3D(),G0=new V();
@@ -672,8 +677,8 @@ function step(dt){
   else if(pend>=0){if((statik=Math.min(1,statik+dt*9))>=1){const p=pend;pend=-1;if(niv(p)>3!==leger)prets.clear();tune(p+'|'+D.n+'|'+lay.wide,'Chaîne '+(p+1)+', '+SKINS[p].name,()=>{applySkin(p);save();say('Chaîne '+(p+1)+' : '+SKINS[p].name,2.5);if(tagL)$('tag').hidden=true;});}}else statik=Math.max(0,statik-dt*2.6);
   T.snow.uniforms.k.value=statik;T.parts.snow.forEach(o=>o.visible=statik>.01);
   const da=(3.5-(pend>=0?pend:S.skin))*.42;dialV+=((da-dialA)*180-dialV*16)*dt;dialA+=dialV*dt;T.turn.rotation.z=dialA;
-  press.t=Math.max(0,press.t-dt);{const k0=press.k||press.last;if(press.k)press.last=press.k;const on=press.k||press.t>0,f=1-Math.exp(-dt*26);for(const k of['poissons','lamp']){const c=T.btn[k].cap;c.position.z+=((on&&k0===k?-.05:0)-c.position.z)*f;}T.turn.position.z+=((on&&k0==='dial'?-.05:0)-T.turn.position.z)*f;T.btn.lamp.m[0].visible=!S.night;T.btn.lamp.m[1].visible=!!S.night;veil.visible=nightK>.02;veil.material.opacity=nightK*.55;}
-  if(aide.on)aideStep(dt);document.body.classList.toggle('dort',S.ui==='epure'&&idle>7&&!sheetOpen()&&!aide.on);
+  press.t=Math.max(0,press.t-dt);{const k0=press.k||press.last;if(press.k)press.last=press.k;const on=press.k||press.t>0,f=1-Math.exp(-dt*26);compter(dt);for(const k of['menu','lamp']){const c=T.btn[k].cap;c.position.z+=((on&&k0===k?-.05:0)-c.position.z)*f;}T.turn.position.z+=((on&&k0==='dial'?-.05:0)-T.turn.position.z)*f;T.btn.lamp.m[0].visible=!S.night;T.btn.lamp.m[1].visible=!!S.night;veil.visible=nightK>.02;veil.material.opacity=nightK*.55;}
+  if(aide.on)aideStep(dt);
   hatchT=Math.max(0,hatchT-dt);{let hungry=false;for(const l of live.values())if(l.need==='faim')hungry=true;hungry&&=!game;
     // le couvercle claque quand quelqu'un a faim ; un doigt montre où toucher, les premières fois
     const clap=hungry&&t%2.6<.75?-.34*Math.abs(Math.sin(t%2.6/.75*Math.PI*2)):0;T.hatch.rotation.x+=((hatchT>.15?-1.15:clap)-T.hatch.rotation.x)*(1-Math.exp(-dt*(clap?22:12)));
@@ -817,7 +822,7 @@ layout();setSize(S.view,lay.wide);legerMode(niv()>3);refit();pret=true;if(!S.ple
 applySkin(S.skin);if(S.pending){const k=Math.min(3,S.pending.k|0);layEgg(S.pending.sp,true);S.pending.k=k;egg.o.material.map=ptex(icon('egg',egg.t*4+k));}
 sync();hud();lampUi();closeSheet();for(let i=0;i<30;i++)swim(.05,i*.05,0);
 $('load').remove();
-say(news5&&!news?'Nouveau : attrape le cadre pour tourner, la vitre est aux poissons':news&&!gift?'Nouveau : ton bac peut grandir ! Passe à la boutique':gift?(noel?"Joyeux Noël ! Un bonnet, de la neige et une nouvelle chaîne t'attendent":'Cadeau : un bonnet rouge et de la neige pour ton bac'):'Attrape le cadre pour tourner l\'aquarium',7);music.set(S.music);save();
+say(S.aide&&!S.cpt?'Nouveau : touche le compteur de pièces de la télé, tout est dedans':news5&&!news?'Nouveau : attrape le cadre pour tourner, la vitre est aux poissons':news&&!gift?'Nouveau : ton bac peut grandir ! Passe à la boutique':gift?(noel?"Joyeux Noël ! Un bonnet, de la neige et une nouvelle chaîne t'attendent":'Cadeau : un bonnet rouge et de la neige pour ton bac'):'Attrape le cadre pour tourner l\'aquarium',7);S.cpt=1;music.set(S.music);save();
 uiCls();if(S.ui)resize();if(!manual&&!S.aide)setTimeout(()=>{if(!game&&!sheetOpen())aideOn(true);},2600);
 let last=0;
 if(!manual)ren.setAnimationLoop(n=>{const raw=(n-last)/1000;if(demi&&raw<.029)return;const nb=clamp(Math.ceil(raw/.05),1,4),dt=Math.min(raw||.016,.2)/nb;last=n;if(hold){gap=Math.max(gap,raw*1000);return;}const a=performance.now();for(let k=0;k<nb&&!hold;k++)step(dt);const b=performance.now();for(let k=0;k<mul;k++)render();if(dbg.on)dbg.frame(raw,b-a,performance.now()-b);if(raw<1.2){pace(raw);meter(raw);}});

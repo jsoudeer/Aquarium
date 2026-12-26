@@ -1,6 +1,6 @@
 // Mode debug : mesure les images, le processeur et la carte graphique, puis rend un rapport JSON.
 // Rien ne quitte l'appareil : le rapport n'est que copié ou enregistré à la demande.
-export const VERSION='2026-12-26.8';
+export const VERSION='2026-12-26.9';
 const r1=x=>Math.round(x*10)/10,r2=x=>Math.round(x*100)/100,sum=a=>a.reduce((x,y)=>x+y,0),avg=a=>a.length?sum(a)/a.length:0;
 const pct=(s,p)=>s.length?s[Math.min(s.length-1,Math.floor(s.length*p))]:0;
 

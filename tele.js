@@ -35,6 +35,8 @@ export function span(v,u,y){const k=u*2-1;let z=lerp(ZB+.05,ZF+.13,v),x=k*extX(z
 const angAt=(z,y,ins)=>{let a=-1.5,b=1.5;for(let i=0;i<30;i++){const m=(a+b)/2;if(se(m,bodyA(z)-ins,bodyB(z)-ins,NE)[1]+CY<y)a=m;else b=m;}return a;};
 // finesse du maillage : 1 pour la télé complète, moins pour les petits appareils
 let fin=1;export const setFin=k=>{fin=k;};const Q=(n,min=5)=>Math.max(min,Math.round(n*fin));
+// chiffres du compteur, 6 × 8 pixels
+const CHIF=Object.fromEntries(['0:30,51,51,51,51,51,51,30','1:12,28,12,12,12,12,12,30','2:30,51,3,6,12,24,48,63','3:30,51,3,14,3,3,51,30','4:6,14,30,54,54,63,6,6','5:63,48,62,3,3,3,51,30','6:30,48,48,62,51,51,51,30','7:63,3,6,6,12,12,12,12','8:30,51,51,30,51,51,51,30','9:30,51,51,51,31,3,3,30','k:48,48,54,60,56,60,54,51'].map(l=>[l[0],l.slice(2).split(',').map(Number)]));
 const loopTube=(f,r,n=Q(150),m=Q(10,5))=>surf(n,m,(u,v,o)=>{const p=f(u*TAU),q=f(u*TAU+.01),tx=q[0]-p[0],ty=q[1]-p[1],l=Math.hypot(tx,ty),a=v*TAU;o.set(p[0]+ty/l*Math.cos(a)*r,p[1]-tx/l*Math.cos(a)*r,p[2]+Math.sin(a)*r);},true);
 
 export const LEVELGL=`uniform vec4 uPlane,uVor,uRip;float level(vec2 p){vec2 q=p-uVor.xy,r=p-uRip.xy;float e=dot(q,q),k=length(r)-uRip.z*1.15;return -uVor.z*exp(-e*4.5)+uVor.z*.05*sin(atan(q.y,q.x)*2.+sqrt(e)*9.-uT*uVor.w)*smoothstep(.02,.4,e)+uRip.w*exp(-uRip.z*1.4)*sin(k*17.)*exp(-k*k*16.)+uPlane.x+uPlane.y*p.x+uPlane.z*p.y+uPlane.w*(sin(p.x*4.3+uT*2.3)*.5+sin(p.y*5.1-uT*2.9+p.x*2.)*.35+sin((p.x+p.y)*9.-uT*4.1)*.15);}`;
@@ -69,8 +71,8 @@ export function buildTele(host,wetGLSL,U){
   const vent=[];for(let i=0;i<9;i++)vent.push(put(new RoundedBoxGeometry(.05,.34,.06,2,.02),-(BA*.88-.437)+i*.12,D.pano?-1.0:-1.22+(BOT+1.9)*.5,ZB-.185));mesh('dark',join(vent));
   const scr=[];for(const[x,y]of[[-1,1],[1,1],[-1,0],[1,0]].map(([a,b])=>[a*(BA*.88-.367),b?CY+BB*.96-.373:CY-BB*.96+.27])){scr.push(put(new THREE.CylinderGeometry(.045,.05,.04,18),x,y,ZB-.21,Math.PI/2));}mesh('knob',join(scr));
   const label=mesh('label',new THREE.PlaneGeometry(1.0,.5));label.position.set(BA*.88-.917,D.pano?-1.02:-1.2+(BOT+1.9)*.5,ZB-.212);if(D.pano)label.scale.setScalar(.72);label.rotation.y=Math.PI;
-  const W=D.pano,nc=W?14+big*4:10+big*2,cyb=W?.42:(BOT+1.9)*.5,mid=W?FA-1.62:(-(FA-.47)+nc*.115+FA-1.2)/2+.1,gx=-(FA-.47)+(W?.52:.88),gn=W?nc:Math.floor((mid-.47-gx)/.115),
-    kh=2**(-1/HN),ko=2**(-1/NE),lum={x:(HA*kh+FA*ko)/2+.02,y:(HY+HB*kh+CY+FB*ko)/2+.01,r:W?.135:.155},pois={x:-(FA-(W?.62:.81)),y:W?-1.19:-1.38+cyb,r:W?.205:.29},libreL=(x,y,d)=>Math.hypot(x-lum.x,y-lum.y)>lum.r+d;
+  const W=D.pano,nc=W?14+big*4:10+big*2,cyb=W?.42:(BOT+1.9)*.5,mid=W?FA-1.62:(-(FA-.47)+nc*.115+FA-1.2)/2+.1,gx=-(FA-(W?.4:.5))+(W?1.32:1.42),gn=(n=>n<3?0:n)(Math.min(W?nc-3:99,Math.floor((mid-.47-gx)/.115))),
+    kh=2**(-1/HN),ko=2**(-1/NE),lum={x:(HA*kh+FA*ko)/2+.02,y:(HY+HB*kh+CY+FB*ko)/2+.01,r:W?.135:.155},cpt={x:-(FA-(W?.4:.5))+(W?.56:.62),y:W?-1.19:-1.38+cyb,r:W?.19:.225,w:W?.56:.62},libreL=(x,y,d)=>Math.hypot(x-lum.x,y-lum.y)>lum.r+d;
   const rv=[];for(let i=0;i<30+big*6;i++){const p=hole(i/(30+big*6)*TAU,.2);if(libreL(p[0],p[1],.1))rv.push(put(new THREE.SphereGeometry(.034,Q(14,6),Q(8,4)),p[0],p[1],faceZ(...p)-.004,0,0,0,[1,1,.55]));}for(let i=0;i<34+big*8;i++){const p=outer(i/(34+big*8)*TAU,.0);rv.push(put(new THREE.SphereGeometry(.03,Q(12,6),Q(8,4)),p[0]*.998,p[1],ZF+.24));}mesh('rivet',join(rv));
   {const L=[],q=.2,sg=join([new THREE.CylinderGeometry(.058,.06,.045,14,1,true).translate(0,.02,0),new THREE.CircleGeometry(.058,14).rotateX(-Math.PI/2).translate(0,.0425,0)]),up=new V(0,1,0),n=new V(),Q=new THREE.Quaternion(),cyc=W?-1.18:-1.38;const inO=(x,y,d)=>(Math.abs(x/(FA-d))**NE+Math.abs((y-CY)/(FB-d))**NE)<1;
     for(let i=-30;i<30;i++)for(let j=-16;j<30;j++){const x=(i+.5)*q,y=(j+.5)*q-.02;if(y>-.9||!inO(x,y,.16)||holeR(x,y,HA+.2,HB+.2)<1)continue;if(y<-.9&&(x>FA-(W?1.0:1.32)||x<gx+gn*.115+.1&&y>(W?-1.44:-1.76+cyb)&&y<(W?-.93:-1.02+cyb)||x>(W?FA-2.2:-.2)&&y>(W?-1.4:-1.62)&&y<(W?-1:-1.1)))continue;const e=.02;n.set(-(faceZ(x+e,y)-faceZ(x-e,y))/(2*e),-(faceZ(x,y+e)-faceZ(x,y-e))/(2*e),1).normalize();L.push([new V(x,y,faceZ(x,y)-.004),n.clone()]);}
@@ -78,7 +80,7 @@ export function buildTele(host,wetGLSL,U){
     for(let j=0;j<20;j++){const z=ZF-.1-j*q;if(z<ZB+.12)break;for(let i=-30;i<30;i++){const x=(i+.5)*q,A=bodyA(z),Bz=bodyB(z);if(Math.abs(x)>A-.42||Math.hypot(x,z-.14)<.56||(Math.abs(x)<.24&&z>.3)||(Math.abs(x-D.hop.x)<.42&&Math.abs(z-D.hop.z)<.4)||Math.hypot(x-D.mat.x,z-D.mat.z)<.3)continue;const y=CY+Bz*Math.max(0,1-Math.abs(x/A)**NE)**(1/NE),x2=x+.02,y2=CY+Bz*Math.max(0,1-Math.abs(x2/A)**NE)**(1/NE);n.set(-(y2-y)/.02,1,0).normalize();L.push([new V(x,y-.003,z),n.clone()]);}}
     const o=new THREE.InstancedMesh(sg,new THREE.MeshBasicMaterial(),L.length),m=new THREE.Matrix4(),one=new V(1,1,1);L.forEach(([p,k],i)=>{Q.setFromUnitVectors(up,k);o.setMatrixAt(i,m.compose(p,Q,one));});o.frustumCulled=false;o.visible=false;tank.add(o);parts.studs=[o];}
   // boutons de façade
-  const dots=[];for(let j=0;j<(W?3:5);j++)for(let i=0;i<gn;i++){const x=gx+i*.115+(j%2?.057:0),y=(W?-1.32:-1.6+cyb)+j*.11;dots.push(put(new THREE.CylinderGeometry(.031,.031,.03,Q(12,7)),x,y,faceZ(x,y)-.008,Math.PI/2));}mesh('dark',join(dots));
+  const dots=[];for(let j=0;j<(W?3:5);j++)for(let i=0;i<gn;i++){const x=gx+i*.115+(j%2?.057:0),y=(W?-1.32:-1.6+cyb)+j*.11;dots.push(put(new THREE.CylinderGeometry(.031,.031,.03,Q(12,7)),x,y,faceZ(x,y)-.008,Math.PI/2));}if(dots.length)mesh('dark',join(dots));
   const ax=FA-(W?.62:.81),ay=W?-1.19:-1.38+cyb,dial=new THREE.Group();dial.position.set(ax,ay,faceZ(ax,ay)-.03);dial.rotation.set(.09,.08,0);dial.scale.setScalar(CS);tank.add(dial);
   mesh('edge',put(new THREE.TorusGeometry(.36,.03,Q(12,6),Q(60)),0,0,.04),dial);mesh('dark',put(new THREE.CylinderGeometry(.36,.36,.05,Q(48)),0,0,.01,Math.PI/2),dial);
   const turn=new THREE.Group();dial.add(turn);
@@ -87,15 +89,26 @@ export function buildTele(host,wetGLSL,U){
   mesh('mark',put(new RoundedBoxGeometry(.035,.13,.03,2,.012),0,.115,.195),turn);
   parts.lamps=[0,1,2,3,4,5,6,7,8,9].map(i=>{const x=mid+(i-4.5)*.078,y=W?-1.3:-1.52+cyb,o=mesh('lamp'+i,put(new THREE.SphereGeometry(.026,Q(18,8),Q(12,6)),0,0,0));o.position.set(x,y,faceZ(x,y)+.004);return o;});
   const plate=mesh('plate',new THREE.PlaneGeometry(.86,.2));plate.position.set(mid,W?-1.13:-1.26+cyb,faceZ(mid,W?-1.13:-1.26+cyb)+.008);plate.rotation.set(.06,.02,0);
-  // deux vrais boutons : les poissons en bas à gauche, la lumière en haut à droite. Le capuchon s'enfonce, le motif est en relief
+  // la lumière en haut à droite : le capuchon s'enfonce, le motif est en relief
   const bouton=({x,y,r},...motifs)=>{const g=new THREE.Group(),cap=new THREE.Group(),e=.02;g.position.set(x,y,faceZ(x,y)-.03);g.quaternion.setFromUnitVectors(new V(0,0,1),new V(-(faceZ(x+e,y)-faceZ(x-e,y))/(2*e),-(faceZ(x,y+e)-faceZ(x,y-e))/(2*e),1).normalize());tank.add(g);g.add(cap);
     mesh('edge',put(new THREE.TorusGeometry(r,.026,Q(12,6),Q(52)),0,0,.04),g);mesh('dark',put(new THREE.CylinderGeometry(r,r,.06,44),0,0,.012,Math.PI/2),g);
     const q=r*.86,p=(a,b)=>new THREE.Vector2(a,b);mesh('knob',put(flip(new THREE.LatheGeometry([p(0,.118),p(q*.72,.115),p(q*.88,.105),p(q*.97,.085),p(q,.06),p(q,0)],44)),0,0,0,Math.PI/2),cap);
     const m=motifs.map(f=>{const s=new THREE.Group();cap.add(s);const o=new THREE.ExtrudeGeometry(f(),{depth:.014/r,bevelEnabled:false,curveSegments:20});o.scale(r,r,r).translate(0,0,.112);mesh('sigle',o,s);return s;});return{g,cap,m,x,y,r};};
   const sh=f=>{const s=new THREE.Shape();f(s);return s;},soleil=()=>[sh(s=>s.absarc(0,0,.23,0,TAU)),...[...Array(8)].map((_,i)=>{const a=i/8*TAU,c=Math.cos(a),n=Math.sin(a),w=.055;return sh(s=>{s.moveTo(c*.35-n*w,n*.35+c*w);s.lineTo(c*.35+n*w,n*.35-c*w);s.lineTo(c*.57+n*w,n*.57-c*w);s.lineTo(c*.57-n*w,n*.57+c*w);});})],
-    lune=()=>[sh(s=>{const f=.54,a=1.027,b=1.616;s.absarc(0,0,.5,f+a,f+TAU-a,false);s.absarc(.238,.143,.4286,f-b,f+b,true);})],
-    poisson=()=>[sh(s=>{s.absellipse(.1,0,.47,.3,0,TAU,false,0);const o=new THREE.Path();o.absarc(.34,.07,.065,0,TAU,true);s.holes.push(o);}),sh(s=>{s.moveTo(-.22,0);s.lineTo(-.64,.33);s.quadraticCurveTo(-.5,0,-.64,-.33);})];
-  const btn={poissons:bouton(pois,poisson),lamp:bouton(lum,soleil,lune)};btn.lamp.m[1].visible=false;
+    lune=()=>[sh(s=>{const f=.54,a=1.027,b=1.616;s.absarc(0,0,.5,f+a,f+TAU-a,false);s.absarc(.238,.143,.4286,f-b,f+b,true);})];
+  // le compteur de pièces, en bas à gauche : une grosse touche allongée dont le dessus est un petit écran
+  const compteur=({x,y,r,w})=>{const g=new THREE.Group(),cap=new THREE.Group(),e=.02,z=Math.max(faceZ(x,y),faceZ(x-w*.5,y)-.02,faceZ(x+w*.5,y)-.02);g.position.set(x,y,z-.03);g.quaternion.setFromUnitVectors(new V(0,0,1),new V(-(faceZ(x+e*8,y)-faceZ(x-e*8,y))/(16*e),-(faceZ(x,y+e)-faceZ(x,y-e))/(2*e),1).normalize());tank.add(g);g.add(cap);
+    const L=w-r,pil=q=>sh(s=>{s.absarc(L,0,q,-Math.PI/2,Math.PI/2,false);s.absarc(-L,0,q,Math.PI/2,Math.PI*1.5,false);s.closePath();}),ext=(q,d,b,o={})=>new THREE.ExtrudeGeometry(pil(q),{depth:d,bevelEnabled:!!b,bevelSize:b,bevelThickness:b,bevelSegments:Q(4,1),curveSegments:Q(22,8),...o});
+    mesh('edge',loopTube(t=>{const c=Math.cos(t);return[(c>=0?L:-L)+c*r,Math.sin(t)*r,.04];},.028,Q(72,40),Q(12,6)),g);mesh('dark',ext(r,.24,0).translate(0,0,-.2),g);
+    const q=r*.88;mesh('knob',ext(q-.03,.06,.03),cap);
+    const a=r*.66,G=new THREE.ShapeGeometry(pil(a),Q(20,8)),pa=G.attributes.position,u=G.attributes.uv,wx=L+a;for(let i=0;i<pa.count;i++)u.setXY(i,pa.getX(i)/wx*.5+.5,pa.getY(i)/a*.5+.5);
+    const ch=96,cw=Math.round(ch*wx/a),t=canvasTex(cw,ch,c=>{c.fillStyle='#17120d';c.fillRect(0,0,cw,ch);}),o=new THREE.Mesh(G,new THREE.MeshBasicMaterial({map:t,toneMapped:false}));t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;o.position.z=.093;cap.add(o);(parts.ecran??=[]).push(o);
+    // la pièce puis les chiffres, en gros pixels ; tout rétrécit un peu quand le nombre s'allonge
+    const ecran=(n,piece,cadeau)=>{const c=t.image.getContext('2d'),T=n>99999?Math.floor(n/1000)+'k':String(n),W0=13+T.length*7-1,k=Math.min(ch*.72/8,(cw-ch*.62)/W0),x0=(cw-W0*k)/2,y0=ch/2-4*k,R=v=>Math.round(v);
+      c.fillStyle='#17120d';c.fillRect(0,0,cw,ch);c.imageSmoothingEnabled=false;c.drawImage(piece,R(x0-1.6*k),R(ch/2-6.6*k),R(13.2*k),R(13.2*k));c.fillStyle='#ffe6b0';[...T].forEach((d,i)=>CHIF[d].forEach((l,b)=>{for(let a=0;a<6;a++)if(l>>(5-a)&1){const X=R(x0+(13+i*7+a)*k),Y=R(y0+b*k);c.fillRect(X,Y,R(x0+(14+i*7+a)*k)-X,R(y0+(b+1)*k)-Y);}}));
+      if(cadeau){c.fillStyle='#ff5a7d';c.beginPath();c.arc(x0+9.5*k,y0+.2*k,2.1*k,0,7);c.fill();}t.needsUpdate=true;};
+    return{g,cap,ecran,x,y,r,w};};
+  const btn={menu:compteur(cpt),lamp:bouton(lum,soleil,lune)};btn.lamp.m[1].visible=false;
   // pieds
   const feet=[];for(const sg of[-1,1])for(const[z,r]of[[ZF-.12,.16+big*.02],[ZB+.3,.14+big*.02]]){const x=sg*Math.min(FA-.7,bodyA(z)*.8-r),e=Math.abs(x)+r,y1=CY-bodyB(z)*Math.max(0,1-(e/bodyA(z))**NE)**(1/NE)+.09,y0=CY-BB-.27,H=y1-y0;feet.push(put(new THREE.CylinderGeometry(r,r*.72,H,24),x,(y0+y1)/2,z,z>0?-.14:.14,0,x>0?.12:-.12));}mesh('feet',join(feet));
   // toit : une ouverture ronde avec l'eau au fond et un bec verseur vers l'avant
