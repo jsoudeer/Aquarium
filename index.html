@@ -44,11 +44,15 @@ canvas{image-rendering:pixelated}
 body{--w:100vw;--h:100vh;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right)}
 .rot #app{position:fixed;left:0;top:0;width:var(--w);height:var(--h);transform-origin:0 0;transform:translateX(var(--h)) rotate(90deg)}
 .rot{--st:env(safe-area-inset-right);--sb:env(safe-area-inset-left);--sl:env(safe-area-inset-top);--sr:env(safe-area-inset-bottom)}
+#zap{position:fixed;inset:0;overflow:hidden;display:grid;place-items:center;background:#16181c;transition:opacity .24s}#zap[hidden]{display:none}#zap.out{opacity:0;pointer-events:none}#zap b{position:relative;padding:12px 22px;border-radius:22px;background:var(--panel);font-size:20px;font-weight:600}
+/* la neige glisse par transform : elle continue de bouger même quand la page calcule */
+#zap i{position:absolute;inset:-128px;opacity:.24;image-rendering:pixelated;background-size:256px;animation:neige .42s steps(1) infinite}@keyframes neige{0%{transform:translate(0,0)}17%{transform:translate(61px,-90px)}34%{transform:translate(-104px,37px)}51%{transform:translate(88px,112px)}68%{transform:translate(-49px,-118px)}85%{transform:translate(119px,20px)}}@media(prefers-reduced-motion:reduce){#zap i{animation:none}}
 #load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;font-size:18px}
 #load svg{width:120px}#loadt{max-width:280px;text-align:center}
 </style>
 <div id="app">
 <main id="stage" aria-label="Aquarium en 3D : attrape le cadre pour le tourner, touche un poisson pour le câliner"></main>
+<div id="zap" hidden><i></i><b id="zapt"></b></div>
 <div id="load"><svg viewBox="0 0 120 100" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M42 6l18 18L84 4"/><rect x="8" y="24" width="104" height="70" rx="20"/><rect x="22" y="36" width="60" height="44" rx="12"/><path d="M98 46v.1M98 60v.1"/></svg><span id="loadt">Remplissage du bac…</span></div>
 <script>addEventListener("error",e=>{if(e.target.tagName==="LINK")return;const t=document.getElementById("loadt");if(t)t.textContent="Le bac n'a pas pu se charger. Vérifie la connexion, puis rouvre la page.";},true);</script>
 

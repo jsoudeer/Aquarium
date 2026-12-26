@@ -44,7 +44,7 @@ Dans le dépôt : **Settings > Pages > Deploy from a branch**, branche `main`, d
 
 ## Mesurer les performances
 
-Réglages > Mode debug. « Mesure libre » enregistre pendant qu'on joue ; « Test auto » passe les dix chaînes, puis retire un effet à la fois sur les deux plus lourdes. À l'arrêt, le rapport JSON se copie ou s'enregistre. Rien n'est envoyé.
+Réglages > Mode debug. « Mesure libre » enregistre pendant qu'on joue ; « Test auto » passe les dix chaînes, puis retire un effet à la fois sur les deux plus lourdes. L'écran plafonnant à 60 images, il dessine aussi chaque image deux ou trois fois pour révéler la marge restante. À l'arrêt, le rapport JSON se copie ou s'enregistre. Rien n'est envoyé.
 
 ## Lancer en local
 
