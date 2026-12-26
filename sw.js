@@ -1,6 +1,6 @@
 // Jeu jouable hors ligne : réseau d'abord (toujours la dernière version), copie locale sinon.
 // Changer VERSION si la liste de fichiers change.
-const VERSION='aquarium-4';
+const VERSION='aquarium-5';
 const FILES=[
  "./",
  "manifest.webmanifest",
@@ -35,6 +35,8 @@ const FILES=[
  "vendor/fonts/pixelify-sans-latin-400-normal.woff2",
  "vendor/fonts/pixelify-sans-latin-500-normal.woff2",
  "vendor/fonts/pixelify-sans-latin-600-normal.woff2",
+ "vignettes/debout.webp",
+ "vignettes/couche.webp",
  "icons/icon-192.png",
  "icons/icon-512.png"
 ];

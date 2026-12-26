@@ -50,7 +50,7 @@ const TUNES={nature:{s:[0,2,4,7,9],b:220,q:.52,w:'sine',r:.34,pad:[0,-5,-3,-7]},
 export function makeMusic(ac,skin){
   let bus=null,id=0,at=0,n=0,last=2;
   const voice=(A,f,t,d,v,w,cut)=>{const o=A.createOscillator(),g=A.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.02,d*.2));g.gain.exponentialRampToValueAtTime(.0001,t+d);if(cut){const q=A.createBiquadFilter();q.type='lowpass';q.frequency.value=cut;o.connect(q).connect(g);}else o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.05);};
-  const beat=()=>{const A=ac();if(!A||document.hidden)return;if(!bus){bus=A.createGain();bus.gain.value=.5;const d=A.createDelay(1),f=A.createGain();d.delayTime.value=.37;f.gain.value=.36;bus.connect(A.destination);bus.connect(d);d.connect(f).connect(d);f.connect(A.destination);}
+  const beat=()=>{const A=ac();if(!A||document.hidden)return;if(!bus){bus=A.createGain();bus.gain.value=.5;const d=A.createDelay(1),f=A.createGain();d.delayTime.value=.37;f.gain.value=.36;bus.connect(A.sortie||A.destination);bus.connect(d);d.connect(f).connect(d);f.connect(A.sortie||A.destination);}
     if(at<A.currentTime)at=A.currentTime+.05;while(at<A.currentTime+.3){const T=TUNES[skin()],bar=Math.floor(n/16)%4,root=T.b*2**(T.pad[bar]/12);
       if(n%16===0)for(const i of[0,7,12])voice(A,root/2*2**(i/12),at,T.q*17,.028,'triangle',700);
       if(Math.random()<T.r*(n%4===0?1.3:n%2?.6:1)){last=Math.max(0,Math.min(T.s.length*2-1,last+Math.round((Math.random()-.5)*4)));const f=T.b*2**(T.s[last%T.s.length]/12+Math.floor(last/T.s.length));voice(A,f,at,T.bell?1.3:.5,.05,T.w,T.f);if(T.bell)voice(A,f*2.76,at,.5,.014,'sine');}

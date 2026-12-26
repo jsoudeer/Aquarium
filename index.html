@@ -112,7 +112,7 @@ body{--w:100vw;--h:100vh;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-
 <div id="tray" role="group" aria-label="Friandises" hidden></div>
 <div id="aide" hidden><svg><line id="l-hopper"/><circle r="5"/><line id="l-lamp"/><circle r="5"/><line id="l-menu"/><rect/><line id="l-dial"/><circle r="5"/></svg>
   <p data-a="hopper"><b>Nourrir</b>Garde appuyé pour les friandises</p><p data-a="lamp"><b>Lumière</b>Allume ou éteint la pièce</p>
-  <p data-a="menu"><b>Pièces et menu</b>Poissons, boutique, jeux, réglages</p><p data-a="dial"><b>Chaîne suivante</b>Garde appuyé pour choisir</p>
+  <p data-a="menu"><b>Pièces et menu</b>Poissons, boutique, jeux, réglages</p><p data-a="dial"><b>Chaîne suivante</b>Garde appuyé : format, volume, chaînes</p>
   <div><strong>La télé fait tout</strong><button data-ui="" class="c">Garder les boutons à l'écran</button><button data-ui="epure" class="c go">Passer en mode épuré</button><button data-ui="ok" class="k go">Compris</button></div></div>
 <div id="cadre"><div id="frame"></div><div id="flash"></div><div id="shoot"><p id="ask"></p><button id="shut" aria-label="Déclencher"></button></div></div>
 
@@ -131,7 +131,7 @@ nav button[aria-expanded=true]{background:var(--btn);color:var(--on)}
 .row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:9px 12px 9px 8px;border-radius:18px;border:2px solid var(--line)}
 button.row:active{background:var(--line)}
 .row>canvas{width:60px;justify-self:center}.row>canvas[width="18"]{width:44px}
-.row b{display:block;font-weight:600;font-size:17px}.row small,.chan small{display:block;font-size:14px;line-height:1.25;color:var(--soft);font-weight:400}
+.row b{display:block;font-weight:600;font-size:17px}.row small{display:block;font-size:14px;line-height:1.25;color:var(--soft);font-weight:400}
 .row em{font-style:normal;font-weight:600;font-size:15px;white-space:nowrap}
 .fish{grid-template-columns:64px minmax(0,1fr)}.acts{grid-column:1/-1;display:flex;gap:6px}.acts button{flex:1;height:44px;padding:0 6px;border-radius:22px;background:var(--line);font-size:15px}
 #list h3{margin:12px 8px 0;font-size:19px;font-weight:600}
@@ -145,21 +145,14 @@ button.row:active{background:var(--line)}
 button:disabled{opacity:.42;cursor:default}
 .plain{min-height:46px;border-radius:23px;background:var(--line);padding:0 16px}
 .dex{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px 0}.dex figure{margin:0;text-align:center;font-size:13px}.dex canvas{width:100%;max-width:72px}.dex .no{filter:brightness(0);opacity:.35}
-.chan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.chan button{padding:10px 6px 12px;border-radius:20px;border:2px solid var(--line);text-align:center;align-content:start;display:grid;justify-items:center;gap:3px}
-.chan button[aria-pressed=true]{border-color:var(--btn)}.chan b{font-weight:600;font-size:17px}
-.tv{width:78px;height:70px;border-radius:20px;margin-bottom:5px;border:solid;border-width:8px 8px 19px}
-[data-s=nature] .tv{border-color:#6a3f22;background:linear-gradient(#6db8a6,#17605c 65%,#c4a878 66%)}
-[data-s=jouet] .tv{border-color:#ffc629;background:linear-gradient(#9bf0ee,#17a8cc 65%,#ff6f91 66%)}
-[data-s=neon] .tv{border-color:#17172e;background:linear-gradient(#3a2a9a,#0a0b34 65%,#ff2a9d 66%,#14d9ff);box-shadow:0 0 0 2px #14d9ff}
-[data-s=zap] .tv{border-color:#8a8f9c;background:repeating-linear-gradient(0deg,#e9ecf2 0 3px,#5b606d 3px 6px,#aeb3bf 6px 8px)}
-[data-s=hd2d] .tv{border-color:#35407a;border-radius:8px;background:linear-gradient(#6cc6bd,#15405f 60%,#5aa558 61% 74%,#6b4c3c 75%);box-shadow:0 0 0 2px #f0c060}
-[data-s=briques] .tv{border-color:#0a4fc0;border-radius:9px;background:radial-gradient(circle at 50% 50%,#ff5a4a 0 34%,#d01a12 36% 44%,#b3130c 46%) 0 0/16px 16px;box-shadow:0 0 0 2px #ffc400}
-[data-s=sakura] .tv{border-color:#17131a;background:linear-gradient(#d4eef0,#4a8fb0 50%,#ff9dbf 51% 65%,#efe2cc 66%);box-shadow:0 0 0 2px #e2b04a}
-[data-s=espace] .tv{border-color:#e6e9f1;background:linear-gradient(#5a6ae0,#101646 65%,#9c9ab0 66%);box-shadow:0 0 0 2px #ff6b2c}
-[data-s=atlantide] .tv{border-color:#f4f1ea;background:linear-gradient(#9cf2e8,#0a74aa 65%,#f6e6c2 66%);box-shadow:0 0 0 2px #e6b84a}
-[data-s=noel] .tv{border-color:#c8142c;background:linear-gradient(#b6ecff,#2f86c4 65%,#f6fbff 66%)}
-[data-s=abysses] .tv{border-color:#2a6b68;background:linear-gradient(#2f8a94,#04222e 65%,#7d8f8c 66%);box-shadow:0 0 0 2px #c9964a}
+.chan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.chan.pano{grid-template-columns:repeat(2,minmax(0,1fr))}
+.chan button{padding:0 0 8px;border-radius:18px;background:var(--line);box-shadow:inset 0 0 0 2px var(--line);overflow:hidden;text-align:center;align-content:start;display:grid;gap:6px;position:relative}.chan button[aria-pressed=true]{background:var(--btn);color:var(--on)}.chan button[aria-pressed=true]::after{content:'';position:absolute;inset:0;border:3px solid var(--btn);border-radius:inherit}.chan b{font-weight:600;font-size:15.500px;line-height:1.15}
+.mini{display:block;aspect-ratio:1;background:var(--line) url(vignettes/debout.webp) 0 0/400% 300%}.pano .mini{aspect-ratio:336/232;background-image:url(vignettes/couche.webp)}
+/* panneau de la télé : écran et son */
+.pan{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:7px 12px;padding:2px 2px 8px 8px}.pan>b{font-weight:600;font-size:15.500px}.choix{display:flex;gap:3px;padding:3px;border-radius:21px;background:var(--line)}.choix button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 6px;border-radius:18px;font-size:15px;white-space:nowrap}.choix button[aria-pressed=true]{background:var(--btn);color:var(--on);font-weight:600}
+.choix .off{opacity:.45}.choix i{border:2px solid currentColor;border-radius:4px}.fv{width:13px;height:19px}.fh{width:21px;height:14px}
+.pan .vois{border:0;padding:0 4px 0 0}.pan .vois>span{display:none}.pan .vois div{grid-column:1;grid-row:1}.pan .vois output{grid-row:1;font-size:15.500px;min-width:46px;text-align:right}
+[data-skin=hd2d] :is(.choix,.choix button){border-radius:6px}[data-skin=briques] :is(.choix,.choix button){border-radius:8px}
 #regl{position:fixed;left:calc(14px + var(--sl));top:calc(64px + var(--st));display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}
 #fps{padding:4px 8px 5px;border-radius:13px;background:var(--panel);font-size:13px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums;white-space:pre;text-align:center}.fps:not(.wide) #msg{max-width:min(calc(var(--w) - 172px),420px)!important}
 .set{grid-template-columns:minmax(0,1fr) auto;padding:10px 14px 10px 16px}.set i.sw{display:block;align-self:center;width:52px;height:30px;border-radius:15px;background:var(--line);box-shadow:inset 0 0 0 2px var(--soft);position:relative;transition:.15s}.sw::after{content:'';position:absolute;left:5px;top:5px;width:20px;height:20px;border-radius:10px;background:var(--soft);transition:.15s}.set[aria-checked=true] i.sw{box-shadow:none;background:var(--btn);color:var(--on)}.set[aria-checked=true] .sw::after{left:27px;background:currentColor}
@@ -205,6 +198,7 @@ button:disabled{opacity:.42;cursor:default}
 #sheet.menu header{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px 6px;padding:8px 10px 8px 12px}.menu #title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.menu #solde{padding-left:10px}.menu #onglets{grid-column:1/-1;grid-row:2;margin-right:2px}
 #onglets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:4px;border-radius:22px;background:var(--line)}#onglets button{position:relative;padding:0;display:grid;justify-items:center;align-content:center;gap:1px;height:52px;border-radius:18px;font-size:13px;line-height:1.1}#onglets button[aria-selected=true]{background:var(--btn);color:var(--on);font-weight:600}#onglets svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .wide #sheet.menu header{grid-template-columns:auto minmax(0,1fr) 44px;gap:10px;padding-left:8px}.wide .menu #onglets{grid-column:2;grid-row:1;margin:0}.wide #onglets button{height:46px}.wide #onglets svg{width:22px;height:22px}
+.wide #sheet.tele{width:min(calc(var(--w)*.88),760px)}.wide .tele #list{grid-template-columns:minmax(0,41%) minmax(0,1fr);align-items:start;column-gap:14px}.wide .tele .pan{position:sticky;top:0}.wide .tele #list p{grid-column:2}
 [data-skin=hd2d] #onglets,[data-skin=hd2d] #onglets button{border-radius:6px}[data-skin=briques] #onglets,[data-skin=briques] #onglets button{border-radius:8px}
 #b-oeufs{position:relative}.cadeau:not([aria-selected=true])::after{content:'';position:absolute;right:14px;top:5px;width:11px;height:11px;border-radius:50%;background:#ff5a7d}
 /* mode épuré : plus rien à l'écran, la télé porte tout */
@@ -220,7 +214,7 @@ button:disabled{opacity:.42;cursor:default}
   <button id="b-oeufs" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4.500 8.500h15l1 11.500a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 20zM8.500 11.500V6.500a3.500 3.500 0 0 1 7 0v5"/></svg><span>Boutique</span></button>
   <button id="b-jeux" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 5 5.5c-.3 3.500-1 5.500-3 5.500-1.700 0-2.300-2.500-4-2.500H9C7.300 15.500 6.700 18 5 18c-2 0-2.700-2-3-5.500A5 5 0 0 1 7 7zM8 10v3M6.500 11.500h3M15.500 10.500v.01M17.500 12.500v.01"/></svg><span>Jeux</span></button>
   <button id="b-album" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="15" rx="2"/><path d="M8 2.500l11 1.900a1.500 1.500 0 0 1 1.200 1.800L18.500 17M3 16l4-4 3 3 2-2 5 5M12.500 10v.01"/></svg><span>Album</span></button>
-  <button id="b-chaine" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M8 2l4 4 4-4"/><rect x="2.500" y="6" width="19" height="15" rx="4"/><rect x="5.500" y="9" width="9" height="9" rx="2.500"/><path d="M18 11v.01M18 15v.01"/></svg><span>Chaîne</span></button>
+  <button id="b-chaine" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M8 2l4 4 4-4"/><rect x="2.500" y="6" width="19" height="15" rx="4"/><rect x="5.500" y="9" width="9" height="9" rx="2.500"/><path d="M18 11v.01M18 15v.01"/></svg><span>Télé</span></button>
 </nav>
 </div>
 <script type="module" src="main.js"></script>
