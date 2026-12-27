@@ -414,6 +414,7 @@ export function icon(kind,n=0){
   if(kind==='bulle'){p.ell(8.5,8.5,6,6,0xbfeaff);p.ell(8.5,8.5,4.6,4.6,0x8fd6f5);p.ell(6.6,6.6,1.4,1.4,0xffffff);put(0xffffff);}
   if(kind==='bocal'){p.poly([[4,5],[14,5],[15,8],[15,16],[3,16],[3,8]],(x,y)=>x<5?0xe8fbff:y>14?0x8fc4d8:0xb9e6f2);p.poly([[4,2],[13,2],[13,4],[4,4]],0xe0a040);const r=ramp(0xff7a2f);p.ell(8.5,10.5,3.4,2.6,shade(r));p.poly([[5,10.5],[3.5,8.5],[3.5,12.5]],r.d);p.set(10,10,INK);put(0x243a52);}
   if(kind==='duo'){p.ell(5.5,11.5,4.6,4.6,0xff9cc0);p.ell(12,6.5,4.6,4.6,0xff9cc0);p.ell(4.4,10,1.3,1.1,0xffffff);p.ell(10.8,5,1.3,1.1,0xffffff);p.set(3,3,0xffe066);p.set(4,3,0xffe066);p.set(3,4,0xffe066);p.set(14,14,0xffe066);p.set(15,14,0xffe066);put(0x7a1f4a);}
+  if(kind==='mystere'){const r=ramp(0x5b6b8c);p.ell(8.5,8.5,7,7,shade(r));for(const[x,y]of[[6,5],[7,4],[8,4],[9,4],[10,4],[11,5],[11,6],[11,7],[10,8],[9,9],[8,9],[8,10],[8,12],[8,13],[6,6],[7,5],[10,5],[10,7],[9,8],[9,10],[9,12],[9,13]])p.set(x,y,0xffffff);put(0x243048);}
   if(kind==='doigt'){p.ell(8.5,8.5,7,7,0xfff6c8);p.ell(8.5,8.5,4,4,0xffffff);}
   if(kind==='zzz'){for(const[x,y,s]of[[2,9,5],[9,3,5]]){for(let i=0;i<s;i++){p.set(x+i,y,0xffffff);p.set(x+i,y+s,0xffffff);p.set(x+s-1-i,y+i+(i>0?0:0),0xffffff);}p.set(x,y+s-1,0xffffff);}put(0x3a3f7a);}
   if(kind==='heart'){for(const x of[5.6,11.4])p.ell(x,6.4,3.4,3.2,0xff4d73);p.poly([[2.3,7.4],[14.8,7.4],[8.5,15]],0xff4d73);p.ell(5,5.4,1.2,1,0xffd0da);put(0x7a1237);}

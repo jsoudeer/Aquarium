@@ -71,7 +71,7 @@ body{--w:100vw;--h:100vh;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-
 #feed .jar{transform-origin:32px 34px}
 #feed.go .jar{animation:pour .6s}@keyframes pour{25%{transform:rotate(-24deg)}45%{transform:rotate(-8deg)}65%{transform:rotate(-24deg)}}
 #hudgame{display:none;align-items:center;gap:14px;height:52px;padding:0 6px 0 18px;border-radius:26px;background:var(--panel);position:relative;overflow:hidden}#gt{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--btn);transform-origin:0 50%}#hudgame.presse #gb{color:#ff5a6d}#hudgame.presse #gt{background:#ff5a6d}
-#fin{position:fixed;left:50%;translate:-50% 0;bottom:calc(24px + var(--sb));width:min(calc(var(--w) - 32px),340px);padding:16px 18px 16px;border-radius:26px;background:var(--panel);text-align:center;box-shadow:0 18px 50px #0006;animation:monte .2s ease-out}#fint{color:var(--soft)}#fins{display:block;font:600 52px/1 Fredoka,ui-rounded,sans-serif;margin:4px 0 6px}#fin p{margin:0 0 6px}#finr:empty{display:none}#finp{display:flex;align-items:center;justify-content:center;gap:6px;font:600 19px Fredoka,ui-rounded,sans-serif}#finp canvas{width:24px}#fin .two{margin-top:12px}#fin.attend .two{opacity:.4;pointer-events:none}
+#fin{position:fixed;left:50%;translate:-50% 0;bottom:calc(24px + var(--sb));width:min(calc(var(--w) - 32px),340px);padding:16px 18px 16px;border-radius:26px;background:var(--panel);text-align:center;box-shadow:0 18px 50px #0006;animation:monte .2s ease-out}#fint{color:var(--soft)}#fins{display:block;font:600 52px/1 Fredoka,ui-rounded,sans-serif;margin:4px 0 6px}#fin p{margin:0 0 6px}#finr:empty{display:none}#finp{display:flex;align-items:center;justify-content:center;gap:6px;font:600 19px Fredoka,ui-rounded,sans-serif}#finp canvas{width:24px}#fin .two{margin-top:12px}#fin.trois #finj{grid-column:1/-1;order:3}#fin.attend .two{opacity:.4;pointer-events:none}
 #hudgame{max-width:calc(var(--w) - 28px)}#hudgame b,#gname{white-space:nowrap}#gname{overflow:hidden;text-overflow:ellipsis}#hudgame b,#quit{flex:none}#hudgame b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
 #quit,#unfollow{height:40px;padding:0 16px;border-radius:20px;background:var(--btn);color:var(--on);font-weight:600}
 #left{display:flex;gap:8px}
@@ -111,7 +111,7 @@ body{--w:100vw;--h:100vh;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-
 <button id="unfollow">Reculer</button>
 <svg id="hold" viewBox="0 0 80 80" hidden><circle cx="40" cy="40" r="35"/><circle cx="40" cy="40" r="35" pathLength="100"/></svg>
 <div id="tray" role="group" aria-label="Friandises" hidden></div>
-<div id="fin" role="dialog" aria-labelledby="fint" hidden><span id="fint"></span><b id="fins"></b><p id="finr"></p><p id="finp"><span id="finn"></span></p><div class="two"><button class="plain" id="finj">Autres jeux</button><button class="plain go" id="finre">Rejouer</button></div></div>
+<div id="fin" role="dialog" aria-labelledby="fint" hidden><span id="fint"></span><b id="fins"></b><p id="finr"></p><p id="finp"><span id="finn"></span></p><div class="two"><button class="plain" id="finj">Autres jeux</button><button class="plain go" id="finre">Rejouer</button><button class="plain go" id="finup" hidden>Plus difficile</button></div></div>
 <div id="aide" hidden><svg><line id="l-hopper"/><circle r="5"/><line id="l-lamp"/><circle r="5"/><line id="l-menu"/><rect/><line id="l-dial"/><circle r="5"/></svg>
   <p data-a="hopper"><b>Nourrir</b>Garde appuyé pour les friandises</p><p data-a="lamp"><b>Lumière</b>Allume ou éteint la pièce</p>
   <p data-a="menu"><b>Pièces et menu</b>Poissons, boutique, jeux, réglages</p><p data-a="dial"><b>Chaîne suivante</b>Garde appuyé : format, volume, chaînes</p>
@@ -131,7 +131,10 @@ nav button[aria-expanded=true]{background:var(--btn);color:var(--on)}
 #list{overflow:auto;overscroll-behavior:contain;padding:4px 12px 16px;display:grid;gap:8px}
 #list p{margin:2px 8px;color:var(--soft)}
 .row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:9px 12px 9px 8px;border-radius:18px;border:2px solid var(--line)}
-button.row:active{background:var(--line)}
+/* un jeu : le toucher lance la partie, la pastille change le niveau */
+.row.jeu{cursor:pointer}.row.jeu{grid-template-columns:minmax(0,1fr) auto;gap:10px}.jeu .lance{display:grid;grid-template-columns:52px minmax(0,1fr);gap:9px;align-items:center;text-align:left;padding:0}.jeu .lance>canvas{width:44px;justify-self:center}.cote{display:grid;justify-items:end;gap:6px}
+.dif{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 11px 0 9px;border-radius:20px;background:var(--line);font-size:14px;font-weight:600}.row .dif i{display:flex;align-items:flex-end;gap:2px;height:auto;background:none}.row .dif u{display:block;margin:0;width:4px;height:7px;border-radius:2px;background:currentColor;opacity:.3}.row .dif u:nth-child(2){height:11px}.row .dif u:nth-child(3){height:15px}.dif .n0 u:first-child,.dif .n1 u:not(:last-child),.dif .n2 u{opacity:1!important}
+button.row:active,.jeu:active{background:var(--line)}
 .row>canvas{width:60px;justify-self:center}.row>canvas[width="18"]{width:44px}
 .row b{display:block;font-weight:600;font-size:17px}.row small{display:block;font-size:14px;line-height:1.25;color:var(--soft);font-weight:400}
 .row em{font-style:normal;font-weight:600;font-size:15px;white-space:nowrap}

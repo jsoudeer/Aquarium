@@ -88,4 +88,5 @@ Puis ouvrir http://localhost:8000.
 - Menu Poissons : « Ranger » libère une place, un poisson de la réserve la prend. Le curseur « Petits voisins » règle le nombre de poissons sans nom, pour chaque taille de bac.
 - `vignettes/` : aperçus des dix chaînes tirés du rendu du jeu, en télé debout et panoramique. À refaire si l'allure d'une chaîne change.
 - Mini-jeux (`jeux.js`) : une partie ne dépasse jamais 60 secondes. Les bonus de temps fondent au fil de la partie (`plus`), et chaque chaîne a son effet sur les jeux d'adresse (`AMB` : glisse, rebond, gravité, courant, rafales, houle, vitesse, taille, butin doré).
+- Trois niveaux (`DUR` : Tranquille, Corsé, Expert) pour tous les jeux sauf Reporter. `dur` décrit ce qui change, `ok` est le score qui fait proposer « Plus difficile », `g.d` vaut 0, 1 ou 2 dans le code des jeux. Chaque niveau a son record.
 - Caméra en jeu (`cam` dans `LIST`) : `fixe` (de face, cadrée sur la vitre), `libre` (il faut tourner autour), `jeu` (le jeu tient le bac).
