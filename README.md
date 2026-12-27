@@ -8,7 +8,9 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 
 ## Dans le bac
 
-- 22 espèces à faire éclore, avec garde-robe et friandises
+- 34 espèces, chacune avec sa forme évoluée et huit motifs héréditaires : 340 pages de Carnet à remplir
+- Des poissons qui ont une humeur, des goûts, des amis, et leur propre façon de s'en aller
+- Garde-robe, friandises et rangs de soigneur
 - Gros plans : un poisson vient se coller à la vitre et te suit du regard
 - 10 chaînes (ambiances), dont Rétro HD et Briques
 - Œufs livrés dans un sachet, à faire éclater au-dessus de la télé
@@ -28,6 +30,24 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 | Secouer le cadre de gauche à droite | L'eau déborde par l'ouverture du toit |
 | Tapoter le sachet | Faire éclater l'œuf |
 | Deux doigts | Zoomer et tourner |
+| Toucher un poisson qui a une bulle | Répondre à son besoin, lancer son évolution ou son union |
+| Caresser un œuf au nid | Avancer l'éclosion de 20 secondes |
+
+## La vie d'un poisson
+
+| Étape | Ce qui se passe |
+| --- | --- |
+| Petit | Il grandit avec les repas et les câlins |
+| Adulte | Il accumule du bonheur tant que son humeur est bonne (60 et plus), et cherche son déclic : 25 repas pour Pépin, la nuit pour Nimbus… |
+| Évolué | Les deux barres pleines, on le touche : il change de forme, de nom et de couleurs. Heureux, il offre des pièces |
+| Union | Deux adultes présents ensemble deviennent complices, puis pondent un œuf au nid. Les parents restent ; le petit hérite de l'espèce de l'un, parfois des couleurs et du motif de l'autre |
+| Duos | Neuf couples d'espèces donnent un poisson introuvable en boutique ; cinq autres espèces naissent de deux poissons pareils, dont un évolué. La dernière arrive quand toutes les autres sont au Carnet |
+| Doublon | Il sert aux unions, ou devient une étoile (cinq au plus) pour son jumeau |
+| Départ | Oublié pendant qu'on joue, il devient gris, puis fait sa valise : une minute pour le retenir. Il envoie ensuite une carte postale, et peut revenir |
+
+Jeu fermé, ou deux minutes sans toucher l'écran, l'humeur ne descend jamais jusqu'à la tristesse : l'absence n'est pas punie. Ce choix garde aussi le jeu dans les critères PEGI 7.
+
+Les réglages sont en tête de `vie.js` : `ESP` (chaîne préférée, déclic, carte), `DUREE` (secondes de bonheur pour évoluer), `COUVE` (minutes au nid), `DUOS`, `DOUBLES`, `seuil` (rangs). Pour ajouter une espèce : un dessin, une fiche et une évolution dans `especes.js`, une ligne dans `ESP`, un départ dans `DEP`, un œuf dans `EGGS`. Les numéros des espèces sont dans les parties enregistrées : on ajoute à la fin, on ne réordonne pas.
 
 ## Installer sur le téléphone
 
@@ -64,7 +84,9 @@ Puis ouvrir http://localhost:8000.
 | `main.js` | Partie, poissons, gestes, boucle de rendu |
 | `tele.js` | Télé, eau et ambiances |
 | `decor.js`, `grand.js` | Décors, et pièces ajoutées aux tailles 2 et 3 |
-| `art.js` | Pixel art des poissons et accessoires |
+| `art.js`, `especes.js` | Pixel art des poissons, évolutions, motifs et accessoires |
+| `vie.js` | Humeur, évolutions, unions, nids, départs, rangs |
+| `carnet.js` | Fiche d'un poisson, Carnet des espèces, cartes postales |
 | `jeux.js`, `objets.js` | Mini-jeux, jouets et musique |
 | `atelier.js` | Peint les poissons détaillés dans un fil séparé |
 | `debug.js` | Mode debug : mesures et rapport JSON |

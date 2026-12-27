@@ -1,0 +1,263 @@
+// La vie des poissons : humeur, évolution, unions, nids, départs, cartes postales et rangs.
+// Rien ici ne punit l'absence : jeu fermé ou main posée, l'humeur s'arrête bien avant la tristesse.
+import * as THREE from 'three';
+import {SPECIES,EVO,NB,TOUTES,base,MOTIFS,genes} from './art.js';
+import {lerp,clamp,smooth} from './decor.js';
+import {D,LEVEL,YB} from './tele.js';
+const V=THREE.Vector3,TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a),pick=l=>l[Math.floor(Math.random()*l.length)];
+
+/* ---------- ce que chaque espèce aime ---------- */
+// ch : chaîne préférée ; k, n : le déclic qui, avec le bonheur, ouvre l'évolution ; d : le déclic en mots ; c : sa carte postale
+const E=(ch,k,n,d,c)=>({ch,k,n,d,c});
+export const ESP=[
+  E('nature','repas',25,'faire 25 bons repas','Ici le buffet est ouvert jour et nuit, mais personne ne me regarde manger.'),
+  E('sakura','habit',600,'porter une tenue 10 minutes','On m\'a applaudie hier. Il manquait quelqu\'un au premier rang.'),
+  E('jouet','toc',15,'entendre toquer 15 fois à la vitre','Aucune vitre à l\'horizon. Je me gonfle tout seul, c\'est moins drôle.'),
+  E('atlantide','guide',90,'suivre ton doigt 1 minute 30','Le courant est doux, mais il ne va jamais où je voudrais.'),
+  E('espace','nuit',360,'passer 6 minutes lampe éteinte','J\'ai trouvé un vrai nuage. Il ne sait pas dire bonne nuit.'),
+  E('abysses','petillant',3,'goûter 3 sucres pétillants','Dix mille mètres de fond, vue imprenable sur rien du tout.'),
+  E('hd2d','tour',10,'réussir 10 tours','J\'éclaire le pôle en ce moment. Tu me vois de chez toi ?'),
+  E('briques','algue',8,'vivre derrière une vitre lavée 8 fois','Plage immense, sable parfait. J\'ai déjà creusé quarante tunnels.'),
+  E('noel','surface',10,'voir 10 ronds à la surface','J\'ai sauté plus haut que les mouettes. Elles n\'ont pas compris.'),
+  E('sakura','calin',30,'recevoir 30 câlins','Tout le monde sourit ici. Mais pas pour les mêmes raisons.'),
+  E('nature','jour',3,'passer 3 jours différents avec toi','Je suis arrivé ce matin. Je repars doucement demain, ou après.'),
+  E('sakura','tourbillon',4,'danser dans 4 tourbillons','Le manège d\'ici est très bien. Le tien tournait mieux.'),
+  E('jouet','jeu',6,'t\'encourager pendant 6 parties','J\'ai huit bras et personne à chatouiller.'),
+  E('noel','neige',300,'voir la neige tomber 5 minutes','Banquise impeccable. On y glisse, on y glisse, on s\'y ennuie.'),
+  E('espace','nuit',600,'passer 10 minutes lampe éteinte','Je te fais signe toutes les nuits, entre deux étoiles.'),
+  E('hd2d','guide',150,'planer avec ton doigt 2 minutes 30','J\'ai traversé un océan sans me poser. Aucun ne valait ton bac.'),
+  E('hd2d','paix',5,'assister à 5 réconciliations','J\'ai médité sous une cascade. Elle m\'a semblé bruyante.'),
+  E('neon','deborde',5,'provoquer 5 débordements','Il y a une prise ici, mais pas de télé. Quel gâchis.'),
+  E('atlantide','piece',10,'te voir attraper 10 bulles à pièce','Ma coquille est rangée, mes affaires aussi. J\'attends.'),
+  E('noel','gateau',4,'dévorer 4 gâteaux','La plage est moelleuse. Presque autant que moi.'),
+  E('abysses','repas',40,'faire 40 bons repas','L\'océan est grand. Je me sens petit, pour une fois.'),
+  E('atlantide','piment',4,'croquer 4 piments','J\'ai trouvé un trésor. Je le garde pour toi.'),
+  E('noel','neige',420,'voir la neige tomber 7 minutes','Ma corne a gelé. Je l\'ai prêtée comme glace à l\'eau.'),
+  E('briques','algue',12,'vivre derrière une vitre lavée 12 fois','Visité trois coquilles, trop de courants d\'air. Je garde la mienne.'),
+  E('sakura','calin',40,'recevoir 40 câlins, malgré les piquants','Personne n\'ose me toucher ici. Tu avais le coup de main.'),
+  E('atlantide','jour',4,'passer 4 jours différents avec toi','Sieste, algues, sieste. Je pense à toi entre les deux.'),
+  E('neon','tour',15,'réussir 15 tours','Le carnaval était superbe. Il manquait ta télé au milieu.'),
+  E('espace','tourbillon',6,'chevaucher 6 tourbillons','Vu d\'en haut, ton bac est le plus petit et le plus beau.'),
+  E('jouet','union',2,'assister à 2 unions','On va bien toutes les deux. On se dispute un peu ta place préférée.'),
+  E('neon','jeu',8,'t\'encourager pendant 8 parties','Devine de quelle couleur je suis. Perdu.'),
+  E('abysses','deborde',8,'provoquer 8 débordements','Il fait beau ici. C\'est insupportable.'),
+  E('nature','chaine',8,'découvrir 8 changements de chaîne','Un botaniste m\'a arrosée. Je n\'ai rien osé dire.'),
+  E('espace','nuit',720,'passer 12 minutes lampe éteinte','Je passe devant le soleil jeudi. Regarde sans lunettes noires… non, avec.'),
+  E('briques','chaine',20,'voir défiler 20 chaînes','Rien à la télé ici. Forcément, je n\'y suis plus.'),
+];
+// secondes de bien-être pour évoluer, et vitesse à laquelle un petit grandit
+const DUREE={commun:1800,rare:3000,'légendaire':4500,'géant':4800,union:4500,doublon:5400,ultime:7200},POUSSE={commun:1,rare:.7,'légendaire':.5,'géant':.45,union:.5,doublon:.45,ultime:.35};
+const COUVE={commun:20,rare:40,'légendaire':60,'géant':80,union:90,doublon:120,ultime:240}; // minutes au nid
+export const DUOS=[[0,1,6],[4,5,14],[11,17,21],[8,13,22],[7,18,23],[2,16,24],[10,19,25],[3,9,26],[15,20,27]],DOUBLES={0:28,12:29,4:30,11:31,5:32},MIRE=33;
+export const duoDe=(a,b)=>{a=base(a);b=base(b);const d=DUOS.find(([x,y])=>x===a&&y===b||x===b&&y===a);return d?d[2]:a===b?DOUBLES[a]??-1:-1;};
+// la toute première évolution vient plus vite : il faut avoir vu ça une fois pour en avoir envie
+let premiere=false;export const besoinEp=sp=>(DUREE[SPECIES[base(sp)].r]||3000)*(premiere?.3:1);
+const MOK=Object.keys(MOTIFS),COULEURS=[0xffe14a,0xffffff,0x3d62ee,0xff8fc0,0x35c7ff,0x5fd06a,0xff6a3a,0x9a5cff,0x2a2140,0x7ff0dc];
+const lum=c=>(c>>16&255)*.3+(c>>8&255)*.59+(c&255)*.11,moitie=(a,b)=>{let r=0;for(const s of[16,8,0])r|=((a>>s&255)+(b>>s&255)>>1)<<s;return r;};
+const hx=c=>c.toString(16).padStart(6,'0');
+export const HUMEURS=['Triste','Morose','Bof','Content','Radieux'],humeur=f=>{const h=f.h??70;return h<22?0:h<40?1:h<65?2:h<85?3:4;};
+/* ---------- rangs de soigneur ---------- */
+const TITRES=['Curieux','Apprenti','Soigneur','Gardien','Éleveur','Naturaliste','Grand éleveur','Maître des eaux','Oracle des bulles','Légende du bocal'];
+export const seuil=n=>60*(n-1)+22*(n-1)**2,rangDe=xp=>{let n=1;while(seuil(n+1)<=xp)n++;return n;},titre=n=>TITRES[Math.min(TITRES.length-1,Math.floor(n/5))];
+
+export function makeVie(G){
+  const{live,say,snd,buzz,pop,spr,icon,tank,U,fxs,tone,hiss,B}=G,S=()=>G.S();
+  const o={saut:0,noir:0,cadre:null,sc:null,mots:0};
+  const now=()=>Date.now()+o.saut,nom=f=>f.nom||SPECIES[f.sp].n,vifs=()=>[...live.values()].filter(l=>l.f.id>0),aime=f=>ESP[base(f.sp)].ch===G.skin();
+  o.nom=nom;o.now=now;
+  // une annonce à la fois : les suivantes attendent leur tour au lieu de s'écraser
+  const file=[];let fileT=0;const dire=(t,d=4)=>{if(file.length<4)file.push([t,d]);};
+  /* ---- expérience ---- */
+  o.xp=n=>{const s=S(),a=rangDe(s.xp||0);s.xp=(s.xp||0)+n;const b=rangDe(s.xp);for(let r=a+1;r<=b;r++){const p=20+r*3;G.gain(p);let m=`Rang ${r}, ${titre(r)} ! +${p} pièces`;const acc=G.ACCS.find(q=>q.rg===r);if(acc&&!s.acc.includes(acc.id)){s.acc.push(acc.id);m+=` et une tenue : ${acc.n}`;}if(r%5===0){s.egg++;m+=', et un œuf rare offert';}dire(m,5.5);setTimeout(()=>snd.win(),250);}if(b>a)G.hud();};
+  /* ---- carnet ---- */
+  const bit=m=>1<<MOK.indexOf(m);
+  o.vuMotif=(f,quiet)=>{const s=S(),m=genes(f.g).m,b=base(f.sp);if(!m)return false;s.mot??={};if((s.mot[b]|0)&bit(m))return false;s.mot[b]=(s.mot[b]|0)|bit(m);o.xp(25);return true;};
+  o.aMotif=(b,m)=>!!((S().mot?.[b]|0)&bit(m));o.nMotifs=b=>{let n=S().mot?.[b]|0,k=0;for(;n;n>>=1)k+=n&1;return k;};
+  o.carnet=()=>{const s=S();return s.owned.length+TOUTES.reduce((a,b)=>a+o.nMotifs(b),0);};o.carnetMax=NB*(2+MOK.length);
+  o.vuEspece=sp=>{const s=S();if(s.owned.includes(sp))return false;s.owned.push(sp);o.xp(60);return true;};
+  /* ---- humeur ---- */
+  // le même soin répété sans arrêt fait de moins en moins d'effet
+  const soin=o.soin=(l,n,k,pause=20)=>{const f=l.f;if(f.id<0)return;const T=U.uT.value,s=l.sat??={};if(T<(s[k]||0))n*=.2;else s[k]=T+pause;const h0=f.h??70;f.h=clamp(h0+n*(h0<22?1.7:1.15-h0/125),0,100);
+    if((l.need==='triste'||l.need==='valise')&&f.h>=40){const v=l.need==='valise';G.setNeed(l,null);l.mal=0;l.joy=1.5;pop('heart',l.pos,5);snd.love();say(v?nom(f)+' défait sa valise. Il reste !':nom(f)+' retrouve le sourire',4);o.xp(v?12:5);G.save();}
+    else if(l.need==='valise'&&n>2)l.mal=Math.max(0,l.mal-9);};
+  const moins=(l,n)=>{const f=l.f;if(f.id>0)f.h=Math.max(0,(f.h??70)-n*(.3+(f.h??70)/110));};
+  // un geste utile au déclic d'une espèce ; sans poisson précisé, tout le bac en profite
+  const fait=o.fait=(k,l,n=1)=>{for(const q of l?[l]:vifs()){const f=q.f,e=ESP[base(f.sp)];if(f.id<0||f.sp>=EVO||!f.adult||e.k!==k)continue;const a=f.dc||0;if(a>=e.n)continue;f.dc=Math.min(e.n,a+n);if(f.dc>=e.n){pop('etincelle',q.pos,4,.14);if((f.ep||0)<besoinEp(f.sp))dire(`${nom(f)} a eu son déclic ! Il lui faut encore un peu de bonheur pour évoluer`,5);}}};
+  o.pousse=(f,n)=>n*(POUSSE[SPECIES[base(f.sp)].r]||1);
+  o.pretEvo=f=>f.id>0&&f.sp<EVO&&f.adult&&(f.ep||0)>=besoinEp(f.sp)&&(f.dc||0)>=ESP[f.sp].n;
+
+  /* ---- œufs du commerce : le hasard donne des doublons, jamais trois de suite ---- */
+  o.tirage=l=>{const s=S(),neuf=l.filter(i=>!s.owned.includes(i));let sp;if(neuf.length&&(s.dbl>=2||Math.random()<.62))sp=pick(neuf);else sp=pick(l);s.dbl=s.owned.includes(sp)?(s.dbl|0)+1:0;const e={};if(Math.random()<.16)e.g=motifAuHasard(SPECIES[sp].c[0]);return[sp,e];};
+  function motifAuHasard(corps,chance=1){let t=0;const p=MOK.map(m=>MOTIFS[m][1]*(MOTIFS[m][1]<8?chance:1));let r=Math.random()*p.reduce((a,b)=>a+b);const m=MOK[Math.max(0,p.findIndex(v=>(r-=v)<0))];const c=COULEURS.filter(c=>Math.abs(lum(c)-lum(corps))>45);return m+':'+hx(pick(c.length?c:COULEURS));}
+  /* ---- hérédité ---- */
+  function enfant(a,b){const s=S(),A0=base(a.sp),B0=base(b.sp),z=duoDe(A0,B0);let sp=-1;
+    if(!s.owned.includes(MIRE)&&TOUTES.every(i=>i===MIRE||s.owned.includes(i)))sp=MIRE;
+    else if(z>=0&&(SPECIES[z].lv||1)<=s.size){const neuf=!s.owned.includes(z),n=(s.rate??={})[z]|0,ok=A0!==B0||a.sp>=EVO||b.sp>=EVO;if(ok&&(neuf?n>=2||Math.random()<.4:Math.random()<.25)){sp=z;delete s.rate[z];}else if(ok&&neuf)s.rate[z]=n+1;}
+    const X=Math.random()<.5?a:b,Y=X===a?b:a;if(sp<0)sp=base(X.sp);
+    const e={gen:Math.max(a.gen||0,b.gen||0)+1,par:[nom(a),nom(b)]},cor=f=>f.tint??SPECIES[base(f.sp)].c[0],gx=genes(X.g),gy=genes(Y.g),propre=sp===base(X.sp);
+    const r=Math.random();if(propre&&X.tint!==undefined&&r<.6)e.tint=X.tint;else if(r<.32&&A0!==B0)e.tint=cor(Y);else if(r<.5)e.tint=moitie(cor(X),cor(Y));
+    const corps=e.tint??SPECIES[sp].c[0];let m='',m2=0,t2='';const q=Math.random(),alg=s.algue>0&&(s.algue--,true),luck=(alg?4:1)+.6*((a.sp>=EVO)+(b.sp>=EVO))+.12*((a.et||0)+(b.et||0));
+    if(!alg&&(gx.m&&gx.m===gy.m&&q<.75||gx.m&&q<.38)){m=gx.m;m2=gx.m2;}else if(!alg&&gy.m&&q<.62){m=gy.m;m2=gy.m2;}
+    else if(alg||q>.74-.1*luck){[m,m2]=motifAuHasard(corps,luck).split(':');m2=parseInt(m2,16);}
+    if(m&&Math.abs(lum(m2)-lum(corps))<30)m2=lum(corps)>128?0x2a2140:0xffffff;
+    if(A0!==B0&&Math.random()<.45)t2=hx(SPECIES[base(Y.sp)].c[2]);else if(gx.t2!==undefined&&Math.random()<.5)t2=hx(gx.t2);
+    if(m||t2)e.g=m+':'+(m?hx(m2):'')+(t2?':'+t2:'');return[sp,e];}
+  o.enfant=enfant;
+
+  /* ---- nids ---- */
+  const nids=[];const places=()=>S().size;
+  const ouNid=i=>{const x=[-.62,.6,0][i]*D.kx*(D.wide?1.25:1),dec=G.decor();for(const z of[.62,.46,.78,.3]){for(const d of[0,.16,-.16,.34,-.34]){const X=clamp(x+d*D.kx,-B.x+.12,B.x-.12),Z=D.z(z);if(!dec.solids.some(s=>Math.hypot(X-s.x,Z-s.z)<s.r+.17))return new V(X,dec.floor(X,Z)+.02,Z);}}return new V(x,dec.floor(x,D.z(.7))+.02,D.z(.7));};
+  const oeufType=sp=>{const r=SPECIES[sp].r;return{union:4,doublon:5,ultime:6}[r]??{commun:0,rare:1,'légendaire':2,'géant':3}[r]??0;};o.oeufType=oeufType;
+  // l'œuf d'un nid ne dit rien de ce qu'il cache
+  o.poserNids=()=>{for(const n of nids.splice(0))tank.remove(n.nid,n.oe);(S().nids||[]).forEach((n,i)=>{const p=ouNid(i),nid=spr(icon('nid'),.5,false),oe=spr(icon('egg',16),.36,false);for(const q of[nid,oe]){q.renderOrder=.8;q.material.alphaTest=.4;q.material.depthWrite=true;}nid.position.copy(p).add(new V(0,.1,.02));oe.position.copy(p).add(new V(0,.2,0));nids.push({n,p,nid,oe,w:0,c:0,dit:false});});};
+  o.nids=nids;o.reste=n=>Math.max(0,n.t0+n.d-now());
+  o.duree=ms=>{const m=Math.ceil(ms/60000);return m>=60?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`:m>1?m+' min':ms>0?'moins d\'une minute':'prêt';};
+  o.touchNid=q=>{const s=S(),r=o.reste(q.n);q.w=1;if(r<=0){if(s.pending||fxs.state){say('Un œuf attend déjà au-dessus de la télé',3);return;}s.nids=s.nids.filter(x=>x!==q.n);o.poserNids();G.layEgg(q.n.sp,false,q.n.e);say('L\'œuf monte au-dessus de la télé : tapote-le',5);G.save();return;}
+    const T=U.uT.value;if(T>q.c){q.c=T+3;q.n.t0-=20000;pop('heart',q.p.clone().add(new V(0,.25,.05)),1,.12);tone(520,700,.12,'triangle',.07);buzz(8);}say(`Œuf de ${q.n.e.par.join(' et ')} : ${o.duree(o.reste(q.n))}. Le caresser le réchauffe`,3);};
+
+  /* ---- complicité ---- */
+  const cle=(a,b)=>a<b?a+'-'+b:b+'-'+a;o.lien=(a,b)=>(S().liens?.[cle(a.id,b.id)])||0;
+  o.amis=f=>S().fish.filter(x=>x!==f).map(x=>[x,o.lien(f,x)]).filter(([,v])=>v>=1).sort((a,b)=>b[1]-a[1]);
+  const calme=l=>l.f.adult&&(l.f.h??70)>=45&&!l.off&&!l.ctrl&&!['bagarre','triste','valise'].includes(l.need);
+  function liens(actif){const s=S(),L=s.liens??={},A=vifs().filter(calme),r=s.rap;for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j],k=cle(a.f.id,b.f.id),v=L[k]||0;if(v>=100)continue;const rap=r&&r.includes(a.f.id)&&r.includes(b.f.id),z=duoDe(a.f.sp,b.f.sp);
+      let n=.055*(z>=0?1.25:1)*(rap?2.2:1)*(a.pos.distanceTo(b.pos)<.75?1.8:1)*(actif?1:.4);if((a.f.rp>0||b.f.rp>0)&&v>80)n=0;L[k]=Math.min(100,v+n);if(v<60&&L[k]>=60&&(z>=0||rap))dire(`${nom(a.f)} et ${nom(b.f)} ne se quittent plus`,3.5);}
+    // ceux qu'on rapproche se cherchent
+    if(r){const a=live.get(r[0]),b=live.get(r[1]);if(a&&b&&Math.random()<.3&&calme(a)&&calme(b)){a.goal.copy(b.pos).add(G.tmpv.set(rand(-.25,.25),rand(-.12,.12),rand(-.1,.1)));a.wait=4;b.goal.copy(a.pos);b.wait=4;}}}
+  let demT=20;
+  function demande(){const s=S();if((s.nids||[]).length>=places()||o.sc)return;const L=s.liens||{},r=s.rap;let best=null,m=-1;for(const k in L){if(L[k]<100)continue;const[a,b]=k.split('-').map(i=>live.get(+i));if(!a||!b||!calme(a)||!calme(b)||a.need||b.need||a.f.rp>0||b.f.rp>0)continue;const rap=r&&r.includes(a.f.id)&&r.includes(b.f.id);if(r&&!rap&&live.has(r[0])&&live.has(r[1]))continue;const z=duoDe(a.f.sp,b.f.sp),q=(rap?8:0)+(z>=0?s.owned.includes(z)?2:4:0)+Math.random();if(q>m){m=q;best=[a,b];}}
+    if(!best)return;const[a,b]=best;for(const[x,y]of[[a,b],[b,a]]){G.setNeed(x,'union');x.promis=y;}demT=70;snd.love();buzz([10,40,10]);say(`${nom(a.f)} et ${nom(b.f)} veulent s'unir : touche-les`,6);}
+
+  /* ---- scènes : union et évolution ---- */
+  const centre=()=>new V(0,lerp(YB,LEVEL,.52),D.z(.35));
+  // les autres s'écartent et regardent
+  const ecarter=(...qui)=>{let i=0;for(const l of live.values()){if(qui.includes(l)||l.ctrl||l.off)continue;const s=i++%2?1:-1;l.goal.set(s*B.x*rand(.72,.98),rand(B.y0,B.y1),D.z(rand(-.7,-.1)));l.wait=7;l.curio=1.5;l.rest=0;}};
+  o.abrege=()=>{const s=o.sc;if(s)s.fin();o.sc=null;o.cadre=null;o.noir=0;};
+  o.unir=l=>{const a=l,b=l.promis;if(o.sc||!b||!live.has(b.f.id)||b.need!=='union'){G.setNeed(l,null);return;}for(const x of[a,b]){G.setNeed(x,null);x.wake=9;x.trick=null;}if(G.near.l)G.leave(G.near.l);
+    ecarter(a,b);const c=centre(),pa=a.pos.clone(),pb=b.pos.clone(),gr=Math.max(SPECIES[a.f.sp].big||1,SPECIES[b.f.sp].big||1),r1=.3*gr;let t=0,n=0,fini=false;
+    const pas=(l,s)=>(q,dt)=>{const k=smooth(0,1.3,t),e=smooth(1.3,5.2,t),w=s*Math.PI/2+e*TAU*2.4,r=lerp(r1*1.5,r1*.72,e),X=c.x+Math.sin(w)*r,Y=c.y+Math.cos(w*.5)*.1*s,Z=c.z+Math.cos(w)*r*.35,p0=s>0?pb:pa,x0=q.pos.x,y0=q.pos.y;q.pos.set(lerp(p0.x,X,k),lerp(p0.y,Y,k),lerp(p0.z,Z,k));q.vel.set((q.pos.x-x0)/Math.max(dt,.001),(q.pos.y-y0)/Math.max(dt,.001),0).clampLength(0,2);q.libre=SPECIES[q.f.sp].m==='crab';if(t>4.6)q.joy=.3;};
+    a.ctrl=pas(a,-1);b.ctrl=pas(b,1);o.cadre={p:c,z:D.n>1?1.75:1.35};say(`${nom(a.f)} et ${nom(b.f)} s'unissent`,5);[523,659,784,988,1047].forEach((f,i)=>tone(f,f,.3,'triangle',.07,i*.24));
+    const fin=()=>{if(fini)return;fini=true;a.ctrl=b.ctrl=null;a.libre=b.libre=false;const s=S(),[sp,e]=enfant(a.f,b.f);s.liens[cle(a.f.id,b.f.id)]=35;a.f.rp=b.f.rp=1500;s.unions=(s.unions|0)+1;const kd=[base(a.f.sp),base(b.f.sp)].sort((x,y)=>x-y).join('+'),inedit=!(s.duos??={})[kd];s.duos[kd]=1;
+      (s.nids??=[]).push({sp,e,t0:now(),d:COUVE[SPECIES[sp].r]*60000*(s.unions===1?.1:1)});o.poserNids();for(const x of[a,b])soin(x,25,'union',1);fait('union');o.xp(inedit?30:12);for(const x of[a,b]){G.love(x.f,10);}G.save();
+      dire(s.unions===1?'Leur premier œuf est au nid, au fond du bac. Caresse-le pour le réchauffer':`Un œuf au nid ! Éclosion dans ${o.duree(o.reste(s.nids[s.nids.length-1]))}`,5.5);};
+    o.sc={k:'union',fin,tick(dt){t+=dt;if((n-=dt)<0){n=t>4.6?.07:.22;pop('heart',G.tmpv.copy(c).add(new V(rand(-.3,.3),rand(-.2,.3),.1)),1,rand(.1,.18));}if(t-dt<4.7&&t>=4.7){a.mat.uniforms.flash.value=b.mat.uniforms.flash.value=2;snd.win();buzz([30,40,60]);pop('heart',c,10,.2);pop('etincelle',c,8,.16);}if(t>6.2){fin();return true;}}};};
+  o.evoluer=l=>{if(o.sc||!o.pretEvo(l.f))return;const f=l.f,av=nom(f),de=f.sp,vers=f.sp+EVO;G.setNeed(l,null);l.wake=9;l.trick=null;l.rest=0;if(G.near.l)G.leave(G.near.l);const c=centre(),p0=l.pos.clone(),cr=SPECIES[de].m==='crab';c.z=D.z(.55);let t=0,cur=de,fini=false,n=0;ecarter(l);G.prepare(f,vers);
+    l.ctrl=(q,dt)=>{const k=smooth(0,1.2,t);q.libre=cr;q.pos.lerpVectors(p0,c,k);q.pos.y+=Math.sin(t*2.2)*.03*k;q.vel.set(0,0,0);const T=smooth(1.2,4.2,t);q.rz=0;q.kx=q.ky=1+(t<4.2?.1*Math.sin(t*(6+T*26))*T:.55*Math.exp(-(t-4.2)*3.2)*Math.cos((t-4.2)*11));q.eclat=t<4.2?T*2.6:2.6*Math.exp(-(t-4.2)*2.6);
+      // la silhouette hésite entre les deux formes, de plus en plus vite
+      const v=t<1.8?de:t>=4.2?vers:Math.sin((t-1.8)*(3+(t-1.8)*5.5))>0?vers:de;if(v!==cur){cur=v;G.costume(q,v);if(t<4.2)tone(400+t*160,500+t*220,.06,'square',.03);}};
+    o.cadre={p:c,z:D.n>1?2.1:1.6};say('Oh ! '+av+' évolue…',4.5);tone(180,900,3.2,'sine',.06,1);
+    const fin=()=>{if(fini)return;fini=true;l.ctrl=null;l.libre=false;l.kx=l.ky=1;l.eclat=0;f.sp=vers;f.ep=0;f.dc=0;f.h=100;G.costume(l,vers);G.redress(f);const neuf=o.vuEspece(vers);G.gain(60);o.xp(neuf?0:20);S().evos=(S().evos|0)+1;if(live.has(f.id)){l.joy=2;G.spotIn(l.goal);}G.save();};
+    o.sc={k:'evo',fin,tick(dt){t+=dt;if((n-=dt)<0&&t>1.2&&t<4.2){n=.16;const a=rand(0,TAU);pop('etincelle',G.tmpv.set(c.x+Math.cos(a)*.5,c.y+Math.sin(a)*.4,c.z),1,.12);}if(t-dt<4.2&&t>=4.2){f.sp=vers;snd.win();buzz([40,30,40,30,120]);pop('star',c,9,.2);pop('etincelle',c,9,.18);G.ring(c.clone(),new V(0,0,1));say(f.nom?`${f.nom} devient ${SPECIES[vers].n} !`:`${SPECIES[de].n} devient ${SPECIES[vers].n} ! +60 pièces`,5.5);}if(t>7.2){fin();return true;}}};};
+
+  /* ---- départs : un par espèce ---- */
+  const ease=k=>k*k*(3-2*k),va=(l,k,x,y,z)=>{const p=l.dp.p0;l.pos.set(lerp(p.x,x,k),lerp(p.y,y,k),lerp(p.z,z,k));l.vel.set((x-p.x)*.7,(y-p.y)*.7,0).clampLength(0,1.2);},tr=()=>D.hole;
+  const A=(x,y,z,d,e=ease)=>({d,f:(l,k)=>va(l,e(k),x*B.x,lerp(YB,LEVEL,y),D.z(z))}),TROU=(d=1.3)=>({d,f:(l,k)=>va(l,ease(k),tr().x,LEVEL-.5,tr().z)}),REST=(d,f)=>({d,f:(l,k,t,dt)=>{l.pos.copy(l.dp.p0);l.vel.set(0,0,0);f?.(l,k,t,dt);}});
+  // sortie par le trou du toit : h, hauteur du saut ; s, côté ; r, tours sur lui-même
+  const SORT=(d=1.4,h=2.3,s=1,r=1,x)=>({d,a:l=>{l.libre=true;},f:(l,k,t,dt)=>{const q=l.dp.p0,X=s*ease(Math.max(0,(k-.35)/.65))*2.6;l.pos.set(q.x+X,q.y+Math.sin(Math.min(1,k*1.05)*Math.PI*.62)*(D.hole.y-q.y+h*.55)-(k>.62?(k-.62)*1.2:0),q.z);l.rz=-s*r*TAU*ease(k);l.vel.set(s,0,0);l.dis=smooth(.82,1,k);x?.(l,k,t,dt);if(!l.dp.eau&&l.pos.y>LEVEL){l.dp.eau=1;snd.plop();fxs.spill(.25,s*.5);pop('goutte',l.pos,5,.1);}}});
+  const FOND=(l,k)=>{l.dis=k;},cad=(l,t,p,f)=>{const n=Math.floor(t/p);if(n!==l.dp.n){l.dp.n=n;f(n);}};
+  const DEP=[
+    [[REST(1.1,(l,k,t)=>{l.row=2;l.ky=1+.08*Math.sin(t*18);cad(l,t,.18,()=>pop('bulle',l.pos,1,.08));}),TROU(1.2),SORT(1.5,2.6,1,1)],'saute par le toit, sa valise sous la nageoire',1],
+    [[A(0,.55,.6,1.3),REST(1.3,(l,k)=>{l.rz=-.5*Math.sin(k*Math.PI);l.row=1;}),REST(1.9,(l,k,t)=>{l.kx=Math.cos(t*(4+k*22))*(1-k*.8);l.ky=1-k*.85;l.pos.y+=k*.25;cad(l,t,.09,()=>pop('etincelle',l.pos,1,.13));l.dis=smooth(.8,1,k);})],'fait sa révérence et s\'efface dans un tourbillon de voiles'],
+    [[REST(1.3,(l,k)=>{l.kx=l.ky=1+ease(k)*.8;}),{d:2.6,f:(l,k,t)=>{const p=l.dp.p0;l.pos.set(clamp(p.x+Math.sin(t*7)*B.x*.75,-B.x,B.x),clamp(p.y+Math.sin(t*9.3)*.5+k*.3,B.y0,B.y1),p.z);l.rz=t*9;l.kx=l.ky=lerp(1.8,.45,k);cad(l,t,.06,()=>pop('bulle',l.pos,1,.09));if(!l.dp.s){l.dp.s=1;hiss(2.4,900,.12);tone(700,160,2.4,'sawtooth',.03);}}},TROU(.35),SORT(1,2.8,-1,3)],'se dégonfle comme un ballon et file en zigzag'],
+    [[A(.86,.55,.75,1.5),REST(.9,(l,k)=>{l.kx=lerp(1,.07,ease(k));}),{d:1.5,a:l=>{l.libre=true;},f:(l,k)=>{const p=l.dp.p0;l.pos.set(p.x+k*.75,p.y,p.z);l.kx=.07;l.dis=smooth(.7,1,k);}}],'se met de profil et se glisse entre la vitre et le cadre'],
+    [[A(0,.85,.2,1.9),REST(2.2,(l,k,t)=>{l.dis=k;l.ky=1+k*.3;cad(l,t,.2,()=>pop('nuage',l.pos,1,.2));}),REST(1.2,(l,k,t)=>{l.dis=1;cad(l,t,.07,()=>pop('goutte',G.tmpv.set(l.pos.x+rand(-.5,.5),LEVEL-.1,l.pos.z),1,.08));})],'s\'évapore tout doucement. Il pleut un peu dans le bac'],
+    [[A(0,.5,.4,1.4),REST(1.5,(l,k)=>{o.noir=1;l.flashv=k>.75?(Math.sin(k*90)>0?.8:0):.2;}),REST(1.3,l=>{o.noir=1;l.dis=1;}),REST(.7,l=>{o.noir=0;l.dis=1;})],'éteint la lumière. Quand elle revient, plus personne'],
+    [[A(0,.55,.4,1.4),REST(2.6,(l,k,t)=>{l.teinte=t*5;l.flashv=k*1.6;l.ky=1+k*1.1;l.kx=1-k*.7;l.pos.y+=k*.35;l.dis=smooth(.5,1,k);cad(l,t,.1,()=>pop(pick(['star','etincelle']),l.pos,1,.13));})],'se déplie en rubans de lumière'],
+    [[REST(.6,(l,k,t)=>{l.rz=Math.sin(t*30)*.12;}),{d:2.6,a:l=>{l.libre=true;},f:(l,k,t)=>{const p=l.dp.p0;l.pos.set(p.x+Math.sin(t*22)*.03,p.y-ease(k)*.95,p.z);l.rz=Math.sin(t*22)*.1;cad(l,t,.09,()=>pop('sable',G.tmpv.set(p.x+rand(-.2,.2),p.y-.28,p.z+.05),1,.12));}}],'creuse un tunnel dans le sable et rebouche derrière lui'],
+    [[A(-.4,.05,.1,1.3),{d:.8,f:(l,k)=>{va(l,k*k,tr().x,LEVEL-.4,tr().z);l.rz=.9*k;}},SORT(1.7,3.4,1,1,(l,k)=>{if(!l.dp.o&&k>.1){l.dp.o=1;fxs.spill(.75,.6);}})],'prend son élan du fond et bondit hors du bac'],
+    [[A(0,.5,.7,1.6),REST(3.4,(l,k,t)=>{l.dis=ease(k)*.97;l.row=k>.3?1:0;cad(l,t,.7,()=>pop('heart',l.pos,1,.12));}),REST(.4,l=>{l.dis=1;})],'s\'efface doucement, le sourire en dernier'],
+    [[A(.35,.35,.5,3.2,k=>k),REST(1.5,(l,k)=>{l.regard=-1;l.row=k>.4&&k<.7?1:0;}),{d:4.2,a:l=>{l.libre=true;},f:(l,k)=>{va(l,k,B.x+.75,lerp(YB,LEVEL,.35),D.z(.5));l.dis=smooth(.86,1,k);}}],'s\'en va si lentement qu\'on a le temps de se dire au revoir'],
+    [[{d:4,f:(l,k,t)=>{const w=t*(1.6+k*4),p=l.dp.p0,e=smooth(0,.25,k);l.pos.set(lerp(p.x,Math.sin(w)*B.x*.7,e),lerp(p.y,lerp(YB,LEVEL,.25+k*.6),e)+Math.abs(Math.sin(w*3))*.07,lerp(p.z,D.z(.1)+Math.cos(w)*.4,e));l.vel.set(Math.cos(w),0,0);cad(l,t,.2,()=>pop('note',l.pos,1,.12));}},TROU(.5),SORT(1.2,2.5,-1,1)],'fait trois tours de manège et s\'envole'],
+    [[REST(.5,(l,k,t)=>{l.kx=l.ky=1-.25*k;}),REST(1.1,(l,k,t)=>{l.kx=l.ky=1.1;l.dis=smooth(.2,.5,k);cad(l,t,.05,()=>pop('encre',G.tmpv.copy(l.pos).add(new V(rand(-.25,.25),rand(-.2,.15),.05)),1,rand(.25,.42)));if(!l.dp.s){l.dp.s=1;hiss(.4,300,.25);}}),REST(1.2,l=>{l.dis=1;})],'lâche un nuage d\'encre. Quand il se dissipe, plus de poulpe'],
+    [[{d:1.4,f:(l,k)=>va(l,ease(k),-B.x*.85,LEVEL-.24,D.z(.4))},{d:1.5,f:(l,k,t)=>{va(l,k*k,tr().x,LEVEL-.16,tr().z);l.rz=.12;cad(l,t,.06,()=>pop('flocon',l.pos,1,.1));if(!l.dp.s){l.dp.s=1;hiss(1.3,3800,.1);}}},SORT(1.4,1.8,1,0)],'prend la surface pour une patinoire et glisse jusqu\'au toit'],
+    [[A(0,.55,.3,1.5),REST(1.6,(l,k,t)=>{const q=1+.3*Math.sin(k*Math.PI)-k*k;l.kx=l.ky=Math.max(.02,q);l.rz=k*k*TAU*2;l.flashv=k*2;cad(l,t,.12,()=>pop('etincelle',l.pos,1,.14));}),REST(.9,(l,k)=>{l.dis=1;if(!l.dp.s){l.dp.s=1;pop('star',l.pos,6,.18);tone(1400,300,.7,'sine',.08);}})],'se replie en une étoile, puis en un point, puis en rien'],
+    [[A(-.8,.12,-.1,1.6),{d:1.7,f:(l,k)=>{va(l,k*k,tr().x,LEVEL-.35,tr().z);l.rz=.55*k;}},SORT(2,3.2,1,0,(l,k)=>{l.rz=.35;})],'décolle. Piste dégagée, vent favorable'],
+    [[A(0,.5,.65,1.5),REST(1.1,(l,k)=>{l.rz=-.4*Math.sin(k*Math.PI);}),REST(1.5,(l,k)=>{l.kx=1-ease(k);l.dis=k>.97?1:0;if(!l.dp.s){l.dp.s=1;hiss(1,700,.1);}}),REST(.5,l=>{l.dis=1;})],'tire le rideau. Le spectacle est fini'],
+    [[REST(1.2,(l,k,t)=>{l.flashv=Math.sin(t*40)>.2?1.5:0;l.pos.x+=rand(-.03,.03);cad(l,t,.15,()=>pop('etincelle',l.pos,1,.14));}),REST(.75,(l,k)=>{G.neige(1);l.dis=k>.3?1:0;if(!l.dp.s){l.dp.s=1;snd.chan();}}),REST(.5,l=>{l.dis=1;})],'file par l\'antenne. L\'image a sauté une seconde'],
+    [[A(-.2,0,.4,1.6),{d:3,a:l=>{l.libre=true;},f:(l,k,t)=>{const p=l.dp.p0,X=lerp(p.x,B.x+.7,k*k);l.rz=-(X-p.x)*4.2;l.pos.set(X,p.y+Math.abs(Math.sin(t*7))*.04*(1-k),p.z);l.row=1;l.dis=smooth(.85,1,k);}}],'rentre dans sa coquille et roule jusqu\'à la sortie'],
+    [[A(tr0(),.4,.3,1.4),{d:3.2,a:l=>{l.dp.b=spr(icon('bulle'),.2,false);l.dp.b.renderOrder=6;l.libre=true;},f:(l,k,t)=>{const p=l.dp.p0,Y=lerp(p.y,D.hole.y+1.5,ease(Math.max(0,(k-.2)/.8)));l.pos.set(p.x+Math.sin(t*2)*.06,Y,lerp(p.z,tr().z,smooth(0,.4,k)));l.dp.b.position.copy(l.pos);l.dp.b.scale.setScalar(lerp(.2,1.5,smooth(0,.2,k)));l.rz=Math.sin(t*2)*.15;if(k>=.98){l.dis=1;tank.remove(l.dp.b);pop('goutte',l.pos,6,.1);snd.plop();}}}],'s\'enferme dans une bulle et monte, monte…'],
+    [[A(tr0(),.35,0,2),REST(1.4,(l,k,t)=>{l.ky=1-.12*Math.sin(k*Math.PI);l.kx=1+.08*Math.sin(k*Math.PI);if(!l.dp.s&&k>.6){l.dp.s=1;fxs.spill(1,.3);G.agite(1);}}),{d:2.4,a:l=>{l.libre=true;},f:(l,k,t)=>{const p=l.dp.p0;l.pos.set(p.x,lerp(p.y,D.hole.y+2.4,ease(k)),lerp(p.z,tr().z,ease(k)));l.kx=l.ky=lerp(1,.35,ease(k));l.dis=smooth(.85,1,k);cad(l,t,.05,()=>pop('goutte',G.tmpv.set(l.pos.x+rand(-.2,.2),l.pos.y-.4,l.pos.z),1,.12));}}],'se fait porter par son propre jet d\'eau'],
+    [[{d:3.4,f:(l,k,t)=>{const w=t*3.4,p=l.dp.p0,e=smooth(0,.3,k),r=lerp(B.x*.7,.1,k);l.pos.set(lerp(p.x,Math.sin(w)*r,e),lerp(p.y,lerp(YB+.3,LEVEL-.35,k),e),lerp(p.z,tr().z+Math.cos(w)*r*.4,e));l.vel.set(Math.cos(w),.4,0);cad(l,t,.07,()=>pop('flamme',l.pos,1,.13));}},TROU(.3),SORT(1.6,3.6,1,1,(l,k)=>{l.flashv=.6;})],'monte en spirale et traverse le toit en crachant du feu'],
+    [[A(-.5,.45,.5,1.2),{d:.5,f:(l,k)=>va(l,k*k,B.x*.9,lerp(YB,LEVEL,.45),D.z(.5))},REST(.5,(l,k)=>{l.kx=1-.25*Math.sin(k*Math.PI);if(!l.dp.s){l.dp.s=1;snd.knock();buzz(20);}}),{d:2,a:l=>{l.libre=true;},f:(l,k,t)=>{const p=l.dp.p0;l.pos.set(p.x+k*1.1,p.y,p.z);l.ky=Math.cos(t*20);l.dis=smooth(.6,1,k);cad(l,t,.12,()=>pop('sable',G.tmpv.set(p.x+.2,p.y,p.z),1,.09));}}],'perce un petit trou bien rond, très poliment'],
+    [[REST(1.2,(l,k,t)=>{l.ky=1-.2*Math.abs(Math.sin(t*5));l.regard=Math.sin(t*4)>0?1:-1;}),{d:4.4,a:l=>{l.libre=true;l.dp.b=spr(icon('bagage'),.24,false);l.dp.b.renderOrder=1;},f:(l,k,t)=>{const p=l.dp.p0,X=lerp(p.x,B.x+.7,k);l.pos.set(X,p.y+Math.abs(Math.sin(t*6))*.07,p.z);l.dp.b.position.set(X-.42,p.y-.12+Math.abs(Math.sin(t*6+1))*.05,p.z);l.dis=smooth(.88,1,k);if(k>=.97)tank.remove(l.dp.b);}}],'déménage, maison sur le dos et valise à la patte'],
+    [[REST(.8,(l,k)=>{l.kx=l.ky=1-.2*k;l.row=1;}),{d:3,f:(l,k,t)=>{const p=l.dp.p0,n=k*3,b=n%1,X=lerp(p.x,tr().x,k);l.pos.set(X+Math.sin(n*2)*.3*(1-k),lerp(YB+.35,LEVEL-.45,Math.sin(b*Math.PI)*(.45+.55*k)),lerp(p.z,tr().z,k));l.rz=-t*8;l.kx=l.ky=.82;l.row=1;cad(l,k*3,1,m=>{if(m)snd.knock();});}},TROU(.35),SORT(1.2,3,1,3)],'se met en boule et rebondit jusqu\'au toit'],
+    [[REST(1.6,(l,k,t)=>{l.row=1;l.ky=1+.05*Math.sin(t*2.4);cad(l,t,.7,()=>pop('zzz',l.pos,1,.15));}),{d:4.4,f:(l,k,t)=>{va(l,ease(k),tr().x,LEVEL-.42,tr().z);l.pos.x+=Math.sin(t*1.3)*.12;l.rz=Math.sin(t*1.1)*.2;l.row=1;cad(l,t,.8,()=>pop('zzz',l.pos,1,.15));}},SORT(2.6,1.4,1,0,l=>{l.row=1;})],'s\'endort, et le courant l\'emporte sans le réveiller'],
+    [[A(0,.15,.3,1.2),{d:.9,f:(l,k,t)=>{va(l,k*k,0,lerp(YB,LEVEL,.72),D.z(.3));l.rz=1.2;cad(l,t,.05,()=>pop('flamme',l.pos,1,.1));if(!l.dp.s){l.dp.s=1;tone(300,1800,.85,'sine',.09);}}},REST(1.6,(l,k,t)=>{l.dis=1;cad(l,t,.12,()=>pop(pick(['star','petillant','etincelle','flamme']),G.tmpv.copy(l.pos).add(new V(rand(-.7,.7),rand(-.4,.4),.1)),2,.17));if(!l.dp.o){l.dp.o=1;hiss(.7,700,.3);buzz([60,40,30]);pop('star',l.pos,8,.2);}})],'part comme une fusée, et finit en feu d\'artifice'],
+    [[REST(2,(l,k,t)=>{cad(l,t,.07,()=>pop('nuage',G.tmpv.copy(l.pos).add(new V(rand(-.6,.6),rand(-.35,.2),.12)),1,rand(.25,.45)));l.dis=smooth(.55,1,k);}),REST(2.2,(l,k,t)=>{l.dis=1;cad(l,t,.1,()=>pop('nuage',G.tmpv.set(lerp(l.pos.x,tr().x,k),lerp(l.pos.y,D.hole.y+.6,k),lerp(l.pos.z,tr().z,k)),1,.4*(1-k*.5)));})],'s\'enveloppe d\'un nuage, et le nuage s\'en va'],
+    [[A(tr0(),.6,0,1.2),REST(2.6,(l,k,t)=>{l.rz=Math.sin(t*(4+k*3))*(.2+k*1);l.pos.x+=Math.sin(t*(4+k*3))*.25*k;}),TROU(.3),SORT(1.4,3.1,-1,2)],'se balance, se balance… et hop, par-dessus bord'],
+    [[REST(3,(l,k,t)=>{const n=Math.floor(k*5);if(n!==l.dp.m){l.dp.m=n;if(n){l.dp.p0.set(rand(-B.x,B.x)*.8,rand(B.y0+.2,B.y1),l.dp.p0.z);tone(500+n*150,900,.08,'square',.04);}}l.teinte=n*1.3+.01;l.dis=clamp(Math.sin((k*5%1)*Math.PI)>.4?0:.8,0,1);}),REST(1,l=>{l.dis=1;})],'change de couleur jusqu\'à devenir invisible. Il est peut-être encore là'],
+    [[REST(2.4,(l,k,t)=>{l.pos.x+=rand(-.02,.02)*(1+k);cad(l,k*3,1,()=>{l.dp.fl=1;tone(90,40,.6,'sawtooth',.14);hiss(.5,200,.25);buzz([50,30,20]);});l.dp.fl=Math.max(0,(l.dp.fl||0)-.05);l.flashv=l.dp.fl*2.4;l.kx=l.ky=1+k*.15;}),REST(1.7,(l,k,t)=>{l.dis=1;cad(l,t,.04,()=>pop('goutte',G.tmpv.set(l.pos.x+rand(-.6,.6),LEVEL-.15,l.pos.z+rand(-.2,.2)),1,.08));})],'gronde trois fois, éclate et repart en pluie'],
+    [[REST(3.4,(l,k,t)=>{l.dis=ease(k)*.9;l.rz=Math.sin(t*2)*.1;cad(l,t,.16,()=>pop('feuille',G.tmpv.copy(l.pos).add(new V(rand(-.3,.3),rand(-.2,.3),.06)),1,.13));}),REST(1.2,(l,k,t)=>{l.dis=1;cad(l,t,.4,()=>pop('feuille',l.pos,1,.14));})],'perd ses feuilles une à une et part avec la dernière'],
+    [[{d:4,a:l=>{l.libre=true;},f:(l,k)=>{va(l,ease(k),-B.x*.5,lerp(YB,LEVEL,.02)-.25,D.z(-.9));l.kx=l.ky=lerp(1,.3,ease(k));o.noir=k>.35&&k<.9?.8:0;l.flashv=.25;l.dis=smooth(.86,1,k);}},REST(.6,l=>{o.noir=0;l.dis=1;})],'se couche derrière le décor, comme un astre'],
+    [[A(0,.5,.6,1.3),REST(.55,(l,k)=>{l.ky=lerp(1,.03,ease(k));l.kx=1+.25*k;l.flashv=1.5*k;if(!l.dp.s){l.dp.s=1;tone(1800,120,.5,'square',.04);}}),REST(.6,(l,k)=>{l.ky=.03;l.kx=1.25*(1-ease(k));l.flashv=2;}),REST(.9,l=>{l.dis=1;})],'s\'éteint comme une vieille télé : une ligne, un point, plus rien'],
+  ];
+  function tr0(){return 0;}
+  o.DEP=DEP;
+  o.partir=l=>{const f=l.f,[ph,txt,sac]=DEP[base(f.sp)];G.setNeed(l,null);if(G.near.l===l)G.near.l=null;l.trick=null;l.boost=null;l.dp={i:0,t:0,p0:l.pos.clone(),n:-1};l.wake=20;let fini=false;const nomF=nom(f);ecarter(l);if(sac){l.dp.b=spr(icon('bagage'),.24,false);l.dp.b.renderOrder=1.5;l.dp.b.position.copy(l.pos);}
+    l.ctrl=(q,dt)=>{const z=q.dp,P=ph[z.i];q.rz=0;q.kx=q.ky=1;q.dis=0;q.flashv=0;q.row=null;q.regard=0;q.teinte=0;if(!P){q.dis=1;return;}if(!z.t){P.a?.(q);z.n=-1;z.s=z.o=0;}z.t+=dt;const k=Math.min(1,z.t/P.d);P.f(q,k,z.t,dt);if(sac){z.b.position.set(q.pos.x-.2*(q.look||1),q.pos.y-.2,q.pos.z+.03);z.b.visible=q.dis<.5;}if(k>=1){z.i++;z.t=0;z.p0.copy(q.pos);if(z.i>=ph.length)z.fin=1;}};
+    o.cadre={p:l.pos,z:D.n>1?1.5:1.15};say(nomF+' '+txt,6.5);[660,587,523,392].forEach((n,i)=>tone(n,n,.32,'triangle',.06,i*.3));
+    const fin=()=>{if(fini)return;fini=true;const s=S();if(l.dp.b)tank.remove(l.dp.b);o.noir=0;s.fish=s.fish.filter(x=>x!==f);if(s.rap?.includes(f.id))s.rap=null;delete f.hat0;f.shown=false;(s.loin??=[]).push({f,t0:now(),ret:0,lu:false});G.drop1(f.id);G.sync();G.save();dire('Il t\'écrira. Un poisson parti peut revenir : regarde dans Poissons, Partis',5.5);};
+    o.sc={k:'depart',fin,tick(){if(!live.has(f.id)||l.dp.fin){fin();return true;}}};};
+  /* ---- retour ---- */
+  const RET=240;o.RET=RET;
+  o.revenir=q=>{const s=S(),f=q.f;s.loin=s.loin.filter(x=>x!==q);f.h=62;f.shown=false;s.fish.push(f);if((SPECIES[f.sp].lv||1)<=D.n&&s.fish.filter(x=>x.shown).length<D.places){f.shown=true;G.spawn(f,new V(D.hole.x,LEVEL-.3,D.hole.z));const l=live.get(f.id);l.joy=3;l.vel.set(0,-1.6,0);l.wait=4;fxs.spill(.4);snd.plop();pop('heart',l.pos,6);}G.gain(30);o.xp(25);snd.win();say(nom(f)+' est de retour, avec 30 pièces de souvenir !',5.5);G.sync();G.save();};
+  o.bouteille=q=>{q.ret=Math.max(q.ret,RET-12);say('La bouteille est partie. '+nom(q.f)+' arrive',4);};
+
+  /* ---- étoiles : un doublon renforce son jumeau ---- */
+  o.jumeaux=f=>S().fish.filter(x=>x!==f&&base(x.sp)===base(f.sp));
+  o.fusionner=(f,d)=>{const s=S();f.et=Math.min(5,(f.et||0)+1+(d.et||0));if(d.sp>=EVO&&f.sp<EVO){f.sp=d.sp;f.adult=true;f.love=100;}if(!f.adult&&d.adult){f.adult=true;f.love=100;}f.ep=Math.max(f.ep||0,d.ep||0);f.dc=Math.max(f.dc||0,d.dc||0);if(!genes(f.g).m&&genes(d.g).m)f.g=d.g;f.h=100;s.fish=s.fish.filter(x=>x!==d);if(s.rap?.includes(d.id))s.rap=null;G.redress(f);G.sync();const l=live.get(f.id);if(l){G.costume(l,f.sp);pop('star',l.pos,7,.2);l.mat.uniforms.flash.value=2.4;l.joy=2;}snd.win();o.xp(15);G.save();};
+  o.confier=f=>{const s=S(),n=15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);s.fish=s.fish.filter(x=>x!==f);if(s.rap?.includes(f.id))s.rap=null;G.gain(n);G.sync();G.save();return n;};o.prix=f=>15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);
+
+  /* ---- besoins ---- */
+  const LIB={faim:['a faim','Nourris-le avec la trémie'],amour:['veut un câlin','touche-le'],chaine:['voudrait voir',''],};
+  o.besoin=(l,dt,all)=>{const f=l.f;if(o.sc||fxs.state)return;const actif=G.idle()<120&&!G.sheetOpen(),N=all.length;
+    if(!l.need&&actif&&(l.next-=dt)<0){
+      if(all.reduce((n,q)=>n+(!!q.need&&q.need!=='bagarre'?1:q.need?.5:0),0)>=2+D.n){l.next=rand(4,9);return;}
+      const r=Math.random(),crab=SPECIES[f.sp].m==='crab',mate=!crab&&all.find(q=>q!==l&&!q.need&&!q.off&&SPECIES[q.f.sp].m!=='crab'&&o.lien(f,q.f)<60);
+      if(r<.17&&mate){G.setNeed(l,'bagarre');G.setNeed(mate,'bagarre');l.foe=mate;mate.foe=l;say(`${nom(f)} et ${nom(mate.f)} se chamaillent : toque sur la vitre`,4.5);}
+      else if(r<.27&&!aime(f)&&f.adult){G.setNeed(l,'chaine');say(`${nom(f)} voudrait voir ${G.chaineNom(ESP[base(f.sp)].ch)}`,4.5);}
+      else{G.setNeed(l,r<.66?'faim':'amour');say(nom(f)+(l.need==='faim'?' a faim':' veut un câlin : touche-le'),4);}}
+    if(l.need&&!['triste','valise'].includes(l.need)&&actif&&(l.age+=dt)>110){const k=l.need;G.setNeed(l,null);if(k==='bagarre')moins(l,6);else if(k==='faim'||k==='amour'){moins(l,17);if(humeur(f)>0&&f.h<45)dire(nom(f)+' se sent un peu oublié',3);}else if(k==='chaine')moins(l,3);}};
+  // réponse à un toucher : vrai si la bulle a été traitée ici
+  o.toucher=l=>{if(l.need==='evo'){o.evoluer(l);return true;}if(l.need==='union'){o.unir(l);return true;}return false;};
+  o.vuChaine=()=>{for(const l of vifs())if(l.need==='chaine'&&aime(l.f)){G.setNeed(l,null);soin(l,22,'chaine',60);G.gain(8);l.joy=1.6;pop('heart',l.pos,4);say(nom(l.f)+' est ravi : c\'est sa chaîne préférée. +8 pièces',4);}fait('chaine');};
+
+  /* ---- le temps qui passe, une fois par seconde ---- */
+  let acc=0,cadeauT=200;const jourDe=()=>new Date(now()).toDateString();
+  function seconde(){const s=S();premiere=!s.evos;const actif=G.idle()<120&&!G.sheetOpen(),nuit=G.nuit()>.5,sale=G.dirt.length,ob=Math.min(3,Object.values(s.obj||{}).filter(v=>v===true).length),L=vifs(),j=jourDe(),neige=G.skin()==='noel'||s.obj?.neige===true;
+    if(o.sc||fxs.state)return;
+    for(const l of L){const f=l.f;f.h??=70;if(f.jr!==j){f.jr=j;fait('jour',l);}
+      let d=0;if(actif&&!nuit)d-=1/40*(1-.1*(f.et||0))+sale/260;if(aime(f))d+=1/60;if(nuit)d+=1/80;d+=ob/420;if(f.h<82||d<0)f.h=clamp(f.h+d,0,100);
+      if(nuit)fait('nuit',l);if(neige)fait('neige',l);if(f.hat)fait('habit',l);if(G.lure()&&l.pos.distanceTo(G.lure())<1){fait('guide',l);if(Math.random()<.35)soin(l,1.6,'guide',2);}
+      if(f.rp>0)f.rp--;
+      if(f.adult&&f.h>=60){const v=(f.h>=85?1.5:1)*(aime(f)?1.25:1)*(actif?1:.4)*(nuit?.6:1);if(f.sp<EVO){{const b=besoinEp(f.sp),e=ESP[f.sp];if((f.ep||0)<b)f.ep=(f.ep||0)+v;else if((f.dc||0)<e.n&&!l.dit){l.dit=1;dire(`${nom(f)} est assez heureux pour évoluer. Il lui reste à ${e.d}`,6);}}}
+        // les évolués heureux font des cadeaux
+        else if((l.cad=(l.cad??rand(120,420))-v)<0){l.cad=rand(300,480);const n=6+2*(f.et||0);G.gain(n);pop('coin',l.pos,2,.13);snd.coin();l.joy=1;}}
+      if(!l.need&&!l.ctrl&&!nuit&&o.pretEvo(f)&&!G.near.l){G.setNeed(l,'evo');snd.love();say(`Quelque chose se prépare : touche ${nom(f)} !`,6);}
+      // tristesse, valise, départ : seulement pendant qu'on joue
+      const peut=s.fish.length>2&&L.length>1;
+      if(f.h<22&&!l.need&&actif&&!nuit){G.setNeed(l,'triste');l.mal=0;l.rest=0;snd.triste();say(`${nom(f)} est triste, il se sent délaissé. Un repas, un câlin ?`,5.5);}
+      if((l.need==='triste'||l.need==='valise')&&actif){l.mal=(l.mal||0)+1;if(f.h>=40){G.setNeed(l,null);l.mal=0;}
+        else if(l.need==='triste'&&l.mal>75&&peut){G.setNeed(l,'valise');l.mal=0;snd.triste();buzz([60,60,60]);say(`${nom(f)} fait sa valise ! Vite, occupe-toi de lui`,6);}
+        else if(l.need==='valise'&&l.mal>60){if(peut&&!o.sc&&!G.near.l){o.partir(l);return;}if(!peut){G.setNeed(l,'triste');l.mal=0;}}}}
+    if(!nuit){liens(actif);if((demT-=1)<0){demT=6;demande();}}
+    // ceux qui sont partis pensent à revenir quand le bac est heureux, plus vite sur leur chaîne
+    const moy=L.reduce((a,l)=>a+l.f.h,0)/(L.length||1);for(const q of[...(s.loin||[])]){if(!q.lu&&now()-q.t0>60000&&!q.dit){q.dit=true;dire('Une carte postale de '+nom(q.f)+' est arrivée',4.5);snd.love();}q.ret+=(ESP[base(q.f.sp)].ch===G.skin()?3:0)+(moy>=65?1:0);if(q.ret>=RET&&q.dit){o.revenir(q);return;}}
+    for(const q of nids){if(!q.dit&&o.reste(q.n)<=0){q.dit=true;dire('Un œuf va éclore ! Touche le nid, au fond du bac',5);snd.love();}}
+  }
+  o.seconde=seconde;
+  o.tick=dt=>{const T=U.uT.value;if(!G.jeu()){acc+=dt;while(acc>=1){acc-=1;seconde();}}
+    if(o.sc&&o.sc.tick(dt)){o.sc=null;o.cadre=null;}
+    if(file.length&&!G.jeu()&&!fxs.state&&!o.sc&&(fileT-=dt)<0&&G.libreMsg()){const[t,d]=file.shift();say(t,d);fileT=d+.3;}
+    const on=!G.jeu();for(const q of nids){q.nid.visible=q.oe.visible=on;const pret=o.reste(q.n)<=0;q.w=Math.max(0,q.w-dt*1.6);const h=pret?Math.abs(Math.sin(T*5))*.07:0;q.oe.position.y=q.p.y+.2+h;q.oe.material.rotation=Math.sin(T*(pret?14:26))*(pret?.12:.22*q.w);q.oe.scale.setScalar(.36*(1+.03*Math.sin(T*2+q.p.x)));}
+    // alerte : la valise est bouclée dans…
+    const v=on&&!o.sc?vifs().find(l=>l.need==='valise'):null;G.alerte(v,v?Math.max(1,Math.ceil(60-v.mal)):0);};
+  /* ---- au retour du joueur ---- */
+  o.reveil=()=>{const s=S();premiere=!s.evos;const t=now()-(s.vu||now()),h=t/36e5;for(const f of s.fish){f.h??=75;if(!f.shown)continue;if(t>6e4){if(f.h>=60&&f.adult&&f.sp<EVO)f.ep=Math.min(besoinEp(f.sp),(f.ep||0)+Math.min(t/1000,5400)*.1);f.h=Math.max(Math.min(f.h,38),f.h-Math.min(34,h*1.8));if(f.rp>0)f.rp=Math.max(0,f.rp-t/2000);}}
+    // la réserve se repose
+    for(const f of s.fish)if(!f.shown)f.h=Math.max(f.h,Math.min(75,f.h+h*4));
+    for(const q of s.loin||[])if(!q.dit){q.dit=true;}
+    const a=new Set(s.fish.map(f=>f.id));for(const k in s.liens||{})if(!k.split('-').every(i=>a.has(+i)))delete s.liens[k];
+    for(const f of s.fish)o.vuMotif(f,true);file.length=0;};
+  o.dire=dire;o.vifs=vifs;o.besoin0=besoinEp;o.ESP=ESP;o.demande=demande;
+  return o;
+}

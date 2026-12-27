@@ -42,7 +42,7 @@ export function makeFx({tank,scene,U,snd,tone,hiss,buzz,burstAt}){
   bag.add(liq,men,film,cord,bow);hang.add(bag);root.add(rays,glow,hang,flash);scene.add(root);root.visible=false;rays.renderOrder=14;glow.renderOrder=14;bow.renderOrder=cord.renderOrder=16;liq.renderOrder=18;men.renderOrder=18;film.renderOrder=19;flash.renderOrder=24;
   // lambeaux de plastique
   const shM=new THREE.MeshBasicMaterial({color:0xf4fbff,transparent:true,opacity:.62,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}),sh=new THREE.InstancedMesh(new THREE.CircleGeometry(1,3),shM,18),SH=[...Array(18)].map(()=>({p:new V(),v:new V(),r:new V(),w:new V(),s:.1}));sh.frustumCulled=false;sh.visible=false;sh.renderOrder=20;scene.add(sh);let shT=9;
-  const TON=[0xffdf9a,0x8fd2ff,0xe3a4ff,0x8ff2d2],S=1.42;let st=null;
+  const TON=[0xffdf9a,0x8fd2ff,0xe3a4ff,0x8ff2d2,0xffb0d8,0xffe58a,0xffffff],S=1.42;let st=null;
   const mid=()=>D.topY+.98; // hauteur du centre du sachet
   const f={get lost(){return lost;},get state(){return st;},get up(){return st?1:0;},spill,drop,run,
     size:S,mid,pos:o=>o.copy(root.position).add(q.set(Math.sin(hang.rotation.z)*2.4,-(1-Math.cos(hang.rotation.z))*2.4+hang.userData.dy,0)),

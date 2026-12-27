@@ -95,7 +95,7 @@ export function makeGames(G){
 
   /* ---------- festin : plus il mange, plus il grossit ---------- */
   const festin={
-    start(g){g.next=0;g.hero=[...live.values()].find(l=>!SP[l.f.sp].m&&!SP[l.f.sp].big)||G.guest(0);for(const l of live.values())if(l!==g.hero)l.off=true;g.goal=new V(0,D.y(.1),.28);},
+    start(g){g.next=0;g.hero=[...live.values()].find(l=>!SP[l.f.sp].m&&(SP[l.f.sp].big||1)<1.12)||G.guest(0);for(const l of live.values())if(l!==g.hero)l.off=true;g.goal=new V(0,D.y(.1),.28);},
     step(g,dt){const A=g.A,h=g.hero,off=.28,rush=g.t<10,vif=[1,1.18,1.36][g.d],W=1.08*D.kx;G.steer(g,off);const lp=loupe(),gros=h.gros=lp*(1+Math.min(.6,g.score*.016));
       if(g.next<=0){g.next=(rush?.3:.5)/A.v/vif;const good=Math.random()<[.68,.58,.5][g.d],dore=good&&Math.random()<A.or,k=.24*A.s*lp*(dore?1.2:1),o=spr(dore?icon('gateau'):icon(good?'snack':'junk',Math.floor(rand(0,good?3:2))),k);o.position.set(rand(-W,W),LEVEL-.1,off);g.items.push({o,good,dore,k,vy:-.1,v:rand(.32,.58)*D.ky*A.v*A.g*vif,ph:rand(0,6)});}
       if(rush&&!g.rush){g.rush=1;say('Dernières secondes, avalanche !',1.6);}
@@ -204,7 +204,7 @@ export function makeGames(G){
 
   /* ---------- nuit noire ---------- */
   const nuit={
-    start(g){g.night=1;g.lampe=[1,.8,.62][g.d];g.hero=[...live.values()].find(l=>l.f.sp===5&&l.f.adult)||G.guest(5);for(const l of live.values())if(l!==g.hero)l.off=true;g.items=[];this.fill(g);},
+    start(g){g.night=1;g.lampe=[1,.8,.62][g.d];g.hero=[...live.values()].find(l=>l.f.sp%100===5&&l.f.adult)||G.guest(5);for(const l of live.values())if(l!==g.hero)l.off=true;g.items=[];this.fill(g);},
     fill(g){while(g.items.length<4){const p=new V();for(let i=0;i<20;i++){p.set(D.x(rand(-1.1,1.1)),D.y(rand(-.5,1.05)),D.z(rand(-.35,.65)));if(G.free(p,.12)&&g.items.every(o=>o.p.distanceTo(p)>.55)&&G.seen(p,U.uCamT.value,G.hard()))break;}const dore=Math.random()<g.A.or,o=spr(icon(...(dore?['star',0]:pick([['gem',0],['gem',1],['gem',2],['key',0]]))),(dore?.32:.25)*g.A.s*loupe(),false);o.position.copy(p);o.material.opacity=0;g.items.push({o,p,dore,t:0,h:rand(0,6)});}},
     step(g,dt){G.steer(g,.4);const h=g.hero,l=U.uLant.value;
       for(const o of[...g.items]){o.t+=dt;o.p.x=clamp(o.p.x+cote(g,o.h)*.6*dt,-D.x(1.15),D.x(1.15));o.p.y=clamp(o.p.y+houle(g,o.h)*dt,D.y(-.6),LEVEL-.3);o.o.position.x=o.p.x;const d=Math.hypot(o.p.x-l.x,o.p.y-l.y,(o.p.z-l.z)*.6),near=Math.exp(-d*d*[4.2,5.6,7.4][g.d]),fin=g.d?[0,9,6.5][g.d]-o.t:9,tw=Math.max(0,Math.sin(o.t*1.4+o.h)-.94)*9;o.o.material.color.setScalar(1);o.o.material.opacity=clamp((near*1.3+tw*.5)*clamp(fin/2,0,1),0,1);if(fin<0){tank.remove(o.o);g.items.splice(g.items.indexOf(o),1);this.fill(g);continue;}o.o.position.y=o.p.y+Math.sin(o.t*2+o.h)*.02;
@@ -257,7 +257,7 @@ export function makeGames(G){
   const tmp=new V();
 
   /* ---------- reporter ---------- */
-  const name=l=>SP[l.f.sp].n;
+  const name=l=>l.f.nom||SP[l.f.sp].n;
   const photo={
     start(g){g.free||this.ask(g);this.place();document.body.classList.add('photo');},
     place(){const w=G.VW(),h=G.VH(),wide=G.lay.wide,s=Math.round(wide?Math.min(h-40,460):Math.min(w-56,h-330,460)),c=wide?{x:w/2,y:h/2}:G.toPx(new V(0,D.eye,0)),f=$('frame');this.r={left:c.x-s/2,top:c.y-s/2,right:c.x+s/2,bottom:c.y+s/2,width:s,height:s};f.style.width=f.style.height=s+'px';f.style.left=this.r.left+'px';f.style.top=this.r.top+'px';},
