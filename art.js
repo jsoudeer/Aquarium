@@ -428,7 +428,7 @@ export function icon(kind,n=0){
   if(kind==='junk'){const r=ramp(0x8a93a6);if(n){p.poly([[4,3],[9,3],[9,10],[15,11],[15,15],[4,15]],r.m);p.poly([[4,13],[15,13],[15,15],[4,15]],r.d);p.line(5,4,8,4,r.h);}
     else{p.poly([[5,4],[13,4],[13,15],[5,15]],(x)=>x<7?r.h:x>11?r.d:r.m);p.poly([[5,7],[13,7],[13,12],[5,12]],0xd8574a);p.ell(9,4,4,1.4,r.d);}put(r.x);}
   if(kind==='snack'){const r=ramp([0xff8a5c,0x8fd14f,0xffd24a][n]);p.ell(8.5,9,5,4.4,shade(r));p.set(6,7,0xffffff);p.set(7,7,0xffffff);put(r.x);}
-  if(['faim','amour','bagarre','triste','valise','union','evo','chaine','envie'].includes(kind)){
+  if(['faim','amour','bagarre','triste','valise','union','evo','chaine','envie','jouer'].includes(kind)){
     p.ell(8.5,7.5,8,7,0xffffff);p.poly([[7,13],[11,13],[8,17]],0xffffff);
     if(kind==='faim'){const r=ramp(0xe07b39);p.ell(6,8,2.2,2.2,shade(r));p.ell(11,9,1.8,1.8,shade(r));p.ell(10,4.6,1.5,1.5,shade(r));}
     if(kind==='amour'){for(const x of[6,10.8])p.ell(x,6,2.6,2.4,0xff4d73);p.poly([[3.4,6.6],[13.6,6.6],[8.5,12.4]],0xff4d73);p.set(5,5,0xffc2cf);}
@@ -438,8 +438,22 @@ export function icon(kind,n=0){
     if(kind==='union'){p.ell(5.6,8,3.4,3.4,OR2.m);p.ell(5.6,8,1.9,1.9,0xffffff);p.ell(11,8,3.4,3.4,0xff7fb0);p.ell(11,8,1.9,1.9,0xffffff);p.line(7.6,6,8.4,9,OR2.m);p.ell(8.4,3.2,1.3,1.2,0xff4d73);p.set(8,5,0xff4d73);}
     if(kind==='evo'){p.poly([[8.5,1],[10,6],[15,7.5],[10,9],[8.5,14],[7,9],[2,7.5],[7,6]],(x,y)=>x+y<15?0xffe27a:0xffb020);p.set(8,7,0xffffff);p.set(9,7,0xffffff);p.set(13,3,0xff7ad9);p.set(4,12,0x35c7ff);}
     if(kind==='envie'){p.poly([[8.5,1],[10.4,5.6],[15.4,6],[11.6,9.4],[12.8,14.4],[8.5,11.8],[4.2,14.4],[5.4,9.4],[1.6,6],[6.6,5.6]],(x,y)=>x+y<13?0xa06bff:0x7434e8);p.line(8,4,8,8,0xffffff);p.line(9,4,9,8,0xffffff);p.set(8,10,0xffffff);p.set(9,10,0xffffff);}
+    if(kind==='jouer'){p.ell(8.5,7.4,4.9,4.9,(u,v)=>{const a=Math.atan2(v+.25,u+.2);return[0xff4d63,0xffffff,0x35a8ff,0xffffff,0xffc93a,0xffffff][Math.floor((a+Math.PI)/6.284*6)%6];});p.ell(7.6,6.4,1.1,1.1,0xffffff);p.set(3,12,0x6fc8ff);p.set(14,12,0x6fc8ff);}
     if(kind==='chaine'){p.poly([[3,4],[14,4],[14,12],[3,12]],0x3a3f7a);p.poly([[4,5],[11,5],[11,11],[4,11]],(x,y)=>[0xffe14a,0x35dbe8,0x4fd65a,0xe15ad8][(x-4>>1)&3]);p.set(12,6,0xffd23f);p.set(12,8,0xff5a5a);p.line(6,3,4,1,0x3a3f7a);p.line(10,3,12,1,0x3a3f7a);}
     put(0x2b2140);}
+  // la balle de chaque aquarium : gland, ballon, boule de plasma, boule de Noël, flotteur, temari, planète, perle, orbe, brique
+  if(kind==='balle'){const c=[0xc98a4a,0xffffff,0x5f3cff,0xe0263c,0x1fa89a,0x7a4fd0,0xff9a4a,0xf3dfe8,0x3f8cff,0xffc400][n],r=ramp(c),X=8.5,Y=9;if(n===6)for(let i=0;i<40;i++){const a=3.14+i/40*3.14;p.ell(X+Math.cos(a)*8.6,Y+Math.sin(a)*2.4,.6,.6,0xffe2a0);}
+    p.ell(X,Y,6.2,6.2,n===1?(u,v)=>[0xff4d63,0xffffff,0x35a8ff,0xffffff,0xffc93a,0xffffff][Math.floor((Math.atan2(v+.3,u+.2)+Math.PI)/6.284*6)%6]:shade(r));
+    if(n===0){p.ell(X,Y-3.4,6.2,3.4,shade(ramp(0x7a5230)));p.line(8,1,8,3,0x5a3a20);p.line(9,1,9,3,0x5a3a20);p.set(8,15,r.d);p.set(9,15,r.d);}
+    if(n===2){p.ell(X,Y,2,2,0xffffff);for(const[a,b,x,y]of[[8,9,4,5],[4,5,3,7],[9,9,13,6],[13,6,14,9],[8,10,7,14],[9,8,10,4]])p.line(a,b,x,y,(a+b)&1?0x35f0ff:0xff5ad2);}
+    if(n===3){p.poly([[7,2],[11,2],[11,4],[7,4]],0xffd23f);for(let x=2;x<16;x++)if(p.get(x,9)>=0){p.set(x,9,0xffe9a8);if(x%3===1){p.set(x,8,0xffe9a8);p.set(x,10,0xffe9a8);}}}
+    if(n===4)for(let i=-8;i<9;i+=4){for(let t=0;t<16;t++){for(const e of[1,-1]){const x=Math.round(X+i+e*(t-8)*.55),y=1+t;if(p.get(x,y)>=0)p.set(x,y,0xe8d2a0);}}}
+    if(n===5)for(let i=0;i<34;i++){const a=i/34*6.283,q=3.2+1.9*Math.cos(a*5);p.set(X+Math.cos(a)*q,Y+Math.sin(a)*q,i%2?0xffd23f:0xff8fc0);}
+    if(n===6){p.line(4,6,12,7,r.l);p.line(3,10,14,11,r.d);for(let i=0;i<46;i++){const a=i/46*3.14;p.ell(X+Math.cos(a)*8.6,Y+Math.sin(a)*2.4,.6,.6,0xffe2a0);}}
+    if(n===7){p.ell(6.4,6.6,2,1.6,0xffffff);p.ell(11,12,1.6,1.2,0xc9a6f0);}
+    if(n===8){p.ell(X,Y,3.4,3.4,0x9fd4ff);p.ell(X,Y,1.6,1.6,0xffffff);p.set(5,5,0xffffff);p.set(6,5,0xffffff);p.set(5,6,0xffffff);}
+    if(n===9){p.ell(X,4.4,3.4,1.9,r.h);p.ell(X,4,2.8,1.2,r.l);for(let x=2;x<16;x++)if(p.get(x,10)>=0)p.set(x,10,r.d);}
+    if(n!==7&&n!==8&&n!==1)p.ell(6,6.2,1.3,1.1,0xffffff);put(ramp(c).x);}
   if(kind==='bagage'){p.poly([[2,6],[16,6],[16,15],[2,15]],(x,y)=>y===10?0x7a4322:x===5||x===12?0xffd23f:x<4?0xe09a5a:0xc9763a);p.line(6,5,6,3,0x7a4322);p.line(11,5,11,3,0x7a4322);p.line(6,3,11,3,0x7a4322);p.ell(9,12.5,1.6,1.4,0xf0453c);put(0x3a2010);}
   if(kind==='etincelle'){p.poly([[8.5,1],[10.2,7],[16,8.5],[10.2,10],[8.5,16],[6.8,10],[1,8.5],[6.8,7]],(x,y)=>Math.abs(x-8.5)+Math.abs(y-8.5)<4?0xffffff:0xffe27a);put(0xffc45a);}
   if(kind==='nuage'){for(const[x,y,r]of[[5,10,3.6],[9,8,4.6],[13,10,3.6]])p.ell(x,y,r,r*.8,0xffffff);for(let x=2;x<16;x++)if(p.get(x,12)>=0)p.set(x,12,0xcfe2ff);put(0x9fc0e8);}

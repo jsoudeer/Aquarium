@@ -19,6 +19,7 @@ export function makeCoach(G){
   const montre=o.montre=(g,ou,d=2.9)=>{if(!g)return;vue=ou;vueT=d;main.className=g;main.hidden=false;place();};
   function place(){const p=vue?.();if(!p){cacher();return;}main.style.transform=`translate(${p.x}px,${p.y}px)`;}
   const surL=l=>()=>live.get(l.f.id)===l?toPx(near.l===l?l.m.position:l.pos):null,surB=l=>()=>live.get(l.f.id)===l?toPx(l.need&&l.bub&&near.l!==l?l.bub.position:near.l===l?l.m.position:l.pos):null,sur3=f=>()=>{const p=f();return p&&toPx(p);};
+  o.tremie=()=>montre('tape',sur3(()=>anc.hopper()),3.4);
   /* ---- l'éponge ---- */
   const ep=$('eponge');ep.append(thumb(icon('eponge')));let epT=0,ax=0,ang=0;
   o.eponge=(x,y,dx=0)=>{if(ep.hidden){ep.hidden=false;ax=x;ang=0;}ang+=(Math.max(-1,Math.min(1,dx/14))*22-ang)*.4;ep.style.transform=`translate(${x}px,${y}px) rotate(${ang}deg)`;epT=.25;cacher();};
@@ -28,7 +29,7 @@ export function makeCoach(G){
   const e=()=>ESP[base(o.m.f.sp)];
   o.k=()=>o.m&&!fini?o.m.k:'';
   o.peut=f=>{if(!f||!f.adult||f.sp>=EVO||f.id<0)return false;const q=ESP[base(f.sp)];return(f.dc||0)<q.n&&!!ENVIES[q.k];};
-  o.lancer=l=>{if(!l||!o.peut(l.f)||G.jeu())return false;o.fin(true);const k=ESP[base(l.f.sp)].k;o.m={l,f:l.f,k,t:0,h:.6,p:0,long:['neige','habit','nuit','jeu'].includes(k),v:l.f.dc||0};fini=0;txt='';if(['envie','amour','faim'].includes(l.need))G.setNeed(l,null);
+  o.lancer=l=>{if(!l||!o.peut(l.f)||G.jeu())return false;o.fin(true);const k=ESP[base(l.f.sp)].k;o.m={l,f:l.f,k,t:0,h:.6,p:0,long:['neige','habit','nuit','jeu'].includes(k),v:l.f.dc||0};fini=0;txt='';if(['envie','amour','faim','jouer'].includes(l.need))G.setNeed(l,null);
     G.stopFollow();if(near.l&&(near.l!==l||!['calin','tour','guide'].includes(k)))G.leave(near.l);box.querySelector('span').replaceChildren(face(...vu(l.f)));prepare();snd.love();return true;};
   function prepare(){const m=o.m,k=m.k,l=m.l,s=S();
     if(['calin','tour','guide'].includes(k))G.visit(l,600);
@@ -40,7 +41,7 @@ export function makeCoach(G){
     else if(k==='surface')m.p=1.6;}
   // où poser la main pour l'envie en cours
   function cible(){const m=o.m,l=m.l;switch(m.k){case'toc':return sur3(()=>new V(.1,YB+(LEVEL-YB)*.5,D.z(1)));case'calin':case'tour':case'guide':return surL(l);case'repas':case'piment':case'gateau':case'petillant':return sur3(()=>anc.hopper());case'surface':return sur3(()=>new V(D.hole.x,D.hole.y,D.hole.z));
-    case'algue':return sur3(()=>G.dirt[0]?.o.position);case'piece':return sur3(()=>G.coins[0]?.g.position);case'paix':{const q=[...live.values()].find(l=>l.need==='bagarre');return q&&surB(q);}case'chaine':return sur3(()=>anc.dial());case'nuit':return S().night?null:sur3(()=>anc.lamp());case'tourbillon':case'deborde':return sur3(()=>new V(0,YB-.42,D.z(1.1)));}return null;}
+    case'algue':return sur3(()=>G.tacheVue()?.o.position);case'piece':return sur3(()=>G.coins[0]?.g.position);case'paix':{const q=[...live.values()].find(l=>l.need==='bagarre');return q&&surB(q);}case'chaine':return sur3(()=>anc.dial());case'nuit':return S().night?null:sur3(()=>anc.lamp());case'tourbillon':case'deborde':return sur3(()=>new V(0,YB-.42,D.z(1.1)));}return null;}
   const montrer=()=>{const c=cible();if(c)montre(ENVIES[o.m.k][0],c);};
   box.querySelector('.fait').onclick=()=>{const m=o.m;if(!m||fini)return;m.t=0;const k=m.k;if(k==='repas')G.feed(m.l);else if(['piment','gateau','petillant'].includes(k))G.friandise(k,m.f.id);else if(k==='jeu'||k==='habit'&&!m.f.hat)prepare();else{if(k==='nuit'&&!S().night)G.lampe();montrer();}};
   box.querySelector('.x').onclick=()=>{snd.blip();o.fin();};
@@ -53,16 +54,18 @@ export function makeCoach(G){
     // une envie oubliée se range toute seule : elle ne doit pas retenir le reste du bac
     if(v!==m.v||G.idle()<.3){m.v=v;m.t=0;}else if(!m.long&&(m.t+=dt)>45){o.fin();return;}
     if(m.p>0){m.p-=dt;G.penche(.62,dt);}
-    prep-=dt;if(prep<0){prep=1.4;if(m.k==='algue'&&!G.dirt.length)G.stain();if(m.k==='piece'&&G.coins.length<3)G.coin();if(m.k==='paix'&&![...live.values()].some(l=>l.need==='bagarre'))G.bagarre(m.l);if(['calin','tour','guide'].includes(m.k)&&near.l!==m.l&&!G.doigt())G.visit(m.l,600);}
+    prep-=dt;if(prep<0){prep=1.4;if(m.k==='algue'){if(!G.dirt.length)G.stain();else if(!G.tacheVue()&&!G.doigt())G.viser(G.dirt[0].face);}if(m.k==='piece'&&G.coins.length<3)G.coin();if(m.k==='paix'&&![...live.values()].some(l=>l.need==='bagarre'))G.bagarre(m.l);if(['calin','tour','guide'].includes(m.k)&&near.l!==m.l&&!G.doigt())G.visit(m.l,600);}
     if(G.idle()<.4&&m.k!=='nuit')m.h=4;m.h-=dt;if(m.h<0&&!G.doigt()){m.h=5.5;montrer();}}
   /* ---- le coup de pouce : si une demande reste sans réponse, la main montre où toucher ---- */
-  const ORDRE=['valise','triste','evo','union','faim','amour','bagarre','envie','chaine'];
+  const ORDRE=['valise','triste','evo','union','faim','amour','jouer','bagarre','envie','chaine'];
+  // un ventre vide se remplit à la trémie, le reste se règle sur le poisson
+  const ou=b=>b.need==='faim'||['triste','valise'].includes(b.need)&&vie.manque(b.f)==='v'?sur3(()=>anc.hopper()):surB(b);
   function besoinVisible(){const s=S();if(G.oeuf()){const p=G.oeuf();return['oeuf','tape',()=>p&&G.oeuf()];}
     let b=null,r=99;for(const l of live.values()){const i=ORDRE.indexOf(l.need);if(l.f.id>0&&i>=0&&i<r&&(l.bt||0)>1.5){r=i;b=l;}}
-    if(b&&r<4)return[b.need+b.f.id,'tape',surB(b)];
+    if(b&&r<4)return[b.need+b.f.id,'tape',ou(b)];
     const n=vie.nids.find(q=>vie.reste(q.n)<=0);if(n)return['nid','tape',sur3(()=>n.oe.position)];
-    if(G.dirt.length)return['algue','frotte',sur3(()=>G.dirt[0]?.o.position)];
-    return b?[b.need+b.f.id,'tape',surB(b)]:null;}
+    if(G.tacheVue())return['algue','frotte',sur3(()=>G.tacheVue()?.o.position)];
+    return b?[b.need+b.f.id,'tape',ou(b)]:null;}
   o.tick=dt=>{if(epT>0&&!G.doigt()&&(epT-=dt)<=0)o.pose();
     if(o.m)suivre(dt);
     if(vue){vueT-=dt;if(vueT<=0||G.doigt()||G.sheetOpen())cacher();else place();}

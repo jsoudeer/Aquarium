@@ -45,6 +45,10 @@ export const ESP=[
   E('espace','nuit',720,'passer 12 minutes lampe éteinte','Je passe devant le soleil jeudi. Regarde sans lunettes noires… non, avec.'),
   E('briques','chaine',20,'voir défiler 20 chaînes','Rien à la télé ici. Forcément, je n\'y suis plus.'),
 ];
+// points que chaque jauge perd par seconde de jeu, niveau où il réclame, et ce que chaque soin remplit
+export const PERTE={v:.19,c:.13,j:.105},SEUIL={v:48,c:44,j:38},EXIGE=[.5,1,1.7];
+const JAUGE={faim:'v',amour:'c',jouer:'j'},APPEL={v:'faim',c:'amour',j:'jouer'},TRISTE=40,VALISE=45,
+  GENRE={repas:{v:1},friandise:{v:1,j:.7},calin:{c:1,j:.3},guide:{j:1},tour:{j:1},jeu:{j:1},balle:{j:1},toc:{j:1},propre:{c:.5,j:.5},chaine:{c:1,j:1},union:{c:1,j:1},fete:{c:.6,j:1}};
 // secondes de bien-être pour évoluer, et vitesse à laquelle un petit grandit
 const DUREE={commun:2100,rare:4500,'légendaire':7800,'géant':8400,union:8400,doublon:10200,ultime:15000},AVANT={commun:1800,rare:3000,'légendaire':4500,'géant':4800,union:4500,doublon:5400,ultime:7200},POUSSE={commun:1,rare:.7,'légendaire':.5,'géant':.45,union:.5,doublon:.45,ultime:.35};
 const COUVE={commun:20,rare:40,'légendaire':60,'géant':80,union:90,doublon:120,ultime:240}; // minutes au nid
@@ -75,12 +79,16 @@ export function makeVie(G){
   o.aMotif=(b,m)=>!!((S().mot?.[b]|0)&bit(m));o.nMotifs=b=>{let n=S().mot?.[b]|0,k=0;for(;n;n>>=1)k+=n&1;return k;};
   o.carnet=()=>{const s=S();return s.owned.length+TOUTES.reduce((a,b)=>a+o.nMotifs(b),0);};o.carnetMax=NB*(2+MOK.length);
   o.vuEspece=sp=>{const s=S();if(s.owned.includes(sp))return false;s.owned.push(sp);o.xp(60);return true;};
-  /* ---- humeur ---- */
-  // le même soin répété sans arrêt fait de moins en moins d'effet
-  const soin=o.soin=(l,n,k,pause=20)=>{const f=l.f;if(f.id<0)return;const T=U.uT.value,s=l.sat??={};if(T<(s[k]||0))n*=.2;else s[k]=T+pause;const h0=f.h??70;f.h=clamp(h0+n*(h0<22?1.7:1.15-h0/125),0,100);
-    if((l.need==='triste'||l.need==='valise')&&f.h>=40){const v=l.need==='valise';G.setNeed(l,null);l.mal=0;l.joy=1.5;pop('heart',l.pos,5);snd.love();say(v?nom(f)+' défait sa valise. Il reste !':nom(f)+' retrouve le sourire',4);o.xp(v?12:5);G.save();}
-    else if(l.need==='valise'&&n>2)l.mal=Math.max(0,l.mal-9);};
-  const moins=(l,n)=>{const f=l.f;if(f.id>0)f.h=Math.max(0,(f.h??70)-n*(.3+(f.h??70)/110));};
+  /* ---- trois jauges : le ventre, le cœur, le jeu. L'humeur les suit, et la plus basse pèse le plus ---- */
+  const neuf=o.jauges=f=>{for(const g of'vcj')f[g]??=f.h??78;return f;};
+  const cible=o.cible=f=>{neuf(f);return clamp(.5*Math.min(f.v,f.c,f.j)+(f.v+f.c+f.j)/6+(aime(f)?5:0)-3*Math.min(3,G.dirt.length),0,100);};
+  // n : points gagnés ; k : le genre de soin, qui remplit une jauge ou plusieurs
+  const soin=o.soin=(l,n,k)=>{const f=l.f;if(f.id<0)return;neuf(f);f.h??=70;const w=GENRE[k]||{c:1};for(const g in w)f[g]=clamp(f[g]+n*w[g],0,100);const T=cible(f);if(T>f.h)f.h+=(T-f.h)*.3;
+    const g=JAUGE[l.need];if(g&&f[g]>=SEUIL[g]+24){G.setNeed(l,null);l.calme=8;l.joy=1.2;G.gain(4);o.xp(1);pop('heart',l.pos,3);G.save();}
+    if(l.need==='triste'||l.need==='valise'){if(T>=40||f.v+f.c+f.j>=140){const v=l.need==='valise';f.h=Math.max(f.h,40);G.setNeed(l,null);l.mal=0;l.calme=12;l.joy=1.5;pop('heart',l.pos,5);snd.love();say(v?nom(f)+' défait sa valise. Il reste !':nom(f)+' retrouve le sourire',4);o.xp(v?12:5);G.save();}
+      else if(l.need==='valise')l.mal=Math.max(0,l.mal-2.5);}};
+  // ce qui lui manque le plus en ce moment
+  o.manque=f=>{neuf(f);return'vcj'.split('').sort((a,b)=>f[a]-SEUIL[a]-(f[b]-SEUIL[b]))[0];};
   // un geste utile au déclic d'une espèce ; sans poisson précisé, tout le bac en profite
   const fait=o.fait=(k,l,n=1)=>{for(const q of l?[l]:vifs()){const f=q.f,e=ESP[base(f.sp)];if(f.id<0||f.sp>=EVO||!f.adult||e.k!==k)continue;const a=f.dc||0;if(a>=e.n)continue;f.dc=Math.min(e.n,a+n);G.compte(q,e,a,f.dc);
     // chaque geste réussi fait aussi monter le bonheur : l'enfant voit que ça sert
@@ -140,7 +148,7 @@ export function makeVie(G){
     const pas=(l,s)=>(q,dt)=>{const k=smooth(0,1.3,t),e=smooth(1.3,5.2,t),w=s*Math.PI/2+e*TAU*2.4,r=lerp(r1*1.5,r1*.72,e),X=c.x+Math.sin(w)*r,Y=c.y+Math.cos(w*.5)*.1*s,Z=c.z+Math.cos(w)*r*.35,p0=s>0?pb:pa,x0=q.pos.x,y0=q.pos.y;q.pos.set(lerp(p0.x,X,k),lerp(p0.y,Y,k),lerp(p0.z,Z,k));q.vel.set((q.pos.x-x0)/Math.max(dt,.001),(q.pos.y-y0)/Math.max(dt,.001),0).clampLength(0,2);q.libre=SPECIES[q.f.sp].m==='crab';if(t>4.6)q.joy=.3;};
     a.ctrl=pas(a,-1);b.ctrl=pas(b,1);o.cadre={p:c,z:D.n>1?1.75:1.35};say(`${nom(a.f)} et ${nom(b.f)} s'unissent`,5);[523,659,784,988,1047].forEach((f,i)=>tone(f,f,.3,'triangle',.07,i*.24));
     const fin=()=>{if(fini)return;fini=true;a.ctrl=b.ctrl=null;a.libre=b.libre=false;const s=S(),[sp,e]=enfant(a.f,b.f);s.liens[cle(a.f.id,b.f.id)]=35;a.f.rp=b.f.rp=1500;s.unions=(s.unions|0)+1;const kd=[base(a.f.sp),base(b.f.sp)].sort((x,y)=>x-y).join('+'),inedit=!(s.duos??={})[kd];s.duos[kd]=1;
-      (s.nids??=[]).push({sp,e,t0:now(),d:COUVE[SPECIES[sp].r]*60000*(s.unions===1?.1:1)});o.poserNids();for(const x of[a,b])soin(x,25,'union',1);fait('union');o.xp(inedit?30:12);for(const x of[a,b]){G.love(x.f,10);}G.save();
+      (s.nids??=[]).push({sp,e,t0:now(),d:COUVE[SPECIES[sp].r]*60000*(s.unions===1?.1:1)});o.poserNids();for(const x of[a,b])soin(x,60,'union');fait('union');o.xp(inedit?30:12);for(const x of[a,b]){G.love(x.f,10);}G.save();
       dire(s.unions===1?'Leur premier œuf est au nid, au fond du bac. Caresse-le pour le réchauffer':`Un œuf au nid ! Éclosion dans ${o.duree(o.reste(s.nids[s.nids.length-1]))}`,5.5);};
     o.sc={k:'union',fin,tick(dt){t+=dt;if((n-=dt)<0){n=t>4.6?.07:.22;pop('heart',G.tmpv.copy(c).add(new V(rand(-.3,.3),rand(-.2,.3),.1)),1,rand(.1,.18));}if(t-dt<4.7&&t>=4.7){a.mat.uniforms.flash.value=b.mat.uniforms.flash.value=2;snd.win();buzz([30,40,60]);pop('heart',c,10,.2);pop('etincelle',c,8,.16);}if(t>6.2){fin();return true;}}};};
   o.evoluer=l=>{if(o.sc||!o.pretEvo(l.f))return;const f=l.f,av=nom(f),de=f.sp,vers=f.sp+EVO;G.setNeed(l,null);l.wake=9;l.trick=null;l.rest=0;if(G.near.l)G.leave(G.near.l);const c=centre(),p0=l.pos.clone(),cr=SPECIES[de].m==='crab';c.z=D.z(.55);let t=0,cur=de,fini=false,n=0;ecarter(l);G.prepare(f,vers);
@@ -148,7 +156,7 @@ export function makeVie(G){
       // la silhouette hésite entre les deux formes, de plus en plus vite
       const v=t<1.8?de:t>=4.2?vers:Math.sin((t-1.8)*(3+(t-1.8)*5.5))>0?vers:de;if(v!==cur){cur=v;G.costume(q,v);if(t<4.2)tone(400+t*160,500+t*220,.06,'square',.03);}};
     o.cadre={p:c,z:D.n>1?2.1:1.6};say('Oh ! '+av+' évolue…',4.5);tone(180,900,3.2,'sine',.06,1);
-    const fin=()=>{if(fini)return;fini=true;l.ctrl=null;l.libre=false;l.kx=l.ky=1;l.eclat=0;f.sp=vers;f.ep=0;f.dc=0;f.h=100;G.costume(l,vers);G.redress(f);const neuf=o.vuEspece(vers);G.gain(60);o.xp(neuf?0:20);S().evos=(S().evos|0)+1;if(live.has(f.id)){l.joy=2;G.spotIn(l.goal);}G.save();};
+    const fin=()=>{if(fini)return;fini=true;l.ctrl=null;l.libre=false;l.kx=l.ky=1;l.eclat=0;f.sp=vers;f.ep=0;f.dc=0;f.h=f.v=f.c=f.j=100;G.costume(l,vers);G.redress(f);const neuf=o.vuEspece(vers);G.gain(60);o.xp(neuf?0:20);S().evos=(S().evos|0)+1;if(live.has(f.id)){l.joy=2;G.spotIn(l.goal);}G.save();};
     o.sc={k:'evo',fin,tick(dt){t+=dt;if((n-=dt)<0&&t>1.2&&t<4.2){n=.16;const a=rand(0,TAU);pop('etincelle',G.tmpv.set(c.x+Math.cos(a)*.5,c.y+Math.sin(a)*.4,c.z),1,.12);}if(t-dt<4.2&&t>=4.2){f.sp=vers;snd.win();buzz([40,30,40,30,120]);pop('star',c,9,.2);pop('etincelle',c,9,.18);G.ring(c.clone(),new V(0,0,1));say(f.nom?`${f.nom} devient ${SPECIES[vers].n} !`:`${SPECIES[de].n} devient ${SPECIES[vers].n} ! +60 pièces`,5.5);}if(t>7.2){fin();return true;}}};};
 
   /* ---- départs : un par espèce ---- */
@@ -202,53 +210,59 @@ export function makeVie(G){
     o.sc={k:'depart',fin,tick(){if(!live.has(f.id)||l.dp.fin){fin();return true;}}};};
   /* ---- retour ---- */
   const RET=240;o.RET=RET;
-  o.revenir=q=>{const s=S(),f=q.f;s.loin=s.loin.filter(x=>x!==q);f.h=62;f.shown=false;s.fish.push(f);if((SPECIES[f.sp].lv||1)<=D.n&&s.fish.filter(x=>x.shown).length<D.places){f.shown=true;G.spawn(f,new V(D.hole.x,LEVEL-.3,D.hole.z));const l=live.get(f.id);l.joy=3;l.vel.set(0,-1.6,0);l.wait=4;fxs.spill(.4);snd.plop();pop('heart',l.pos,6);}G.gain(30);o.xp(25);snd.win();say(nom(f)+' est de retour, avec 30 pièces de souvenir !',5.5);G.sync();G.save();};
+  o.revenir=q=>{const s=S(),f=q.f;s.loin=s.loin.filter(x=>x!==q);f.h=f.v=f.c=f.j=72;f.shown=false;s.fish.push(f);if((SPECIES[f.sp].lv||1)<=D.n&&s.fish.filter(x=>x.shown).length<D.places){f.shown=true;G.spawn(f,new V(D.hole.x,LEVEL-.3,D.hole.z));const l=live.get(f.id);l.joy=3;l.vel.set(0,-1.6,0);l.wait=4;fxs.spill(.4);snd.plop();pop('heart',l.pos,6);}G.gain(30);o.xp(25);snd.win();say(nom(f)+' est de retour, avec 30 pièces de souvenir !',5.5);G.sync();G.save();};
   o.bouteille=q=>{q.ret=Math.max(q.ret,RET-12);say('La bouteille est partie. '+nom(q.f)+' arrive',4);};
 
   /* ---- étoiles : un doublon renforce son jumeau ---- */
   o.jumeaux=f=>S().fish.filter(x=>x!==f&&base(x.sp)===base(f.sp));
-  o.fusionner=(f,d)=>{const s=S();f.et=Math.min(5,(f.et||0)+1+(d.et||0));if(d.sp>=EVO&&f.sp<EVO){f.sp=d.sp;f.adult=true;f.love=100;}if(!f.adult&&d.adult){f.adult=true;f.love=100;}f.ep=Math.max(f.ep||0,d.ep||0);f.dc=Math.max(f.dc||0,d.dc||0);if(!genes(f.g).m&&genes(d.g).m)f.g=d.g;f.h=100;s.fish=s.fish.filter(x=>x!==d);if(s.rap?.includes(d.id))s.rap=null;G.redress(f);G.sync();const l=live.get(f.id);if(l){G.costume(l,f.sp);pop('star',l.pos,7,.2);l.mat.uniforms.flash.value=2.4;l.joy=2;}snd.win();o.xp(15);G.save();};
+  o.fusionner=(f,d)=>{const s=S();f.et=Math.min(5,(f.et||0)+1+(d.et||0));if(d.sp>=EVO&&f.sp<EVO){f.sp=d.sp;f.adult=true;f.love=100;}if(!f.adult&&d.adult){f.adult=true;f.love=100;}f.ep=Math.max(f.ep||0,d.ep||0);f.dc=Math.max(f.dc||0,d.dc||0);if(!genes(f.g).m&&genes(d.g).m)f.g=d.g;f.h=f.v=f.c=f.j=100;s.fish=s.fish.filter(x=>x!==d);if(s.rap?.includes(d.id))s.rap=null;G.redress(f);G.sync();const l=live.get(f.id);if(l){G.costume(l,f.sp);pop('star',l.pos,7,.2);l.mat.uniforms.flash.value=2.4;l.joy=2;}snd.win();o.xp(15);G.save();};
   o.confier=f=>{const s=S(),n=15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);s.fish=s.fish.filter(x=>x!==f);if(s.rap?.includes(f.id))s.rap=null;G.gain(n);G.sync();G.save();return n;};o.prix=f=>15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);
 
-  /* ---- besoins ---- */
-  const LIB={faim:['a faim','Nourris-le avec la trémie'],amour:['veut un câlin','touche-le'],chaine:['voudrait voir',''],};
-  o.besoin=(l,dt,all)=>{const f=l.f;if(o.sc||fxs.state)return;const actif=G.idle()<120&&!G.sheetOpen(),N=all.length;
-    // pendant une envie, on laisse l'enfant à ce qu'il fait : personne ne réclame rien
-    const M=G.enEnvie();if(!l.need&&M&&(M.f===f||!M.long))return;
-    if(!l.need&&actif&&(l.next-=dt)<0){
-      if(all.reduce((n,q)=>n+(!!q.need&&q.need!=='bagarre'?1:q.need?.5:0),0)>=2+D.n){l.next=rand(4,9);return;}
-      const veut=!G.enEnvie()&&f.adult&&f.sp<EVO&&(f.dc||0)<ESP[f.sp].n&&!['jour','union','paix'].includes(ESP[f.sp].k)&&(f.ep||0)>besoinEp(f.sp)*.2&&!all.some(q=>q.need==='envie');if(veut&&Math.random()<((f.ep||0)>=besoinEp(f.sp)?.5:.22)){G.setNeed(l,'envie');say(`${nom(f)} a une envie : touche sa bulle`,4.5);return;}
-      const r=Math.random(),crab=SPECIES[f.sp].m==='crab',mate=!crab&&all.find(q=>q!==l&&!q.need&&!q.off&&M?.f!==q.f&&SPECIES[q.f.sp].m!=='crab'&&o.lien(f,q.f)<60);
-      if(r<.17&&mate){G.setNeed(l,'bagarre');G.setNeed(mate,'bagarre');l.foe=mate;mate.foe=l;say(`${nom(f)} et ${nom(mate.f)} se chamaillent : touche-les pour les séparer`,4.5);}
-      else if(r<.27&&!aime(f)&&f.adult){G.setNeed(l,'chaine');say(`${nom(f)} voudrait voir ${G.chaineNom(ESP[base(f.sp)].ch)}`,4.5);}
-      else{G.setNeed(l,r<.66?'faim':'amour');say(nom(f)+(l.need==='faim'?' a faim : touche-le, ou la trémie':' veut un câlin : touche-le'),4);}}
-    if(l.need&&!['triste','valise'].includes(l.need)&&actif&&(l.age+=dt)>(l.need==='envie'?45:110)){const k=l.need;G.setNeed(l,null);if(k==='bagarre')moins(l,6);else if(k==='faim'||k==='amour'){moins(l,17);if(humeur(f)>0&&f.h<45)dire(nom(f)+' se sent un peu oublié',3);}else if(k==='chaine')moins(l,3);}};
+  /* ---- besoins : une bulle dit ce qui manque, elle reste tant que la jauge n'est pas remontée ---- */
+  let parle=0,capT=40;const dit=(t,d=4)=>{if(parle<=0&&G.libreMsg()){parle=22;say(t,d);}};
+  const MANQUE={v:'il a le ventre vide, verse-lui à manger',c:'il manque de câlins, caresse-le',j:'il s\'ennuie, joue avec lui'};
+  function besoins(L){const s=S(),M=G.enEnvie(),max=2+Math.round(D.n*1.4);parle--;let n=L.filter(l=>l.need&&l.need!=='bagarre').length;const C=[];
+    for(const l of L){const f=l.f;if((l.calme=(l.calme||0)-1)>0||l.need||l.ctrl||l.off||M&&(M.f===f||!M.long))continue;const g=o.manque(f),m=SEUIL[g]-f[g];if(m>0)C.push([m,l,g]);}
+    C.sort((a,b)=>b[0]-a[0]);for(const[,l,g]of C){if(n>=max)break;n++;G.setNeed(l,APPEL[g]);const q=nom(l.f);dit(g==='v'?`${q} a faim : verse des granulés avec la trémie`:g==='c'?`${q} veut des câlins : caresse-le`:`${q} s'ennuie : touche sa bulle pour lui lancer une balle`);}
+    // les caprices : une chamaillerie, l'envie d'une autre chaîne, ou le petit geste qui mène à l'évolution
+    if((capT-=1)<0){capT=rand(38,80);const A=L.filter(l=>!l.need&&!l.ctrl&&!l.off&&!(M&&M.f===l.f)),r=Math.random();if(!A.length||n>=max)return;
+      const V0=!M&&!L.some(l=>l.need==='envie')?A.filter(l=>{const f=l.f,e=ESP[f.sp];return f.adult&&f.sp<EVO&&(f.dc||0)<e.n&&!['jour','union','paix'].includes(e.k)&&(f.ep||0)>besoinEp(f.sp)*.2;}):[];
+      if(V0.length&&r<.42){const l=pick(V0);G.setNeed(l,'envie');say(`${nom(l.f)} a une envie : touche sa bulle`,4.5);return;}
+      const N=A.filter(l=>SPECIES[l.f.sp].m!=='crab');if(N.length>1&&r<.74){const l=pick(N),q=N.find(q=>q!==l&&o.lien(l.f,q.f)<60);if(q){G.setNeed(l,'bagarre');G.setNeed(q,'bagarre');l.foe=q;q.foe=l;say(`${nom(l.f)} et ${nom(q.f)} se chamaillent : toque à la vitre`,4.5);return;}}
+      const K=A.filter(l=>l.f.adult&&!aime(l.f)&&G.ouvert(ESP[base(l.f.sp)].ch));if(K.length){const l=pick(K);G.setNeed(l,'chaine');say(`${nom(l.f)} voudrait voir ${G.chaineNom(ESP[base(l.f.sp)].ch)}`,4.5);}}
+    for(const l of L){if(!l.need)continue;l.age++;if(l.need==='bagarre'){l.f.c=Math.max(0,neuf(l.f).c-.5);if(l.age>70)G.setNeed(l,null);}else if(l.need==='chaine'&&l.age>90||l.need==='envie'&&l.age>45)G.setNeed(l,null);}}
   // réponse à un toucher : vrai si la bulle a été traitée ici
   // une seule règle à retenir : toucher la bulle répond à la demande, quelle qu'elle soit
   o.toucher=l=>{switch(l.need){case'evo':o.evoluer(l);return true;case'union':o.unir(l);return true;case'envie':G.envie(l);return true;
-    case'faim':l.joy=.6;tone(520,760,.12,'triangle',.08);buzz(8);G.feed(l);return true;
+    // le caresser ne remplit pas le ventre : la main montre la trémie, à l'enfant de verser
+    case'faim':G.montreFaim(l);return false;case'jouer':G.balle(l);return true;
     case'bagarre':G.calmer(l);return true;
     case'chaine':{const k=ESP[base(l.f.sp)].ch;if(k===G.skin())return false;G.channel(k);return true;}}return false;};
-  o.vuChaine=()=>{for(const l of vifs())if(l.need==='chaine'&&aime(l.f)){G.setNeed(l,null);soin(l,22,'chaine',60);G.gain(8);l.joy=1.6;pop('heart',l.pos,4);say(nom(l.f)+' est ravi : c\'est sa chaîne préférée. +8 pièces',4);}fait('chaine');};
+  o.vuChaine=()=>{for(const l of vifs())if(l.need==='chaine'&&aime(l.f)){G.setNeed(l,null);soin(l,40,'chaine');G.gain(8);l.joy=1.6;pop('heart',l.pos,4);say(nom(l.f)+' est ravi : c\'est sa chaîne préférée. +8 pièces',4);}fait('chaine');};
 
   /* ---- le temps qui passe, une fois par seconde ---- */
   let acc=0,cadeauT=200;const jourDe=()=>new Date(now()).toDateString();
-  function seconde(){const s=S();premiere=!s.evos;const actif=G.idle()<120&&!G.sheetOpen(),nuit=G.nuit()>.5,sale=G.dirt.length,ob=Math.min(3,Object.values(s.obj||{}).filter(v=>v===true).length),L=vifs(),j=jourDe(),neige=G.skin()==='noel'||s.obj?.neige===true;
+  function seconde(){const s=S();premiere=!s.evos;const actif=G.idle()<120&&!G.sheetOpen(),nuit=G.nuit()>.5,pose=G.pose(),ob=Math.min(3,Object.values(s.obj||{}).filter(v=>v===true).length),L=vifs(),j=jourDe(),neige=G.skin()==='noel'||s.obj?.neige===true;
     if(o.sc||fxs.state)return;
-    for(const l of L){const f=l.f;f.h??=70;if(f.jr!==j){f.jr=j;fait('jour',l);}
-      let d=0;if(actif&&!nuit)d-=1/40*(1-.1*(f.et||0))+sale/260;if(aime(f))d+=1/60;if(nuit)d+=1/80;d+=ob/420;if(f.h<82||d<0)f.h=clamp(f.h+d,0,100);
-      if(nuit)fait('nuit',l);if(neige)fait('neige',l);if(f.hat)fait('habit',l);if(G.lure()&&(G.near.l===l||l.pos.distanceTo(G.lure())<1)){fait('guide',l);if(Math.random()<.35)soin(l,1.6,'guide',2);}
+    // un grand bac laisse un peu plus de répit à chacun, sinon on ne ferait que courir
+    const N=L.length,foule=(N>6?(6/N)**.55:1)*EXIGE[s.exi??1]*(pose?.12:1);
+    for(const l of L){const f=neuf(l.f);f.h??=70;if(f.jr!==j){f.jr=j;fait('jour',l);}
+      if(actif&&!nuit)for(const g of'vcj'){const bas=pose?46:0;if(f[g]>bas)f[g]=Math.max(bas,f[g]-PERTE[g]*foule*(aime(f)?.8:1)*(f.adult?1:.8)*(1-.05*(f.et||0))*(g==='j'?1-.12*ob:1));}
+      if(nuit)for(const g of'cj')f[g]=Math.min(80,Math.max(f[g],f[g]+.05));
+      const T=cible(f);f.h=clamp(f.h+clamp(T-f.h,-.7,1.4),0,100);
+      if(nuit)fait('nuit',l);if(neige)fait('neige',l);if(f.hat)fait('habit',l);if(G.lure()&&(G.near.l===l||l.pos.distanceTo(G.lure())<1)){fait('guide',l);soin(l,3,'guide');}
       if(f.rp>0)f.rp--;
-      if(f.adult&&f.h>=60){const v=(f.h>=85?1.5:1)*(aime(f)?1.25:1)*(actif?1:.4)*(nuit?.6:1);if(f.sp<EVO){{const b=besoinEp(f.sp),e=ESP[f.sp];if((f.ep||0)<b)f.ep=(f.ep||0)+v;else if((f.dc||0)<e.n&&!l.dit&&!l.need&&!G.enEnvie()&&!L.some(q=>q.need==='envie')){l.dit=1;if(['jour','union'].includes(e.k))dire(`${nom(f)} est assez heureux pour évoluer. Il lui reste à ${e.d}`,6);else{G.setNeed(l,'envie');say(`${nom(f)} est presque prêt à évoluer : touche sa bulle`,6);}}}}
+      if(f.adult&&f.h>=55){const v=(f.h>=82?1.5:1)*(aime(f)?1.35:1)*(actif?1:.4)*(nuit?.6:1);if(f.sp<EVO){{const b=besoinEp(f.sp),e=ESP[f.sp];if((f.ep||0)<b)f.ep=(f.ep||0)+v;else if((f.dc||0)<e.n&&!l.dit&&!l.need&&!G.enEnvie()&&!L.some(q=>q.need==='envie')){l.dit=1;if(['jour','union'].includes(e.k))dire(`${nom(f)} est assez heureux pour évoluer. Il lui reste à ${e.d}`,6);else{G.setNeed(l,'envie');say(`${nom(f)} est presque prêt à évoluer : touche sa bulle`,6);}}}}
         // les évolués heureux font des cadeaux
         else if((l.cad=(l.cad??rand(120,420))-v)<0){l.cad=rand(300,480);const n=6+2*(f.et||0);G.gain(n);pop('coin',l.pos,2,.13);snd.coin();l.joy=1;}}
-      if(!l.need&&!l.ctrl&&!nuit&&o.pretEvo(f)&&!G.near.l){G.setNeed(l,'evo');snd.love();say(`Quelque chose se prépare : touche ${nom(f)} !`,6);}
-      // tristesse, valise, départ : seulement pendant qu'on joue
-      const peut=s.fish.length>2&&L.length>1;
-      if(f.h<22&&!l.need&&actif&&!nuit){G.setNeed(l,'triste');l.mal=0;l.rest=0;snd.triste();say(`${nom(f)} est triste, il se sent délaissé. Un repas, un câlin ?`,5.5);}
-      if((l.need==='triste'||l.need==='valise')&&actif){l.mal=(l.mal||0)+1;if(f.h>=40){G.setNeed(l,null);l.mal=0;}
-        else if(l.need==='triste'&&l.mal>75&&peut){G.setNeed(l,'valise');l.mal=0;snd.triste();buzz([60,60,60]);say(`${nom(f)} fait sa valise ! Vite, occupe-toi de lui`,6);}
-        else if(l.need==='valise'&&l.mal>60){if(peut&&!o.sc&&!G.near.l){o.partir(l);return;}if(!peut){G.setNeed(l,'triste');l.mal=0;}}}}
+      if((!l.need||JAUGE[l.need])&&!l.ctrl&&!nuit&&f.h>=40&&o.pretEvo(f)&&!G.near.l){G.setNeed(l,'evo');snd.love();say(`Quelque chose se prépare : touche ${nom(f)} !`,6);}
+      // tristesse, valise, départ : seulement pendant qu'on joue, jamais en ton absence
+      const peut=s.fish.length>2&&N>1&&!pose;
+      if(f.h<22&&T<30&&!['triste','valise','evo','union'].includes(l.need)&&!l.ctrl&&actif&&!nuit){G.setNeed(l,'triste');l.mal=0;l.rest=0;snd.triste();say(`${nom(f)} est triste : ${MANQUE[o.manque(f)]}`,5.5);}
+      if((l.need==='triste'||l.need==='valise')&&actif&&!nuit){l.mal=(l.mal||0)+1;
+        if(l.need==='triste'&&l.mal>TRISTE&&peut&&!L.some(q=>q.need==='valise')){G.setNeed(l,'valise');l.mal=0;snd.triste();buzz([60,60,60]);say(`${nom(f)} fait sa valise ! ${MANQUE[o.manque(f)][0].toUpperCase()+MANQUE[o.manque(f)].slice(1)}`,6);}
+        else if(l.need==='valise'&&l.mal>VALISE){if(peut&&!o.sc&&!G.near.l){o.partir(l);return;}if(!peut){G.setNeed(l,'triste');l.mal=0;}}}}
+    if(actif&&!nuit&&!pose)besoins(L);
     if(!nuit){liens(actif);if((demT-=1)<0){demT=6;demande();}}
     // ceux qui sont partis pensent à revenir quand le bac est heureux, plus vite sur leur chaîne
     const moy=L.reduce((a,l)=>a+l.f.h,0)/(L.length||1);for(const q of[...(s.loin||[])]){if(!q.lu&&now()-q.t0>60000&&!q.dit){q.dit=true;dire('Une carte postale de '+nom(q.f)+' est arrivée',4.5);snd.love();}q.ret+=(ESP[base(q.f.sp)].ch===G.skin()?3:0)+(moy>=65?1:0);if(q.ret>=RET&&q.dit){o.revenir(q);return;}}
@@ -260,11 +274,11 @@ export function makeVie(G){
     if(file.length&&!G.jeu()&&!fxs.state&&!o.sc&&(fileT-=dt)<0&&G.libreMsg()){const[t,d]=file.shift();say(t,d);fileT=d+.3;}
     const on=!G.jeu();for(const q of nids){q.nid.visible=q.oe.visible=on;const pret=o.reste(q.n)<=0;q.w=Math.max(0,q.w-dt*1.6);const h=pret?Math.abs(Math.sin(T*5))*.07:0;q.oe.position.y=q.p.y+.2+h;q.oe.material.rotation=Math.sin(T*(pret?14:26))*(pret?.12:.22*q.w);q.oe.scale.setScalar(.36*(1+.03*Math.sin(T*2+q.p.x)));}
     // alerte : la valise est bouclée dans…
-    const v=on&&!o.sc?vifs().find(l=>l.need==='valise'):null;G.alerte(v,v?Math.max(1,Math.ceil(60-v.mal)):0);};
+    const v=on&&!o.sc?vifs().find(l=>l.need==='valise'):null;G.alerte(v,v?Math.max(1,Math.ceil(VALISE-v.mal)):0);};
   /* ---- au retour du joueur ---- */
-  o.reveil=()=>{const s=S();premiere=!s.evos;if(!s.nv)for(const f of s.fish)if(f.ep){const r=SPECIES[base(f.sp)].r;f.ep*=DUREE[r]/AVANT[r];}const t=now()-(s.vu||now()),h=t/36e5;for(const f of s.fish){f.h??=75;if(!f.shown)continue;if(t>6e4){if(f.h>=60&&f.adult&&f.sp<EVO)f.ep=Math.min(besoinEp(f.sp),(f.ep||0)+Math.min(t/1000,5400)*.1);f.h=Math.max(Math.min(f.h,38),f.h-Math.min(34,h*1.8));if(f.rp>0)f.rp=Math.max(0,f.rp-t/2000);}}
+  o.reveil=()=>{const s=S();premiere=!s.evos;if(!s.nv)for(const f of s.fish)if(f.ep){const r=SPECIES[base(f.sp)].r;f.ep*=DUREE[r]/AVANT[r];}const t=now()-(s.vu||now()),h=t/36e5;for(const f of s.fish){f.h??=75;if(!f.shown)continue;if(t>6e4){if(f.h>=60&&f.adult&&f.sp<EVO)f.ep=Math.min(besoinEp(f.sp),(f.ep||0)+Math.min(t/1000,5400)*.1);neuf(f);f.v=Math.max(Math.min(f.v,36),f.v-h*14);f.c=Math.max(Math.min(f.c,46),f.c-h*7);f.j=Math.max(Math.min(f.j,46),f.j-h*7);f.h=Math.max(Math.min(f.h,42),cible(f));if(f.rp>0)f.rp=Math.max(0,f.rp-t/2000);}}
     // la réserve se repose
-    for(const f of s.fish)if(!f.shown)f.h=Math.max(f.h,Math.min(75,f.h+h*4));
+    for(const f of s.fish)if(!f.shown){neuf(f);for(const g of'vcj')f[g]=Math.max(f[g],Math.min(75,f[g]+h*8));f.h=Math.max(f.h,Math.min(75,f.h+h*4));}
     for(const q of s.loin||[])if(!q.dit){q.dit=true;}
     const a=new Set(s.fish.map(f=>f.id));for(const k in s.liens||{})if(!k.split('-').every(i=>a.has(+i)))delete s.liens[k];
     for(const f of s.fish)o.vuMotif(f,true);file.length=0;};

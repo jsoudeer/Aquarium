@@ -22,7 +22,7 @@ export function makeFx({tank,scene,U,snd,tone,hiss,buzz,burstAt}){
   function spill(k,dir=0){const h=D.hole,p=new V();lost=Math.min(.2,lost+.03+.05*k);wet=Math.min(1,wet+.3+.35*k);
     for(let i=0,n=Math.round(26+72*k);i<n;i++){const a=rnd(0,TAU),r=h.r*Math.sqrt(Math.random())*.8;p.set(h.x+Math.cos(a)*r,h.y,h.z+Math.sin(a)*r);tank.localToWorld(p);drop(p,rnd(-.8,.8)+dir*rnd(.2,1.5),rnd(1.5,2.6+2.1*k),rnd(-.4,1.1),rnd(.022,.066)*(1+.35*k),i*.004);}
     for(let i=0,n=Math.round(12+20*k);i<n;i++){p.set(h.x+rnd(-.05,.05),h.y-.02,h.z+h.r);drop(p,0,0,rnd(.9,1.6),rnd(.03,.055),.08+i*.04,1);}
-    hiss(.55,620,.16+.16*k);for(let i=0;i<4;i++)tone(rnd(420,700),rnd(120,220),.12,'sine',.07,.25+i*.09);buzz([25,30,45]);}
+    snd.deborde(k);buzz([25,30,45]);}
   // ---- l'œuf dans son sachet
   const smoothR=y=>{const b=y>-.545&&y<.36?.44*Math.pow(Math.max(0,1-Math.pow(Math.abs((y+.1)/(y<-.1?.445:.46)),2.5)),.44):0,n=y<.36?0:y<.47?lerp(.075,.055,(y-.36)/.11):y<.55?.055+.045*Math.sin((y-.47)/.08*Math.PI):lerp(.055,.2,(y-.55)/.2);return Math.max(b,n,y>.2&&y<.4?lerp(.2,.075,(y-.2)/.2):0);};
   const skinBag=(y0,y1,s)=>surf(56,40,(u,v,o)=>{const y=lerp(y0,y1,v),a=u*TAU,r=smoothR(y)*s,c=Math.cos(a),fold=1+smooth(.02,.4,y)*(.09*Math.cos(a*7)+.05*Math.cos(a*11+1)),k=Math.exp(-Math.pow((y+.45)/.1,2))*.13*Math.pow(Math.abs(c),3);o.set(c*(r*fold+k*s),y,Math.sin(a)*r*fold*.86);},true);
@@ -47,12 +47,12 @@ export function makeFx({tank,scene,U,snd,tone,hiss,buzz,burstAt}){
   const f={get lost(){return lost;},get state(){return st;},get up(){return st?1:0;},spill,drop,run,
     size:S,mid,pos:o=>o.copy(root.position).add(q.set(Math.sin(hang.rotation.z)*2.4,-(1-Math.cos(hang.rotation.z))*2.4+hang.userData.dy,0)),
     // egg : l'image de l'œuf ; rar : rareté ; quick : déjà là au chargement
-    show(egg,rar,quick){st={k:'sac',egg,rar,t:0};root.visible=true;hang.visible=bag.visible=true;hang.userData.dy=quick?0:3.4;hang.userData.v=0;hang.rotation.z=quick?.05:.32;st.w=0;st.sv=0;jig.sq.value=0;const c=TON[rar];rays.material.color.set(c);glow.material.color.set(c);flash.material.color.set(0xffffff);egg.scale.setScalar(.56);egg.center.set(.5,.5);egg.material.depthTest=true;egg.renderOrder=17;egg.position.set(0,-.17,0);hang.add(egg);if(!quick){tone(900,240,.5,'sine',.07);hiss(.3,1800,.06);}},
-    poke(k){st.sv+=5.5+k;st.w+=(Math.random()<.5?-1:1)*(1.1+k*.35);f.pos(up);hiss(.12,3200,.12);for(let i=0;i<k*3;i++)drop(up,rnd(-.7,.7),rnd(-.2,.9),rnd(.2,.8),rnd(.012,.024));},
+    show(egg,rar,quick){st={k:'sac',egg,rar,t:0};root.visible=true;hang.visible=bag.visible=true;hang.userData.dy=quick?0:3.4;hang.userData.v=0;hang.rotation.z=quick?.05:.32;st.w=0;st.sv=0;jig.sq.value=0;const c=TON[rar];rays.material.color.set(c);glow.material.color.set(c);flash.material.color.set(0xffffff);egg.scale.setScalar(.56);egg.center.set(.5,.5);egg.material.depthTest=true;egg.renderOrder=17;egg.position.set(0,-.17,0);hang.add(egg);if(!quick)snd.bulles(4);},
+    poke(k){st.sv+=5.5+k;st.w+=(Math.random()<.5?-1:1)*(1.1+k*.35);f.pos(up);snd.froisse();for(let i=0;i<k*3;i++)drop(up,rnd(-.7,.7),rnd(-.2,.9),rnd(.2,.8),rnd(.012,.024));},
     burst(fish){f.pos(up);st={...st,k:'oeuf',t:0,fish,from:up.clone(),mid:up.clone()};bag.visible=false;st.egg.scale.setScalar(.62);
       for(const a of SH){a.p.copy(up).add(q.set(rnd(-.5,.5),rnd(-.6,.6),rnd(0,.4)));a.v.set(rnd(-2.4,2.4),rnd(-.6,2.6),rnd(-.4,1.6));a.r.set(rnd(0,6),rnd(0,6),rnd(0,6));a.w.set(rnd(-9,9),rnd(-9,9),rnd(-9,9));a.s=rnd(.07,.2);}sh.visible=true;shT=0;
       for(let i=0;i<62;i++){const a=rnd(0,TAU),r=rnd(.1,.55);q.set(up.x+Math.cos(a)*r,up.y+Math.sin(a)*r-.1,up.z+rnd(-.2,.3));drop(q,Math.cos(a)*rnd(.4,2.4),Math.sin(a)*rnd(.3,2)+.5,rnd(-.4,1.4),rnd(.02,.055));}
-      wet=Math.min(1,wet+.45);tone(2200,180,.07,'square',.12);hiss(.28,1500,.34);hiss(.6,500,.2);buzz([40,20,70]);st.fl=.8;},
+      wet=Math.min(1,wet+.45);snd.froisse();snd.bulles(9);snd.slosh(.12);buzz([40,20,70]);st.fl=.8;},
     skip(){if(st?.k==='oeuf')st.t=Math.max(st.t,.6);else if(st?.k==='poisson'&&st.t>.5)st.t=Math.max(st.t,2.3);},
     end(){if(!st)return;hang.remove(st.egg);if(st.fish)scene.remove(st.fish.m);st=null;root.visible=false;},
     hide(v){root.visible=!v&&!!st;if(st?.fish)st.fish.m.visible=!v;},
@@ -81,7 +81,7 @@ export function makeFx({tank,scene,U,snd,tone,hiss,buzz,burstAt}){
       else{const c=st.from;if(st.k==='oeuf'){const k=st.t/.95;hang.position.set(rnd(-1,1)*.03*k,0,0);hang.rotation.z=Math.sin(t*46)*.12*k;st.egg.position.set(0,-.1,0);st.egg.scale.setScalar(.62+.1*k);rays.position.set(0,-.12,-.62);glow.position.copy(rays.position);spin(3.6+k*1.4,.9);if(st.t>.95){st.k='poisson';st.t=0;st.fl=1;hang.remove(st.egg);scene.add(st.fish.m);snd.win();buzz([30,40,30,40,90]);onOut?.(st);}}
         if(st.k==='poisson'){const m=st.fish.m,T=2.35,u=st.t;st.fish.tick(dt,t,u>T);if(u<T){const e=u<.55?1+1.9*Math.pow(u/.55-1,3)+.9*Math.pow(u/.55-1,2):1;m.position.set(Math.sin(t*1.6)*.05,mid()-.1+Math.sin(t*2.4)*.05,1.2);m.scale.setScalar(st.fish.big*Math.max(.01,e));m.rotation.set(0,Math.sin(t*1.1)*.22,Math.sin(t*2)*.07);spin(5,.95);}
           else{const k=Math.min(1,(u-T)/.78),y0=mid()-.1;q.set(D.hole.x,D.hole.y-.12,D.hole.z);tank.localToWorld(q);m.position.set(lerp(0,q.x,k),lerp(y0,q.y,k*k)+Math.sin(k*Math.PI)*.42,lerp(1.2,q.z,smooth(.1,.8,k)));m.rotation.set(0,0,lerp(.5,-1.5,smooth(0,.75,k)));m.scale.setScalar(lerp(st.fish.big,st.fish.small,smooth(.15,.95,k)));spin(5*(1-k),.9*(1-k));
-            if(k>=1){const z=st;f.end();spill(.32);tone(420,110,.22,'sine',.2);onDive(z);}}}}
+            if(k>=1){const z=st;f.end();spill(.32);snd.plop();onDive(z);}}}}
     }};
   const q0=new THREE.Color(1,1,1);
   return f;

@@ -1,4 +1,4 @@
-// Les objets qui vivent dans le bac : canard, sous-marin, boule à facettes, neige. Et la musique de chaque chaîne.
+// Les objets qui vivent dans le bac : canard, sous-marin, boule à facettes, neige. La musique est dans sons.js.
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {put,join} from './decor.js';
@@ -43,17 +43,4 @@ export function makeToys(G){
   T.etoiles=flakes(120,ptx(32,g=>{const r=g.createRadialGradient(16,16,0,16,16,15);r.addColorStop(0,'#fff');r.addColorStop(.2,'#cfe0ff');r.addColorStop(1,'rgba(120,150,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);g.fillStyle='rgba(255,255,255,.9)';g.fillRect(15,2,2,28);g.fillRect(2,15,28,2);}),.06,.012,1);
   for(const k in T){T[k].on=false;T[k].g.visible=false;tank.add(T[k].g);}
   return{set(k,on){const o=T[k];if(o.on===on)return;o.on=on;o.g.visible=on;if(on)o.start?.();if(!on)o.off?.();},tick(dt,t,dY,ag){for(const k in T)if(T[k].on)T[k].tick(dt,t,dY,ag);},T};
-}
-
-// musique générative : une gamme, un tempo et un timbre par chaîne
-const TUNES={nature:{s:[0,2,4,7,9],b:220,q:.52,w:'sine',r:.34,pad:[0,-5,-3,-7]},jouet:{s:[0,2,4,7,9],b:392,q:.27,w:'triangle',r:.62,pad:[0,5,7,5]},neon:{s:[0,3,5,7,10],b:220,q:.19,w:'sawtooth',r:.72,pad:[0,-4,3,-2],f:900},sakura:{s:[0,2,3,7,8],b:294,q:.44,w:'triangle',r:.42,pad:[0,-4,0,-5]},hd2d:{s:[0,2,3,5,7,10],b:294,q:.3,w:'square',r:.5,pad:[0,-4,-2,3],f:1400},briques:{s:[0,2,4,7,9,11],b:330,q:.24,w:'triangle',r:.6,pad:[0,5,-3,2]},espace:{s:[0,2,4,6,9],b:262,q:.36,w:'sine',r:.5,pad:[0,2,-3,-5],bell:1},atlantide:{s:[0,2,4,5,7,9],b:294,q:.4,w:'triangle',r:.46,pad:[0,5,-3,2]},noel:{s:[0,2,4,5,7,9,11],b:523,q:.3,w:'sine',r:.55,pad:[0,5,-3,7],bell:1},abysses:{s:[0,2,3,7,8],b:147,q:.8,w:'sine',r:.4,pad:[0,-4,-7,-5]}};
-export function makeMusic(ac,skin){
-  let bus=null,id=0,at=0,n=0,last=2;
-  const voice=(A,f,t,d,v,w,cut)=>{const o=A.createOscillator(),g=A.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.02,d*.2));g.gain.exponentialRampToValueAtTime(.0001,t+d);if(cut){const q=A.createBiquadFilter();q.type='lowpass';q.frequency.value=cut;o.connect(q).connect(g);}else o.connect(g);g.connect(bus);o.start(t);o.stop(t+d+.05);};
-  const beat=()=>{const A=ac();if(!A||document.hidden)return;if(!bus){bus=A.createGain();bus.gain.value=.5;const d=A.createDelay(1),f=A.createGain();d.delayTime.value=.37;f.gain.value=.36;bus.connect(A.sortie||A.destination);bus.connect(d);d.connect(f).connect(d);f.connect(A.sortie||A.destination);}
-    if(at<A.currentTime)at=A.currentTime+.05;while(at<A.currentTime+.3){const T=TUNES[skin()],bar=Math.floor(n/16)%4,root=T.b*2**(T.pad[bar]/12);
-      if(n%16===0)for(const i of[0,7,12])voice(A,root/2*2**(i/12),at,T.q*17,.028,'triangle',700);
-      if(Math.random()<T.r*(n%4===0?1.3:n%2?.6:1)){last=Math.max(0,Math.min(T.s.length*2-1,last+Math.round((Math.random()-.5)*4)));const f=T.b*2**(T.s[last%T.s.length]/12+Math.floor(last/T.s.length));voice(A,f,at,T.bell?1.3:.5,.05,T.w,T.f);if(T.bell)voice(A,f*2.76,at,.5,.014,'sine');}
-      at+=T.q;n++;}};
-  return{set(on){clearInterval(id);id=0;if(on)id=setInterval(beat,110);else if(bus){bus.disconnect();bus=null;}}};
 }

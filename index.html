@@ -91,7 +91,10 @@ body{--w:100vw;--h:100vh;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-
 #tag{position:fixed;left:0;top:0;width:104px;padding:5px 11px 8px;border-radius:14px;background:var(--panel);text-align:center;pointer-events:none;font-size:15px}
 #tag b{font-weight:600}#tag u,.row u{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:3px}
 #tag i,.row i{display:block;height:100%;background:#ff5a7d}#tag i.evo{background:#a06bff}
-#tag{display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 6px;align-items:center;width:max-content;min-width:104px;max-width:170px}#tag span canvas{width:20px;display:block}#tag b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}#tag u{grid-column:1/-1}
+/* trois jauges : ventre, cœur, jeu */
+.j3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.j3 p{margin:0!important;display:grid;grid-template-columns:15px minmax(0,1fr);gap:4px;align-items:center}.j3 canvas{width:15px;display:block}.j3 u{display:block;height:7px!important;margin:0!important;border-radius:4px;background:var(--line);overflow:hidden}.j3 i{display:block;height:100%;border-radius:4px;transition:width .3s}.j3 .v i{background:#f39a3c}.j3 .c i{background:#ff5a7d}.j3 .j i{background:#35a8ff}.j3 .bas u{animation:bas .7s ease-in-out infinite alternate}@keyframes bas{to{background:#ff4d6a}}
+#tag .j3{grid-column:1/-1;width:150px;padding-top:4px}
+#tag{display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 6px;align-items:center;width:max-content;min-width:104px;max-width:190px}#tag span canvas{width:20px;display:block}#tag b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}#tag u{grid-column:1/-1}
 /* un poisson qui boucle sa valise */
 #alerte{position:fixed;left:50%;translate:-50% 0;top:calc(150px + var(--st));display:flex;align-items:center;gap:9px;height:54px;padding:0 18px 0 10px;border-radius:27px;background:#ff4d6a;color:#fff;box-shadow:0 8px 24px #0005;animation:alerte .8s ease-in-out infinite alternate}#alerte canvas{width:42px;display:block}#alerte b{font-weight:600;white-space:nowrap}#alerte{width:max-content}#alerte em{white-space:nowrap;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}@keyframes alerte{to{transform:scale(1.05)}}.wide #alerte{top:calc(64px + var(--st))}.epure:not(.wide) #alerte{top:calc(84px + var(--st))}
 /* la main qui montre, l'éponge qui suit le doigt */
@@ -124,7 +127,7 @@ body{--w:100vw;--h:100vh;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-
 <p id="msg" role="status" style="margin:0"></p>
 <div id="regl"><span id="fps" hidden>… FPS</span><div id="dbg" hidden><pre id="dbgt"></pre><button id="dbgx">Arrêter</button></div></div>
 <div id="banc" hidden><div><b id="banct"></b><i><i id="bancb"></i></i><small>Laisse l'écran allumé et ne touche à rien.</small><button id="bancx" class="plain">Arrêter</button></div></div>
-<div id="tag" hidden><span></span><b></b><u><i></i></u></div>
+<div id="tag" hidden><span></span><b></b><div class="j3"></div><u class="evo"><i class="evo"></i></u></div>
 <div id="main" aria-hidden="true" hidden><div></div></div>
 <div id="eponge" aria-hidden="true" hidden></div>
 <div id="mission" role="group" aria-label="Envie en cours" hidden><button class="fait"><span></span><b></b><em></em><u><i></i></u></button><button class="x" aria-label="Arrêter"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
