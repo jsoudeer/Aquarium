@@ -46,7 +46,7 @@ export const ESP=[
   E('briques','chaine',20,'voir défiler 20 chaînes','Rien à la télé ici. Forcément, je n\'y suis plus.'),
 ];
 // secondes de bien-être pour évoluer, et vitesse à laquelle un petit grandit
-const DUREE={commun:1800,rare:3000,'légendaire':4500,'géant':4800,union:4500,doublon:5400,ultime:7200},POUSSE={commun:1,rare:.7,'légendaire':.5,'géant':.45,union:.5,doublon:.45,ultime:.35};
+const DUREE={commun:2100,rare:4500,'légendaire':7800,'géant':8400,union:8400,doublon:10200,ultime:15000},AVANT={commun:1800,rare:3000,'légendaire':4500,'géant':4800,union:4500,doublon:5400,ultime:7200},POUSSE={commun:1,rare:.7,'légendaire':.5,'géant':.45,union:.5,doublon:.45,ultime:.35};
 const COUVE={commun:20,rare:40,'légendaire':60,'géant':80,union:90,doublon:120,ultime:240}; // minutes au nid
 export const DUOS=[[0,1,6],[4,5,14],[11,17,21],[8,13,22],[7,18,23],[2,16,24],[10,19,25],[3,9,26],[15,20,27]],DOUBLES={0:28,12:29,4:30,11:31,5:32},MIRE=33;
 export const duoDe=(a,b)=>{a=base(a);b=base(b);const d=DUOS.find(([x,y])=>x===a&&y===b||x===b&&y===a);return d?d[2]:a===b?DOUBLES[a]??-1:-1;};
@@ -82,7 +82,10 @@ export function makeVie(G){
     else if(l.need==='valise'&&n>2)l.mal=Math.max(0,l.mal-9);};
   const moins=(l,n)=>{const f=l.f;if(f.id>0)f.h=Math.max(0,(f.h??70)-n*(.3+(f.h??70)/110));};
   // un geste utile au déclic d'une espèce ; sans poisson précisé, tout le bac en profite
-  const fait=o.fait=(k,l,n=1)=>{for(const q of l?[l]:vifs()){const f=q.f,e=ESP[base(f.sp)];if(f.id<0||f.sp>=EVO||!f.adult||e.k!==k)continue;const a=f.dc||0;if(a>=e.n)continue;f.dc=Math.min(e.n,a+n);if(f.dc>=e.n){pop('etincelle',q.pos,4,.14);if((f.ep||0)<besoinEp(f.sp))dire(`${nom(f)} a eu son déclic ! Il lui faut encore un peu de bonheur pour évoluer`,5);}}};
+  const fait=o.fait=(k,l,n=1)=>{for(const q of l?[l]:vifs()){const f=q.f,e=ESP[base(f.sp)];if(f.id<0||f.sp>=EVO||!f.adult||e.k!==k)continue;const a=f.dc||0;if(a>=e.n)continue;f.dc=Math.min(e.n,a+n);G.compte(q,e,a,f.dc);
+    // chaque geste réussi fait aussi monter le bonheur : l'enfant voit que ça sert
+    {const b=besoinEp(f.sp);f.ep=Math.min(b,(f.ep||0)+b*.15*(f.dc-a)/e.n);}
+    if(f.dc>=e.n&&G.enEnvie()?.f!==f){pop('etincelle',q.pos,4,.14);if((f.ep||0)<besoinEp(f.sp))dire(`${nom(f)} a eu son déclic ! Il lui faut encore un peu de bonheur pour évoluer`,5);}}};
   o.pousse=(f,n)=>n*(POUSSE[SPECIES[base(f.sp)].r]||1);
   o.pretEvo=f=>f.id>0&&f.sp<EVO&&f.adult&&(f.ep||0)>=besoinEp(f.sp)&&(f.dc||0)>=ESP[f.sp].n;
 
@@ -92,7 +95,7 @@ export function makeVie(G){
   /* ---- hérédité ---- */
   function enfant(a,b){const s=S(),A0=base(a.sp),B0=base(b.sp),z=duoDe(A0,B0);let sp=-1;
     if(!s.owned.includes(MIRE)&&TOUTES.every(i=>i===MIRE||s.owned.includes(i)))sp=MIRE;
-    else if(z>=0&&(SPECIES[z].lv||1)<=s.size){const neuf=!s.owned.includes(z),n=(s.rate??={})[z]|0,ok=A0!==B0||a.sp>=EVO||b.sp>=EVO;if(ok&&(neuf?n>=2||Math.random()<.4:Math.random()<.25)){sp=z;delete s.rate[z];}else if(ok&&neuf)s.rate[z]=n+1;}
+    else if(z>=0&&(SPECIES[z].lv||1)<=s.size){const neuf=!s.owned.includes(z),n=(s.rate??={})[z]|0,ok=A0!==B0||a.sp>=EVO||b.sp>=EVO;if(ok&&(neuf?n>=3||Math.random()<.3:Math.random()<.25)){sp=z;delete s.rate[z];}else if(ok&&neuf)s.rate[z]=n+1;}
     const X=Math.random()<.5?a:b,Y=X===a?b:a;if(sp<0)sp=base(X.sp);
     const e={gen:Math.max(a.gen||0,b.gen||0)+1,par:[nom(a),nom(b)]},cor=f=>f.tint??SPECIES[base(f.sp)].c[0],gx=genes(X.g),gy=genes(Y.g),propre=sp===base(X.sp);
     const r=Math.random();if(propre&&X.tint!==undefined&&r<.6)e.tint=X.tint;else if(r<.32&&A0!==B0)e.tint=cor(Y);else if(r<.5)e.tint=moitie(cor(X),cor(Y));
@@ -124,7 +127,7 @@ export function makeVie(G){
     // ceux qu'on rapproche se cherchent
     if(r){const a=live.get(r[0]),b=live.get(r[1]);if(a&&b&&Math.random()<.3&&calme(a)&&calme(b)){a.goal.copy(b.pos).add(G.tmpv.set(rand(-.25,.25),rand(-.12,.12),rand(-.1,.1)));a.wait=4;b.goal.copy(a.pos);b.wait=4;}}}
   let demT=20;
-  function demande(){const s=S();if((s.nids||[]).length>=places()||o.sc)return;const L=s.liens||{},r=s.rap;let best=null,m=-1;for(const k in L){if(L[k]<100)continue;const[a,b]=k.split('-').map(i=>live.get(+i));if(!a||!b||!calme(a)||!calme(b)||a.need||b.need||a.f.rp>0||b.f.rp>0)continue;const rap=r&&r.includes(a.f.id)&&r.includes(b.f.id);if(r&&!rap&&live.has(r[0])&&live.has(r[1]))continue;const z=duoDe(a.f.sp,b.f.sp),q=(rap?8:0)+(z>=0?s.owned.includes(z)?2:4:0)+Math.random();if(q>m){m=q;best=[a,b];}}
+  function demande(){const s=S();if((s.nids||[]).length>=places()||o.sc||G.enEnvie()&&!G.enEnvie().long)return;const L=s.liens||{},r=s.rap;let best=null,m=-1;for(const k in L){if(L[k]<100)continue;const[a,b]=k.split('-').map(i=>live.get(+i));if(!a||!b||!calme(a)||!calme(b)||a.need||b.need||a.f.rp>0||b.f.rp>0)continue;const rap=r&&r.includes(a.f.id)&&r.includes(b.f.id);if(r&&!rap&&live.has(r[0])&&live.has(r[1]))continue;const z=duoDe(a.f.sp,b.f.sp),q=(rap?8:0)+(z>=0?s.owned.includes(z)?2:4:0)+Math.random();if(q>m){m=q;best=[a,b];}}
     if(!best)return;const[a,b]=best;for(const[x,y]of[[a,b],[b,a]]){G.setNeed(x,'union');x.promis=y;}demT=70;snd.love();buzz([10,40,10]);say(`${nom(a.f)} et ${nom(b.f)} veulent s'unir : touche-les`,6);}
 
   /* ---- scènes : union et évolution ---- */
@@ -210,15 +213,22 @@ export function makeVie(G){
   /* ---- besoins ---- */
   const LIB={faim:['a faim','Nourris-le avec la trémie'],amour:['veut un câlin','touche-le'],chaine:['voudrait voir',''],};
   o.besoin=(l,dt,all)=>{const f=l.f;if(o.sc||fxs.state)return;const actif=G.idle()<120&&!G.sheetOpen(),N=all.length;
+    // pendant une envie, on laisse l'enfant à ce qu'il fait : personne ne réclame rien
+    const M=G.enEnvie();if(!l.need&&M&&(M.f===f||!M.long))return;
     if(!l.need&&actif&&(l.next-=dt)<0){
       if(all.reduce((n,q)=>n+(!!q.need&&q.need!=='bagarre'?1:q.need?.5:0),0)>=2+D.n){l.next=rand(4,9);return;}
-      const r=Math.random(),crab=SPECIES[f.sp].m==='crab',mate=!crab&&all.find(q=>q!==l&&!q.need&&!q.off&&SPECIES[q.f.sp].m!=='crab'&&o.lien(f,q.f)<60);
-      if(r<.17&&mate){G.setNeed(l,'bagarre');G.setNeed(mate,'bagarre');l.foe=mate;mate.foe=l;say(`${nom(f)} et ${nom(mate.f)} se chamaillent : toque sur la vitre`,4.5);}
+      const veut=!G.enEnvie()&&f.adult&&f.sp<EVO&&(f.dc||0)<ESP[f.sp].n&&!['jour','union','paix'].includes(ESP[f.sp].k)&&(f.ep||0)>besoinEp(f.sp)*.2&&!all.some(q=>q.need==='envie');if(veut&&Math.random()<((f.ep||0)>=besoinEp(f.sp)?.5:.22)){G.setNeed(l,'envie');say(`${nom(f)} a une envie : touche sa bulle`,4.5);return;}
+      const r=Math.random(),crab=SPECIES[f.sp].m==='crab',mate=!crab&&all.find(q=>q!==l&&!q.need&&!q.off&&M?.f!==q.f&&SPECIES[q.f.sp].m!=='crab'&&o.lien(f,q.f)<60);
+      if(r<.17&&mate){G.setNeed(l,'bagarre');G.setNeed(mate,'bagarre');l.foe=mate;mate.foe=l;say(`${nom(f)} et ${nom(mate.f)} se chamaillent : touche-les pour les séparer`,4.5);}
       else if(r<.27&&!aime(f)&&f.adult){G.setNeed(l,'chaine');say(`${nom(f)} voudrait voir ${G.chaineNom(ESP[base(f.sp)].ch)}`,4.5);}
-      else{G.setNeed(l,r<.66?'faim':'amour');say(nom(f)+(l.need==='faim'?' a faim':' veut un câlin : touche-le'),4);}}
-    if(l.need&&!['triste','valise'].includes(l.need)&&actif&&(l.age+=dt)>110){const k=l.need;G.setNeed(l,null);if(k==='bagarre')moins(l,6);else if(k==='faim'||k==='amour'){moins(l,17);if(humeur(f)>0&&f.h<45)dire(nom(f)+' se sent un peu oublié',3);}else if(k==='chaine')moins(l,3);}};
+      else{G.setNeed(l,r<.66?'faim':'amour');say(nom(f)+(l.need==='faim'?' a faim : touche-le, ou la trémie':' veut un câlin : touche-le'),4);}}
+    if(l.need&&!['triste','valise'].includes(l.need)&&actif&&(l.age+=dt)>(l.need==='envie'?45:110)){const k=l.need;G.setNeed(l,null);if(k==='bagarre')moins(l,6);else if(k==='faim'||k==='amour'){moins(l,17);if(humeur(f)>0&&f.h<45)dire(nom(f)+' se sent un peu oublié',3);}else if(k==='chaine')moins(l,3);}};
   // réponse à un toucher : vrai si la bulle a été traitée ici
-  o.toucher=l=>{if(l.need==='evo'){o.evoluer(l);return true;}if(l.need==='union'){o.unir(l);return true;}return false;};
+  // une seule règle à retenir : toucher la bulle répond à la demande, quelle qu'elle soit
+  o.toucher=l=>{switch(l.need){case'evo':o.evoluer(l);return true;case'union':o.unir(l);return true;case'envie':G.envie(l);return true;
+    case'faim':l.joy=.6;tone(520,760,.12,'triangle',.08);buzz(8);G.feed(l);return true;
+    case'bagarre':G.calmer(l);return true;
+    case'chaine':{const k=ESP[base(l.f.sp)].ch;if(k===G.skin())return false;G.channel(k);return true;}}return false;};
   o.vuChaine=()=>{for(const l of vifs())if(l.need==='chaine'&&aime(l.f)){G.setNeed(l,null);soin(l,22,'chaine',60);G.gain(8);l.joy=1.6;pop('heart',l.pos,4);say(nom(l.f)+' est ravi : c\'est sa chaîne préférée. +8 pièces',4);}fait('chaine');};
 
   /* ---- le temps qui passe, une fois par seconde ---- */
@@ -227,9 +237,9 @@ export function makeVie(G){
     if(o.sc||fxs.state)return;
     for(const l of L){const f=l.f;f.h??=70;if(f.jr!==j){f.jr=j;fait('jour',l);}
       let d=0;if(actif&&!nuit)d-=1/40*(1-.1*(f.et||0))+sale/260;if(aime(f))d+=1/60;if(nuit)d+=1/80;d+=ob/420;if(f.h<82||d<0)f.h=clamp(f.h+d,0,100);
-      if(nuit)fait('nuit',l);if(neige)fait('neige',l);if(f.hat)fait('habit',l);if(G.lure()&&l.pos.distanceTo(G.lure())<1){fait('guide',l);if(Math.random()<.35)soin(l,1.6,'guide',2);}
+      if(nuit)fait('nuit',l);if(neige)fait('neige',l);if(f.hat)fait('habit',l);if(G.lure()&&(G.near.l===l||l.pos.distanceTo(G.lure())<1)){fait('guide',l);if(Math.random()<.35)soin(l,1.6,'guide',2);}
       if(f.rp>0)f.rp--;
-      if(f.adult&&f.h>=60){const v=(f.h>=85?1.5:1)*(aime(f)?1.25:1)*(actif?1:.4)*(nuit?.6:1);if(f.sp<EVO){{const b=besoinEp(f.sp),e=ESP[f.sp];if((f.ep||0)<b)f.ep=(f.ep||0)+v;else if((f.dc||0)<e.n&&!l.dit){l.dit=1;dire(`${nom(f)} est assez heureux pour évoluer. Il lui reste à ${e.d}`,6);}}}
+      if(f.adult&&f.h>=60){const v=(f.h>=85?1.5:1)*(aime(f)?1.25:1)*(actif?1:.4)*(nuit?.6:1);if(f.sp<EVO){{const b=besoinEp(f.sp),e=ESP[f.sp];if((f.ep||0)<b)f.ep=(f.ep||0)+v;else if((f.dc||0)<e.n&&!l.dit&&!l.need&&!G.enEnvie()&&!L.some(q=>q.need==='envie')){l.dit=1;if(['jour','union'].includes(e.k))dire(`${nom(f)} est assez heureux pour évoluer. Il lui reste à ${e.d}`,6);else{G.setNeed(l,'envie');say(`${nom(f)} est presque prêt à évoluer : touche sa bulle`,6);}}}}
         // les évolués heureux font des cadeaux
         else if((l.cad=(l.cad??rand(120,420))-v)<0){l.cad=rand(300,480);const n=6+2*(f.et||0);G.gain(n);pop('coin',l.pos,2,.13);snd.coin();l.joy=1;}}
       if(!l.need&&!l.ctrl&&!nuit&&o.pretEvo(f)&&!G.near.l){G.setNeed(l,'evo');snd.love();say(`Quelque chose se prépare : touche ${nom(f)} !`,6);}
@@ -252,7 +262,7 @@ export function makeVie(G){
     // alerte : la valise est bouclée dans…
     const v=on&&!o.sc?vifs().find(l=>l.need==='valise'):null;G.alerte(v,v?Math.max(1,Math.ceil(60-v.mal)):0);};
   /* ---- au retour du joueur ---- */
-  o.reveil=()=>{const s=S();premiere=!s.evos;const t=now()-(s.vu||now()),h=t/36e5;for(const f of s.fish){f.h??=75;if(!f.shown)continue;if(t>6e4){if(f.h>=60&&f.adult&&f.sp<EVO)f.ep=Math.min(besoinEp(f.sp),(f.ep||0)+Math.min(t/1000,5400)*.1);f.h=Math.max(Math.min(f.h,38),f.h-Math.min(34,h*1.8));if(f.rp>0)f.rp=Math.max(0,f.rp-t/2000);}}
+  o.reveil=()=>{const s=S();premiere=!s.evos;if(!s.nv)for(const f of s.fish)if(f.ep){const r=SPECIES[base(f.sp)].r;f.ep*=DUREE[r]/AVANT[r];}const t=now()-(s.vu||now()),h=t/36e5;for(const f of s.fish){f.h??=75;if(!f.shown)continue;if(t>6e4){if(f.h>=60&&f.adult&&f.sp<EVO)f.ep=Math.min(besoinEp(f.sp),(f.ep||0)+Math.min(t/1000,5400)*.1);f.h=Math.max(Math.min(f.h,38),f.h-Math.min(34,h*1.8));if(f.rp>0)f.rp=Math.max(0,f.rp-t/2000);}}
     // la réserve se repose
     for(const f of s.fish)if(!f.shown)f.h=Math.max(f.h,Math.min(75,f.h+h*4));
     for(const q of s.loin||[])if(!q.dit){q.dit=true;}

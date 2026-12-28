@@ -25,12 +25,13 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 | Glisser sur le cadre ou le fond | Tourner l'aquarium |
 | Glisser sur la vitre | Les poissons suivent le doigt |
 | Toucher un poisson | Le câliner |
-| Toquer deux fois à la vitre | Le plus proche vient en gros plan, plus détaillé |
+| Toquer deux fois à la vitre, puis attendre | Le plus proche vient en gros plan, plus détaillé. Toquer en série ne dérange personne |
 | Toucher la trémie, sur le toit | Nourrir les poissons |
 | Secouer le cadre de gauche à droite | L'eau déborde par l'ouverture du toit |
 | Tapoter le sachet | Faire éclater l'œuf |
 | Deux doigts | Zoomer et tourner |
-| Toucher un poisson qui a une bulle | Répondre à son besoin, lancer son évolution ou son union |
+| Toucher une bulle | Répondre à la demande, quelle qu'elle soit : nourrir, séparer, changer de chaîne, évoluer, s'unir |
+| Frotter ou tapoter une tache | L'éponge suit le doigt, mousse et efface là où elle passe |
 | Caresser un œuf au nid | Avancer l'éclosion de 20 secondes |
 
 ## La vie d'un poisson
@@ -48,6 +49,12 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 Jeu fermé, ou deux minutes sans toucher l'écran, l'humeur ne descend jamais jusqu'à la tristesse : l'absence n'est pas punie. Ce choix garde aussi le jeu dans les critères PEGI 7.
 
 Les réglages sont en tête de `vie.js` : `ESP` (chaîne préférée, déclic, carte), `DUREE` (secondes de bonheur pour évoluer), `COUVE` (minutes au nid), `DUOS`, `DOUBLES`, `seuil` (rangs). Pour ajouter une espèce : un dessin, une fiche et une évolution dans `especes.js`, une ligne dans `ESP`, un départ dans `DEP`, un œuf dans `EGGS`. Les numéros des espèces sont dans les parties enregistrées : on ajoute à la fin, on ne réordonne pas.
+
+## Pour les petits doigts
+
+- **Envies.** Le déclic d'un poisson se lance depuis sa fiche (« Le faire maintenant ») ou sa bulle violette. Le jeu prépare la scène, réserve la vitre à ce seul geste et affiche le compteur. Tout est décrit dans `ENVIES`, en tête de `coach.js`.
+- **La main.** Quand une demande reste sans réponse, une main montre où toucher. Trois rappels, puis silence jusqu'au prochain toucher ; elle se coupe dans les réglages.
+- **Touchers tolérants.** Un toucher peut durer 0,65 s et rouler de 15 à 30 px selon l'écran, et compte même si l'autre pouce est posé sur l'écran.
 
 ## Installer sur le téléphone
 
@@ -87,6 +94,7 @@ Puis ouvrir http://localhost:8000.
 | `art.js`, `especes.js` | Pixel art des poissons, évolutions, motifs et accessoires |
 | `vie.js` | Humeur, évolutions, unions, nids, départs, rangs |
 | `carnet.js` | Fiche d'un poisson, Carnet des espèces, cartes postales |
+| `coach.js` | La main qui montre, l'éponge, les envies et leur compteur |
 | `jeux.js`, `objets.js` | Mini-jeux, jouets et musique |
 | `atelier.js` | Peint les poissons détaillés dans un fil séparé |
 | `debug.js` | Mode debug : mesures et rapport JSON |
