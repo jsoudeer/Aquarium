@@ -73,6 +73,6 @@ export function makeCoach(G){
     if(o.m||S().main===0||G.jeu()||G.sheetOpen()||vie.sc||G.occupe()){return;}
     // discret : après trois rappels sans réponse, la main se tait jusqu'au prochain toucher
     if(G.idle()<.3){suite=0;pause=Math.max(pause,(S().mains|0)>12?9:4.5);}
-    if(vue||(pause-=dt)>0||suite>=3)return;const b=besoinVisible();if(!b){pause=1;return;}suite++;pause=7;S().mains=(S().mains|0)+1;montre(b[1],b[2]);};
+    if(vue||(pause-=dt)>0||suite>=2)return;const b=besoinVisible();if(!b){pause=1;return;}const kM=b[0].replace(/\d+$/,''),mk=S().mk??={};if((mk[kM]|0)>=4&&!['valise','oeuf'].includes(kM)){pause=3;return;}mk[kM]=(mk[kM]|0)+1;suite++;pause=9;S().mains=(S().mains|0)+1;montre(b[1],b[2]);};
   return o;
 }
