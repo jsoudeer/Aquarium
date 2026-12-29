@@ -55,9 +55,10 @@ addEventListener('pointerdown',()=>{try{if(!OUT){AC=new (window.AudioContext||wi
 document.addEventListener('visibilitychange',()=>{if(AC&&!window.__pose&&!poser?.win)document.hidden?AC.suspend():AC.resume();});
 
 /* ---------- rendu ---------- */
-// image opaque : le navigateur n'a pas à la mélanger avec le fond de la page
+// image opaque : le navigateur n'a pas à la mélanger avec le fond de la page. Seule l'appli de bureau peut poser l'aquarium sans rien autour
+const SOURIS=matchMedia('(hover:hover) and (pointer:fine)').matches;
 if(S.q==='max')S.q=0;if(S.q==='eco')S.q=6;if(S.autoV!==2){for(const k in S.auto||{})S.auto[k]=S.auto[k]>4?Math.min(8,S.auto[k]+1):Math.min(3,S.auto[k]);S.autoV=2;}
-const cv0=document.createElement('canvas'),lisse=!Object.values(S.auto||{}).some(k=>k>7)&&!(S.q>7),gl0=cv0.getContext('webgl2',{alpha:false,antialias:lisse,depth:true,stencil:false,powerPreference:'high-performance'});
+const cv0=document.createElement('canvas'),lisse=!Object.values(S.auto||{}).some(k=>k>7)&&!(S.q>7),gl0=cv0.getContext('webgl2',{alpha:SOURIS&&!!window.claude,antialias:lisse,depth:true,stencil:false,powerPreference:'high-performance'});
 const ren=new THREE.WebGLRenderer(gl0?{canvas:cv0,context:gl0,antialias:lisse}:{antialias:true});
 ren.toneMapping=THREE.NeutralToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;
 const el=ren.domElement;$('stage').append(el);
@@ -149,6 +150,9 @@ const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMater
   fragmentShader:`varying vec2 u;uniform vec3 a,b,c;uniform vec2 g;uniform float r,st,uT;float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}void main(){vec2 d=(u-g)*vec2(r,1.);float k=exp(-dot(d,d)*5.);vec3 o=mix(b,a,smoothstep(0.,1.,u.y));o=mix(o,c,k*.62);if(st>0.){vec2 q=u*vec2(r,1.)*46.,ce=floor(q);float n=hs(ce);vec2 sp=vec2(hs(ce+7.),hs(ce+13.))*.8+.1;float sd=length(fract(q)-sp);o+=step(.72,n)*smoothstep(.02+.07*hs(ce+3.),0.,sd)*(.55+.45*sin(uT*(1.+n*2.)+n*40.))*vec3(.85,.9,1.);}o+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.54)-.5)/200.;gl_FragColor=vec4(o,1.);
   #include <colorspace_fragment>
   }`}));backdrop.frustumCulled=false;backdrop.renderOrder=-10;scene.add(backdrop);
+// posé sur le bureau de l'ordinateur : ni pièce ni fond, on voit à travers la fenêtre
+// l'ombre se resserre pour ne pas toucher les bords de la petite fenêtre
+let clair=false;const poserOmbre=()=>drop.scale.set(D.sx*(clair?.66:1),1,D.sz*(clair?.7:1)),aClair=on=>{clair=on;backdrop.visible=!on;poserOmbre();ren.setClearColor(0,on?0:1);document.documentElement.classList.toggle('clair',on);};
 const radial=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.45,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
 const drop=new THREE.Mesh(new THREE.PlaneGeometry(6.4,4.4).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:radial,color:0,transparent:true,opacity:.5,depthWrite:false}));drop.position.y=-2.55;scene.add(drop);
 
@@ -307,7 +311,7 @@ async function tune(key,label,fn){
   if(manual||prets.has(key)){prets.add(key);fn();return;}
   const me=++tuneN,z=$('zap'),t0=performance.now();hold=true;gap=0;$('zapt').textContent=label;z.className='';z.hidden=false;await frames(3);if(me!==tuneN)return;
   fn();prets.add(key);let t1=performance.now();
-  try{const bl=skin.bloom&&!noBloom;if(bl)glow();ren.setRenderTarget(bl?comp.renderTarget2:null);const p=ren.compileAsync(scene,cam);ren.setRenderTarget(null);await Promise.race([p,new Promise(r=>setTimeout(r,6000))]);}catch(e){ren.setRenderTarget(null);console.warn(e);}
+  try{const bl=skin.bloom&&!noBloom&&!clair;if(bl)glow();ren.setRenderTarget(bl?comp.renderTarget2:null);const p=ren.compileAsync(scene,cam);ren.setRenderTarget(null);await Promise.race([p,new Promise(r=>setTimeout(r,6000))]);}catch(e){ren.setRenderTarget(null);console.warn(e);}
   if(me!==tuneN)return;const t2=performance.now();render();await frames(2);if(me!==tuneN)return;
   dbg.load?.({total_ms:Math.round(performance.now()-t0),construction_ms:Math.round(t1-t0),programmes_ms:Math.round(t2-t1),gel_max_ms:Math.round(gap)});hold=false;zapOff();}
 {const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),d=g.createImageData(128,128);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255*(.55+.45*((i>>9)&1));d.data[i]=d.data[i+1]=v;d.data[i+2]=v*1.06;d.data[i+3]=255;}g.putImageData(d,0,0);document.querySelector('#zap i').style.backgroundImage=`url(${c.toDataURL()})`;}
@@ -553,7 +557,7 @@ const toySync=()=>{for(const t of TOYS)toys.set(t.id,S.obj[t.id]===true||t.id===
 // sans carte d'environnement, le ciel éclaire seul : gain réglé chaîne par chaîne pour retrouver la même clarté
 const LEG={nature:1.95,jouet:3.4,neon:3.6,noel:2.6,abysses:2.4,sakura:3.2,espace:3.8,atlantide:2.7,hd2d:2.6,briques:4.4};
 // posé : l'aquarium vit tout seul, sans rien réclamer
-let posee=false;const poser=makePose({$,el,S:()=>S,say:(...a)=>say(...a),fermer:()=>closeSheet(),relancer:()=>tourner(),taille:()=>{vuW='';relay();resize();},
+let posee=false;const poser=makePose({$,el,S:()=>S,save,cle:KEY,clair:on=>aClair(on),large:()=>lay.wide,ouverte:()=>sheetOpen()&&sheetKind==='pose'&&draw(),say:(...a)=>say(...a),fermer:()=>closeSheet(),relancer:()=>tourner(),taille:()=>{vuW='';relay();resize();},
   debut(){if(game)endGame(false);closeSheet();finOff();trayOff();aideOff();stopFollow();coach.fin();lure=null;mode=start=null;zoomT=1;posee=true;idle=20;for(const l of live.values()){if(l.need)setNeed(l,null);l.mal=0;}$('msg').classList.remove('on');for(const l of live.values())for(const g of'vcj')l.f[g]=Math.max(l.f[g]??70,62);},
   fin(){posee=false;idle=0;coinT=9;dirtT=34;save();}});
 const ouvert=k=>!!S.tout||S.mo.includes(k)||S.vis?.k===k;
@@ -790,7 +794,7 @@ function refit(){if(T.size!==D.n+(D.wide?'w':'')+(leger?'l':'')){tank.remove(T.r
   U.uLo.value.set(...D.lo);U.uHi.value.set(...D.hi);amb.scale.set(D.kx,(LEVEL-YB)/2.35,D.kz);amb.position.set(0,YB*(1-amb.scale.y),D.oz);
   Object.assign(B,{x:1.52*D.sx-.3,y0:YB+D.ky*.13+.38,y1:LEVEL-.3,z0:D.z(-.62),z1:D.z(.8)});
   lamp.position.set(.5,LEVEL+3.1,.9);const c=lamp.shadow.camera;c.left=-1.9*D.kx;c.right=1.9*D.kx;c.top=1.5*D.kz;c.bottom=-1.5*D.kz;c.far=4.6+LEVEL-YB;c.updateProjectionMatrix();const ms=D.wide?2048:1024;if(lamp.shadow.mapSize.x!==ms){lamp.shadow.mapSize.set(ms,1024);lamp.shadow.map?.dispose();lamp.shadow.map=null;}
-  drop.position.y=D.bot-.65;drop.scale.set(D.sx,1,D.sz);resize();}
+  drop.position.y=D.bot-.65;poserOmbre();resize();}
 // vertical ou horizontal : suit l'écran, sauf si le bouton impose un format
 function layout(){const land=IW()>IH()*1.12;if(poser?.win)lay.land=null;else{if(lay.land!==null&&lay.land!==land)S.land=null;lay.land=land;}const wide=poser?.win?land:S.land??land;lay.wide=wide;lay.rot=wide&&!land;document.body.classList.toggle('wide',wide);document.body.classList.toggle('rot',lay.rot);
   document.body.style.setProperty('--w',VW()+'px');document.body.style.setProperty('--h',VH()+'px');$('b-rot').setAttribute('aria-pressed',String(wide));
@@ -798,7 +802,7 @@ function layout(){const land=IW()>IH()*1.12;if(poser?.win)lay.land=null;else{if(
 // un bac plus grand accueille d'office les poissons qui attendaient
 function fill(){let n=nIci();for(const f of S.fish)if(n<D.places&&!f.shown&&chez(f)&&(SPECIES[f.sp].lv||1)<=D.n){f.shown=true;n++;}}
 function reshape(n){vie.abrege();const up=n>D.n;lure=null;setSize(n,lay.wide);refit();[dirt,coins,food].forEach(l=>l.splice(0).forEach(d=>tank.remove(d.o||d.g||d.m)));if(balle)balle.t=0;applySkin(S.skin);if(up)fill();sync();for(const l of live.values()){spotIn(l.goal);l.pos.x=clamp(l.pos.x,-B.x,B.x);}camL.y=D.eye;}
-function resize(){const w=VW(),hh=VH();ren.setPixelRatio(dpr);ren.setSize(IW(),IH());BG.rz.value=+lay.rot;cam.aspect=w/hh;cam.fov=lay.wide?30:cam.aspect<.8?44:34;BG.r.value=cam.aspect;const t=Math.tan(cam.fov*Math.PI/360),net=S.ui==='epure'||posee,free=lay.wide?Math.max(.8,1-22/hh):Math.max(.6,1-(poser.win?26:net?110:190)/hh),side=lay.wide?Math.max(.7,1-(net?40:172)/w):1;// une seule échelle pour les trois tailles : le petit bac paraît petit, le géant remplit l'écran
+function resize(){const w=VW(),hh=VH();ren.setPixelRatio(dpr);ren.setSize(IW(),IH());BG.rz.value=+lay.rot;cam.aspect=w/hh;cam.fov=lay.wide?30:cam.aspect<.8?44:34;BG.r.value=cam.aspect;const t=Math.tan(cam.fov*Math.PI/360),net=S.ui==='epure'||posee,free=lay.wide?Math.max(.8,1-22/hh):Math.max(.6,1-(poser.win||poser.bureau?26:net?110:190)/hh),side=lay.wide?Math.max(.7,1-(net?40:172)/w):poser.bureau?1.12:1;// une seule échelle pour les trois tailles : le petit bac paraît petit, le géant remplit l'écran
   const dist=(a,b,c)=>Math.max(a*(lay.wide?.95:1)/(t*cam.aspect*side),b/(t*free))+1.1*c,r=D.ref;{const a=D.topY+2.0,b=lay.wide?lerp(D.bot,D.topY,.3):lerp(D.bot,D.topY,.06),c=(a-b)/2;eggEye=(a+b)/2-(lay.wide?0:.35);eggFit=dist(D.halfW*(lay.wide?.8:1),c,D.sz);}fit=lerp(dist(r.w,r.h,r.s),dist(D.halfW,D.halfH,D.sz),.2);// en jeu, on s'approche jusqu'à ce que la vitre remplisse l'écran
   jeuFit=Math.min(fit,D.fen.z+Math.max((D.fen.x+(lay.wide?.5:.2))/(t*cam.aspect),(D.fen.y+(lay.wide?.3:.5))/t));cam.updateProjectionMatrix();
   if(comp)sizeComp();}
@@ -816,7 +820,7 @@ function render(){if(!leger||shN%3===0){ren.setRenderTarget(cauT);cauQ.render(re
 function paint(){if(shN++%(skin.post?4:3)===0&&!leger)ren.shadowMap.needsUpdate=true;
   if(skin.rt){if(noRT)U.uRt.value=0;else{const hide=[...raw3(),T.hopper,...T.antennas,...['studs','face','knob','edge','dark','mark','metal','feet','label','rivet','sigle','ecran'].flatMap(n=>T.parts[n]||[]),...T.grille.vus(),...T.panes,...T.parts.snow,...fx.map(e=>e.o),...[...live.values()].map(l=>l.bub).filter(Boolean),bubs,motes,amb,...[...live.values()].filter(l=>l.nk>.02).map(l=>l.m)];if(!U.uRt.value||shN&1)dbg.span('reflets',()=>probe.step(ren,scene,hide,U.uRt.value?1:12));}
     // l'œil s'adapte : la pose baisse quand le phare éblouit
-    expo+=((1-.38*(D.n>1?G.glare||0:0))*(1-.12*nightK)-expo)*.07;ren.toneMappingExposure=expo*1.12;}if(skin.bloom&&!noBloom){const c=glow();c.writeBuffer=c.renderTarget1;c.readBuffer=c.renderTarget2;c.render();}else dbg.span('scene',()=>ren.render(scene,cam));}
+    expo+=((1-.38*(D.n>1?G.glare||0:0))*(1-.12*nightK)-expo)*.07;ren.toneMappingExposure=expo*1.12;}if(skin.bloom&&!noBloom&&!clair){const c=glow();c.writeBuffer=c.renderTarget1;c.readBuffer=c.renderTarget2;c.render();}else dbg.span('scene',()=>ren.render(scene,cam));}
 const tmp=new V(),camL=new V(0,D.eye,0),q0=new THREE.Quaternion(),dm=new THREE.Object3D(),G0=new V();
 let gK=0,eggK=0,eggFit=12,eggEye=0,coinT=9,dirtT=34,saveT=5,zoomF=1;
 function step(dt){
@@ -1020,7 +1024,7 @@ const image=n=>{const raw=Math.max(0,(n-last)/1000);if((demi||posee)&&raw<.029&&
 function tourner(){if(manual)return;const w=poser.win||window;let un=true;const f=n=>{if((poser.win||window)!==w)return;w.requestAnimationFrame(f);if(un){un=false;last=n-16;}image(n);};w.requestAnimationFrame(f);}
 tourner();
 addEventListener('pagehide',()=>{if(dbg.on)dbg.stop();save();});
-if(PO)poser.plein(true);
+if(PO)poser.plein(true);else poser.brancher();
 // en ligne : au démarrage, toutes les cinq minutes, et quand on quitte
 if(S.nuage&&!PO&&!manual)setTimeout(()=>nuageOn(S.nuage===1?'':S.nuage),2500);
 setInterval(()=>{if(nuage?.actif&&!document.hidden&&!game&&!vie.sc&&!fxs.state)nuage.synchro();},3e5);document.addEventListener('visibilitychange',()=>{if(document.hidden&&nuage?.actif){save();nuage.synchro();}});

@@ -108,6 +108,10 @@ puis écrire l'adresse obtenue dans `NUAGE`, dans `main.js`. Deux appareils qui 
 
 **Plus > Mode posé** laisse vivre l'aquarium sans interface ni demandes : plein écran et écran allumé sur un téléphone, petite fenêtre au-dessus des autres sur un ordinateur (Chrome, Edge et Firefox récents). L'appli installée a aussi un raccourci « Mode posé » : appui long sur son icône, ou clic droit sous Windows. `?pose=1` ouvre directement ainsi.
 
+La version Claude va plus loin : installée depuis l'appli Claude pour ordinateur, la page se pose sur le bureau sans cadre ni fond, comme un gadget des années 2000 (`surBureau`, dans `pose.js` ; permission `overlay`). La barre au-dessus de la télé la déplace, change sa taille et rend le jeu.
+
+Le widget d'accueil Android est un dessin à part, fabriqué pour l'appli Claude : la même télé et les mêmes poissons en pixels, qui changent de place toutes les dix minutes.
+
 ## Mettre la page en ligne
 
 Dans le dépôt : **Settings > Pages > Deploy from a branch**, branche `main`, dossier `/ (root)`. Chaque envoi sur `main` met ensuite le jeu à jour.
