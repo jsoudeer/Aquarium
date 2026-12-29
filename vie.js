@@ -1,7 +1,7 @@
 // La vie des poissons : humeur, évolution, unions, nids, départs, cartes postales et rangs.
 // Rien ici ne punit l'absence : jeu fermé ou main posée, l'humeur s'arrête bien avant la tristesse.
 import * as THREE from 'three';
-import {SPECIES,EVO,NB,TOUTES,base,MOTIFS,genes} from './art.js';
+import {SPECIES,EVO,NB,NF,TOUTES,base,MOTIFS,genes,voiesDe,voieDe} from './art.js';
 import {cle,finir} from './sauvegarde.js';
 import {lerp,clamp,smooth} from './decor.js';
 import {POIDS,bitM,ORDRE,MONDES,etatMonde,natifs} from './mondes.js';
@@ -68,6 +68,10 @@ export const ESP=[
   E('briques','deborde',5,'provoquer 5 débordements','Une vague m\'a démonté. Je me suis remonté à l\'envers.'),
   E('briques','repas',30,'faire 30 bons repas','J\'ai creusé jusqu\'ici. C\'était plus long que prévu.'),
 ];
+/* ---------- les quatre voies : ce qu'on lui donne le plus décide de ce qu'il devient ---------- */
+// n : nom ; d : comment on l'obtient ; f : le geste ; i : l'image
+export const VOIES={G:{n:'Gourmand',d:'surtout nourri',f:'Nourris-le',i:['snack',0]},C:{n:'Câlin',d:'surtout caressé',f:'Caresse-le',i:['heart']},J:{n:'Joueur',d:'surtout amusé',f:'Joue avec lui',i:['balle',1]},R:{n:'Rêveur',d:'laissé rêver',f:'Éteins la lampe',i:['zzz']}};
+const PAR={repas:'G',friandise:'G',calin:'C',guide:'J',tour:'J',balle:'J',toc:'J',jeu:'J',fete:'J'},ELAN=8,OUBLI=.03;// f.pr : points par voie, les plus récents pèsent plus
 // points que chaque jauge perd par seconde de jeu, niveau où il réclame, et ce que chaque soin remplit
 export const PERTE={v:.13,c:.09,j:.075},SEUIL={v:48,c:44,j:38},EXIGE=[.55,1,1.8];
 /* ---------- le rythme : contemplatif d'abord ----------
@@ -83,7 +87,7 @@ const COUVE={commun:20,rare:40,'légendaire':60,'géant':80,union:90,doublon:120
 export const DUOS=[[0,1,6],[4,5,14],[11,17,21],[8,13,22],[7,18,23],[2,16,24],[10,19,25],[3,9,26],[15,20,27]],DOUBLES={0:28,12:29,4:30,11:31,5:32},MIRE=33;
 export const duoDe=(a,b)=>{a=base(a);b=base(b);const d=DUOS.find(([x,y])=>x===a&&y===b||x===b&&y===a);return d?d[2]:a===b?DOUBLES[a]??-1:-1;};
 // la toute première évolution vient plus vite : il faut avoir vu ça une fois pour en avoir envie
-let premiere=false;export const besoinEp=sp=>(DUREE[SPECIES[base(sp)].r]||3000)*(premiere?.3:1);
+let premiere=false;export const besoinEp=sp=>(DUREE[SPECIES[base(sp)].r]||3000)*(premiere?.3:1),besoinForme=f=>besoinEp(f.sp)*(f.sp>=EVO?.5:1);// une autre forme demande deux fois moins de temps
 const MOK=Object.keys(MOTIFS),COULEURS=[0xffe14a,0xffffff,0x3d62ee,0xff8fc0,0x35c7ff,0x5fd06a,0xff6a3a,0x9a5cff,0x2a2140,0x7ff0dc];
 const lum=c=>(c>>16&255)*.3+(c>>8&255)*.59+(c&255)*.11,moitie=(a,b)=>{let r=0;for(const s of[16,8,0])r|=((a>>s&255)+(b>>s&255)>>1)<<s;return r;};
 const hx=c=>c.toString(16).padStart(6,'0');
@@ -114,7 +118,7 @@ export function makeVie(G){
   o.aMotif=(b,m)=>!!((S().mot?.[b]|0)&bit(m));o.nMotifs=b=>{let n=S().mot?.[b]|0,k=0;for(;n;n>>=1)k+=n&1;return k;};
   // tenues : chaque espèce peut porter la matière des dix aquariums
   o.aTenue=(b,k)=>!!((S().ten?.[b]|0)&bitM(k));o.nTenues=b=>{let n=S().ten?.[b]|0,k=0;for(;n;n>>=1)k+=n&1;return k;};
-  o.carnet=()=>{const s=S();return s.owned.length+TOUTES.reduce((a,b)=>a+o.nMotifs(b)+o.nTenues(b),0);};o.carnetMax=NB*(2+MOK.length+ORDRE.length);
+  o.carnet=()=>{const s=S();return s.owned.length+TOUTES.reduce((a,b)=>a+o.nMotifs(b)+o.nTenues(b),0);};o.carnetMax=NB*(1+MOK.length+ORDRE.length)+NF;
   // heureux assez longtemps quelque part, un poisson en prend les couleurs : un peu plus vite chez lui
   const HABIT=240;o.besoinTenue=(f,k)=>ESP[base(f.sp)].ch===k?HABIT*.6:HABIT;o.gagnees=f=>ORDRE.filter(k=>(f.tn|0)&bitM(k));
   function tenir(l){const f=l.f,k=G.skin();if((f.tn|0)&bitM(k)||!f.adult||f.h<55)return;const n=((f.vo??={})[k]||0)+1;f.vo[k]=n;if(n<o.besoinTenue(f,k))return;delete f.vo[k];f.tn=(f.tn|0)|bitM(k);const s=S(),b=base(f.sp),neuf=!o.aTenue(b,k);(s.ten??={})[b]=(s.ten[b]|0)|bitM(k);f.te=k;G.redress(f);l.mat.uniforms.flash.value=1.8;l.joy=2;pop('etincelle',l.pos,5,.16);snd.win();if(neuf)o.xp(15);dire(`${nom(f)} a pris les couleurs d'ici : ${MONDES[k].tenue} !`,5);G.save();}
@@ -125,7 +129,18 @@ export function makeVie(G){
   const neuf=o.jauges=f=>{for(const g of'vcj')f[g]??=f.h??78;return f;};
   const cible=o.cible=f=>{neuf(f);return clamp(.5*Math.min(f.v,f.c,f.j)+(f.v+f.c+f.j)/6+(aime(f)?5:0)-3*Math.min(3,G.dirt.length),0,100);};
   // n : points gagnés ; k : le genre de soin, qui remplit une jauge ou plusieurs
-  const soin=o.soin=(l,n,k)=>{const f=l.f;if(f.id<0)return;neuf(f);f.h??=70;const w=GENRE[k]||{c:1};for(const g in w)f[g]=clamp(f[g]+n*w[g],0,100);const T=cible(f);if(T>f.h)f.h+=(T-f.h)*.3;
+  /* ---- la voie qu'il prend ---- */
+  // celle qui a le plus de points ; sans points, celle d'origine, ou celle qu'il suit déjà
+  const tete=o.tete=f=>{const V=voiesDe(f.sp),p=f.pr||{},d=V.find(x=>x.sp===(f.sp>=EVO?f.sp:base(f.sp)+EVO))||V[0];return V.reduce((a,x)=>(p[x.v]||0)>(p[a.v]||0)+.01?x:a,d);};
+  // ce qu'un évolué n'a pas encore été
+  const reste=o.reste1=f=>f.sp>=EVO?voiesDe(f.sp).filter(x=>x.sp!==f.sp&&!S().owned.includes(x.sp)):[];
+  // la forme vers laquelle il va : 0 s'il n'y a rien de neuf sur sa route
+  const vers=o.vers=f=>{const t=tete(f);return f.sp<EVO||t.sp!==f.sp&&!S().owned.includes(t.sp)?t.sp:0;};
+  const suit=o.suit=(l,v,n=1,pause=6)=>{const f=l.f;if(!v||f.id<0||!f.adult||!voiesDe(f.sp).some(x=>x.v===v))return;if(pause){const T=U.uT.value,d=l.vt??={};if(d[v]>T)return;d[v]=T+pause;}
+    const a=tete(f).v,p=f.pr??={};for(const k in p)if(k!==v)p[k]*=1-OUBLI*n;p[v]=Math.min(40,(p[v]||0)+n);const b=tete(f);if(a!==b.v&&vers(f)&&p[v]>3&&o.lecon)o.lecon('voie'+v,`${nom(f)} devient plus ${VOIES[v].n.toLowerCase()} : son évolution ne sera pas la même`,5);};
+  // changer pour une forme déjà trouvée
+  o.changer=(f,sp)=>{if(f.sp<EVO||f.sp===sp||!S().owned.includes(sp))return false;f.sp=sp;f.pr={[voieDe(sp)]:ELAN};f.ep=0;G.redress(f);const l=live.get(f.id);if(l){l.mat.uniforms.flash.value=1.8;l.joy=1.4;pop('etincelle',l.pos,6,.16);}G.save();return true;};
+  const soin=o.soin=(l,n,k)=>{const f=l.f;if(f.id<0)return;suit(l,PAR[k],k==='friandise'?2:1);neuf(f);f.h??=70;const w=GENRE[k]||{c:1};for(const g in w)f[g]=clamp(f[g]+n*w[g],0,100);const T=cible(f);if(T>f.h)f.h+=(T-f.h)*.3;
     const g=JAUGE[l.need];if(g&&f[g]>=SEUIL[g]+24){G.setNeed(l,null);l.calme=8;l.joy=1.2;G.gain(4);o.xp(1);pop('heart',l.pos,3);G.save();}
     if(l.need==='triste'||l.need==='valise'){if(T>=40||f.v+f.c+f.j>=140){const v=l.need==='valise';f.h=Math.max(f.h,40);G.setNeed(l,null);l.mal=0;l.calme=12;l.pq='';l.joy=1.5;pop('heart',l.pos,5);snd.love();say(v?nom(f)+' défait sa valise. Il reste !':nom(f)+' retrouve le sourire',4);o.xp(v?12:5);G.save();}
       else l.mal=Math.max(0,l.mal-(l.need==='valise'?3:6));}};
@@ -137,7 +152,7 @@ export function makeVie(G){
     {const b=besoinEp(f.sp);f.ep=Math.min(b,(f.ep||0)+b*.15*(f.dc-a)/e.n);}
     if(f.dc>=e.n&&G.enEnvie()?.f!==f){pop('etincelle',q.pos,4,.14);if((f.ep||0)<besoinEp(f.sp))dire(`${nom(f)} a eu son déclic ! Il lui faut encore un peu de bonheur pour évoluer`,5);}}};
   o.pousse=(f,n)=>n*(POUSSE[SPECIES[base(f.sp)].r]||1);
-  o.pretEvo=f=>f.id>0&&f.sp<EVO&&f.adult&&(f.ep||0)>=besoinEp(f.sp)&&(f.dc||0)>=ESP[f.sp].n;
+  o.pretEvo=f=>f.id>0&&f.adult&&(f.ep||0)>=besoinForme(f)&&(f.sp>=EVO?!!vers(f):(f.dc||0)>=ESP[f.sp].n);
 
   /* ---- œufs du commerce : le hasard donne des doublons, jamais trois de suite ---- */
   // q : l'œuf choisi (mondes.js). Une espèce encore inconnue a presque deux fois plus de chances, et jamais trois doublons de suite
@@ -194,12 +209,12 @@ export function makeVie(G){
       (s.nids??=[]).push({sp,e,t0:now(),d:COUVE[SPECIES[sp].r]*60000*(s.unions===1?.1:1)});o.poserNids();for(const x of[a,b])soin(x,60,'union');fait('union');o.xp(inedit?30:12);for(const x of[a,b]){G.love(x.f,10);}G.save();
       dire(s.unions===1?'Leur premier œuf est au nid, au fond du bac. Caresse-le pour le réchauffer':`Un œuf au nid ! Éclosion dans ${o.duree(o.reste(s.nids[s.nids.length-1]))}`,5.5);};
     o.sc={k:'union',fin,tick(dt){t+=dt;if((n-=dt)<0){n=t>4.6?.07:.22;pop('heart',G.tmpv.copy(c).add(new V(rand(-.3,.3),rand(-.2,.3),.1)),1,rand(.1,.18));}if(t-dt<4.7&&t>=4.7){a.mat.uniforms.flash.value=b.mat.uniforms.flash.value=2;snd.win();buzz([30,40,60]);pop('heart',c,10,.2);pop('etincelle',c,8,.16);}if(t>6.2){fin();return true;}}};};
-  o.evoluer=l=>{if(o.sc||!o.pretEvo(l.f))return;const f=l.f,av=nom(f),de=f.sp,vers=f.sp+EVO;G.setNeed(l,null);l.wake=9;l.trick=null;l.rest=0;if(G.near.l)G.leave(G.near.l);const c=centre(),p0=l.pos.clone(),cr=SPECIES[de].m==='crab';c.z=D.z(.55);let t=0,cur=de,fini=false,n=0;ecarter(l);G.prepare(f,vers);
+  o.evoluer=l=>{if(o.sc||!o.pretEvo(l.f))return;const f=l.f,av=nom(f),de=f.sp,vers=o.vers(f),encore=de>=EVO;G.setNeed(l,null);l.wake=9;l.trick=null;l.rest=0;if(G.near.l)G.leave(G.near.l);const c=centre(),p0=l.pos.clone(),cr=SPECIES[de].m==='crab';c.z=D.z(.55);let t=0,cur=de,fini=false,n=0;ecarter(l);G.prepare(f,vers);
     l.ctrl=(q,dt)=>{const k=smooth(0,1.2,t);q.libre=cr;q.pos.lerpVectors(p0,c,k);q.pos.y+=Math.sin(t*2.2)*.03*k;q.vel.set(0,0,0);const T=smooth(1.2,4.2,t);q.rz=0;q.kx=q.ky=1+(t<4.2?.1*Math.sin(t*(6+T*26))*T:.55*Math.exp(-(t-4.2)*3.2)*Math.cos((t-4.2)*11));q.eclat=t<4.2?T*2.6:2.6*Math.exp(-(t-4.2)*2.6);
       // la silhouette hésite entre les deux formes, de plus en plus vite
       const v=t<1.8?de:t>=4.2?vers:Math.sin((t-1.8)*(3+(t-1.8)*5.5))>0?vers:de;if(v!==cur){cur=v;G.costume(q,v);if(t<4.2)tone(400+t*160,500+t*220,.06,'square',.03);}};
     o.cadre={p:c,z:D.n>1?2.1:1.6};say('Oh ! '+av+' évolue…',4.5);tone(180,900,3.2,'sine',.06,1);
-    const fin=()=>{if(fini)return;fini=true;l.ctrl=null;l.libre=false;l.kx=l.ky=1;l.eclat=0;f.sp=vers;f.ep=0;f.dc=0;f.h=f.v=f.c=f.j=100;if(f.ac!==2)delete f.ac;/* un évolué se met à flâner : la place revient à un autre */G.costume(l,vers);G.redress(f);const neuf=o.vuEspece(vers);o.complet(ESP[base(vers)].ch);G.gain(60);o.xp(neuf?0:20);S().evos=(S().evos|0)+1;if(live.has(f.id)){l.joy=2;G.spotIn(l.goal);}G.save();};
+    const fin=()=>{if(fini)return;fini=true;l.ctrl=null;l.libre=false;l.kx=l.ky=1;l.eclat=0;f.sp=vers;f.ep=0;f.dc=0;f.pr={[voieDe(vers)]:ELAN};f.h=f.v=f.c=f.j=100;if(f.ac!==2)delete f.ac;/* un évolué se met à flâner : la place revient à un autre */G.costume(l,vers);G.redress(f);const neuf=o.vuEspece(vers);o.complet(ESP[base(vers)].ch);if(!encore&&reste(f).length)lecon('autre',`${nom(f)} pourra encore changer : occupe-toi de lui autrement`,5);G.gain(60);o.xp(neuf?0:20);S().evos=(S().evos|0)+1;if(live.has(f.id)){l.joy=2;G.spotIn(l.goal);}G.save();};
     o.sc={k:'evo',fin,tick(dt){t+=dt;if((n-=dt)<0&&t>1.2&&t<4.2){n=.16;const a=rand(0,TAU);pop('etincelle',G.tmpv.set(c.x+Math.cos(a)*.5,c.y+Math.sin(a)*.4,c.z),1,.12);}if(t-dt<4.2&&t>=4.2){f.sp=vers;snd.win();buzz([40,30,40,30,120]);pop('star',c,9,.2);pop('etincelle',c,9,.18);G.ring(c.clone(),new V(0,0,1));say(f.nom?`${f.nom} devient ${SPECIES[vers].n} !`:`${SPECIES[de].n} devient ${SPECIES[vers].n} ! +60 pièces`,5.5);}if(t>7.2){fin();return true;}}};};
 
   /* ---- départs : un par espèce ---- */
@@ -287,12 +302,12 @@ export function makeVie(G){
   // trois étoiles : l'espèce rapporte un œuf qu'on ne trouve nulle part ailleurs
   o.promesse=()=>{const s=S();if(s.pending||fxs.state)return null;for(const f of s.fish){const z=DOUBLES[base(f.sp)];if((f.et||0)>=3&&z!==undefined&&!s.owned.includes(z)&&(SPECIES[z].lv||1)<=s.size)return{f,z};}return null;};
   o.jumeaux=f=>S().fish.filter(x=>x!==f&&base(x.sp)===base(f.sp));
-  o.fusionner=(f,d)=>{const s=S();f.et=Math.min(5,(f.et||0)+1+(d.et||0));if(d.sp>=EVO&&f.sp<EVO){f.sp=d.sp;f.adult=true;f.love=100;}if(!f.adult&&d.adult){f.adult=true;f.love=100;}f.ep=Math.max(f.ep||0,d.ep||0);f.dc=Math.max(f.dc||0,d.dc||0);if(!genes(f.g).m&&genes(d.g).m)f.g=d.g;f.h=f.v=f.c=f.j=100;s.fish=s.fish.filter(x=>x!==d);finir(s,cle(d));if(s.rap?.includes(d.id))s.rap=null;G.redress(f);G.sync();const l=live.get(f.id);if(l){G.costume(l,f.sp);pop('star',l.pos,7,.2);l.mat.uniforms.flash.value=2.4;l.joy=2;}snd.win();o.xp(15);G.save();};
+  o.fusionner=(f,d)=>{const s=S();f.et=Math.min(5,(f.et||0)+1+(d.et||0));if(f.sp>=EVO!==d.sp>=EVO)(f.sp<EVO?f:d).ep=0;if(d.sp>=EVO&&f.sp<EVO){f.sp=d.sp;f.adult=true;f.love=100;f.pr=d.pr;}if(!f.adult&&d.adult){f.adult=true;f.love=100;}f.ep=Math.max(f.ep||0,d.ep||0);f.dc=Math.max(f.dc||0,d.dc||0);if(!genes(f.g).m&&genes(d.g).m)f.g=d.g;f.h=f.v=f.c=f.j=100;s.fish=s.fish.filter(x=>x!==d);finir(s,cle(d));if(s.rap?.includes(d.id))s.rap=null;G.redress(f);G.sync();const l=live.get(f.id);if(l){G.costume(l,f.sp);pop('star',l.pos,7,.2);l.mat.uniforms.flash.value=2.4;l.joy=2;}snd.win();o.xp(15);G.save();};
   o.confier=f=>{const s=S(),n=15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);s.fish=s.fish.filter(x=>x!==f);finir(s,cle(f));if(s.rap?.includes(f.id))s.rap=null;G.gain(n);G.sync();G.save();return n;};o.prix=f=>15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);
 
   /* ---- compagnons et flâneurs : ceux qui n'ont pas fini de grandir ou d'évoluer passent d'abord ---- */
   const nbComp=()=>COMPAGNONS[Math.min(3,D.n)];o.compagnon=f=>!!f.ac;
-  o.elire=()=>{const F=vifs().map(l=>l.f),n=nbComp(),note=f=>(f.ac===2?1000:0)+(f.ac?100:0)+(f.sp<EVO?50:0)+(!f.adult?20:0)+20*Math.min(1,(f.ep||0)/besoinEp(f.sp));
+  o.elire=()=>{const F=vifs().map(l=>l.f),n=nbComp(),note=f=>(f.ac===2?1000:0)+(f.ac?100:0)+(f.sp<EVO?50:reste(f).length?15:0)+(!f.adult?20:0)+20*Math.min(1,(f.ep||0)/besoinForme(f));
     const T=F.slice().sort((a,b)=>note(b)-note(a));T.forEach((f,i)=>{if(i<n)f.ac=f.ac||1;else if(f.ac)delete f.ac;});};
   // 2 : choisi à la main, il garde sa place ; un autre se met à flâner
   o.accompagner=(f,oui)=>{if(oui){const C=vifs().map(l=>l.f).filter(x=>x.ac&&x!==f).sort((a,b)=>a.ac-b.ac||(b.sp>=EVO)-(a.sp>=EVO));if(C.length>=nbComp())delete C[0].ac;f.ac=2;}else{delete f.ac;const q=vifs().map(l=>l.f).find(x=>x!==f&&!x.ac);if(q)q.ac=1;}G.save();};
@@ -356,12 +371,12 @@ export function makeVie(G){
       else for(const g of'vcj')f[g]+=clamp(HUMEUR_FLANE-f[g],-.035,.25);
       if(nuit)for(const g of'cj')f[g]=Math.min(80,Math.max(f[g],f[g]+.05));
       const T=cible(f);f.h=clamp(f.h+clamp(T-f.h,-.7,1.4),0,100);
-      if(nuit)fait('nuit',l);if(neige)fait('neige',l);if(f.hat||f.te)fait('habit',l);if(actif)tenir(l);if(G.lure()&&(G.near.l===l||l.pos.distanceTo(G.lure())<1)){fait('guide',l);soin(l,l.need?3:1.2,'guide');}
+      if(nuit){fait('nuit',l);if(!pose)suit(l,'R',.1,0);}if(neige)fait('neige',l);if(f.hat||f.te)fait('habit',l);if(actif)tenir(l);if(G.lure()&&(G.near.l===l||l.pos.distanceTo(G.lure())<1)){fait('guide',l);soin(l,l.need?3:1.2,'guide');}
       if(f.rp>0)f.rp--;
       if(f.adult&&f.h>=55&&part>0){const v=part*(f.h>=82?1.5:1)*(aime(f)?1.35:1)*(actif?1:.25)*(nuit?.6:1)*(f.ac||f.sp>=EVO?1:.6);
-        if(f.sp<EVO){const b=besoinEp(f.sp);if((f.ep||0)<b)f.ep=(f.ep||0)+v;}
+        if(f.sp<EVO||reste(f).length){const b=besoinForme(f);if((f.ep||0)<b)f.ep=Math.min(b,(f.ep||0)+v);}
         // les évolués heureux font des cadeaux, de loin en loin
-        else if((l.cad=(l.cad??rand(200,700))-v)<0){l.cad=rand(420,700);const n=8+2*(f.et||0);G.gain(n);pop('coin',l.pos,2,.13);snd.coin();l.joy=1;}}
+        if(f.sp>=EVO&&(l.cad=(l.cad??rand(200,700))-v)<0){l.cad=rand(420,700);const n=8+2*(f.et||0);G.gain(n);pop('coin',l.pos,2,.13);snd.coin();l.joy=1;}}
       // tristesse, valise, départ : seulement pendant qu'on joue, jamais en ton absence, et un seul poisson à la fois
       if(!actif||nuit)continue;const peut=s.fish.length>2&&L.length>1&&(s.exi??1)>0&&depuis>(s.partis?TREVE[s.exi??1]:0),autre=L.some(q=>q!==l&&(q.need==='triste'||q.need==='valise'));
       if(f.ac&&f.h<22&&T<30&&!autre&&!['triste','valise','evo','union'].includes(l.need)&&!l.ctrl)attrister(l,o.manque(f));

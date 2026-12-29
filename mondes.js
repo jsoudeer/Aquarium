@@ -1,6 +1,6 @@
 // Dix aquariums, dix mondes. Tout ce qui fait l'identité d'un aquarium est décrit ici : ses habitants, son œuf, sa cuisine,
 // sa tenue, son événement, son jeu maison, son prix. Les décors sont dans decor.js, la télé dans tele.js, les sons dans sons.js.
-import {SPECIES,EVO,TOUTES,base} from './art.js';
+import {SPECIES,EVO,TOUTES,base,voiesDe} from './art.js';
 import {ESP} from './vie.js';
 /* n nom, a accroche ; prix en pièces (0 : offert) ; oeuf nom et couleur ; plat couleurs des granulés ; tenue nom ;
    jeu : le jeu maison, et le nom qu'il prend ici ; sv souvenir (un, plusieurs, image)
@@ -36,5 +36,7 @@ export function oeufsDe(k,taille){const l=aPondre(k).filter(i=>(SPECIES[i].lv||1
   if(b.length)o.push({n:n+' rare',c:110,l:b,k,g:1});if(h.length&&h.length<b.length)o.push({n:n+' d\'exception',c:240,l:h,k,g:2});return o;}
 // chance relative de chaque rareté dans un œuf
 export const POIDS={commun:6,rare:3,'légendaire':1.2,'géant':1};
-export const etatMonde=(S,k)=>{const l=natifs(k),a=l.filter(i=>S.owned.includes(i)).length,e=l.filter(i=>S.owned.includes(EVO+i)).length;return{l,a,e,n:l.length,p:(a+e)/(l.length*2)};};
+// une espèce compte comme évoluée dès sa première évolution, quelle que soit la voie ; f et ft : formes trouvées, formes possibles
+export const evolues=(S,i)=>voiesDe(i).filter(x=>S.owned.includes(x.sp));
+export const etatMonde=(S,k)=>{const l=natifs(k),a=l.filter(i=>S.owned.includes(i)).length,E=l.map(i=>evolues(S,i).length),e=E.filter(n=>n).length;return{l,a,e,n:l.length,p:(a+e)/(l.length*2),f:E.reduce((a,b)=>a+b,0),ft:l.reduce((a,i)=>a+voiesDe(i).length,0)};};
 export const monde1=sp=>ESP[base(sp)].ch;

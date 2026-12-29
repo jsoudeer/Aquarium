@@ -29,13 +29,15 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,manual=!!window
 /* ---------- partie sauvegardée ---------- */
 const KEY='aquarium-poche';
 const noel=new Date().getMonth()===11;
-const fresh=()=>({v:6,land:null,treats:{piment:1,gateau:1,petillant:1},tips:{},acc:['bonnet'],obj:{},size:1,view:1,night:false,music:false,egg:0,day:null,coins:40,next:5,skin:0,best:{},mo:['nature','jouet'],owned:[0,1,3,7],pending:null,fish:[
+const fresh=()=>({v:7,land:null,treats:{piment:1,gateau:1,petillant:1},tips:{},acc:['bonnet'],obj:{},size:1,view:1,night:false,music:false,egg:0,day:null,coins:40,next:5,skin:0,best:{},mo:['nature','jouet'],owned:[0,1,3,7],pending:null,fish:[
   {id:1,sp:0,adult:true,love:100,shown:true},{id:2,sp:1,adult:false,love:55,shown:true},{id:3,sp:3,adult:true,love:100,shown:true},{id:4,sp:7,adult:false,love:20,shown:true}]});
 let S=fresh(),gift=false,news=false,news5=false,news6=false;
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.fish)){S=Object.assign(fresh(),d);if(!d.mo)S.mo=[...ORDRE];
-  if((d.v|0)<4)news=true;if((d.v|0)<5)news5=true;if((d.v|0)<6)news6=true;S.v=6;S.treats=d.treats||{piment:1,gateau:1,petillant:1};
+  if((d.v|0)<4)news=true;if((d.v|0)<5)news5=true;if((d.v|0)<6)news6=true;S.v=7;S.treats=d.treats||{piment:1,gateau:1,petillant:1};
   if((d.v|0)<3){gift=true;S.obj={neige:true};if(noel)S.skin=3;const f=S.fish.find(f=>f.shown&&f.adult)||S.fish[0];if(f&&!f.hat)f.hat='bonnet';}
   if(!d.v){for(const sp of[3,7])if(!d.fish.some(f=>f.sp===sp)){S.fish.push({id:S.next++,sp,adult:sp===3,love:sp===3?100:0,shown:true});if(!S.owned.includes(sp))S.owned.push(sp);}}}}catch{}
+// une forme que cette version ne connaît pas redevient l'évolution d'origine
+const connus=S=>{for(const f of S.fish)if(!SPECIES[f.sp])f.sp=SPECIES[EVO+base(f.sp)]?EVO+base(f.sp):0;};connus(S);
 // parties limitées à une minute : les anciens records, parfois faits en dix minutes, sont mis de côté
 if(!S.jv){S.jv=1;S.anciens=S.best;S.best=S.best?.course?{course:S.best.course}:{};}
 S.skin=clamp(S.skin|0,0,SKINS.length-1);if(!S.mo.includes(SKINS[S.skin].id))S.skin=0;delete S.vis;S.size=clamp(S.size|0||1,1,3);S.view=clamp(S.view|0||S.size,1,S.size);
@@ -705,7 +707,7 @@ const NUAGE='';// adresse du serveur (dossier serveur/), une fois déployé
 let recu=null,recuT='';const AVANT=KEY+'-avant',avant=()=>{try{return JSON.parse(localStorage.getItem(AVANT)||'null');}catch{return null;}},bref=S=>{const r=resume(S);return`${r.poissons} poissons, ${r.especes} espèces trouvées, ${r.evolues} évoluées, rang ${rangDe(r.xp)}, ${r.pieces} pièces`;};
 // remplace la partie en cours ; les réglages de l'appareil restent. Celle d'avant est gardée de côté
 function reprendre(N,msg,garde=true){vie.abrege();if(game)endGame(false);eve.fin(true);stopFollow();coach.fin();lure=null;save();if(garde)try{localStorage.setItem(AVANT,JSON.stringify(S));}catch{}
-  const loc={};for(const k of LOCAL)if(k in S)loc[k]=S[k];S=Object.assign(fresh(),structuredClone(N),{v:6,nv:4,cpt:1,aide:1},loc);if(!Array.isArray(S.mo)||!S.mo.length)S.mo=['nature','jouet'];S.size=clamp(S.size|0||1,1,3);S.view=clamp(S.view|0||S.size,1,S.size);S.skin=clamp(S.skin|0,0,SKINS.length-1);if(!ouvert(SKINS[S.skin].id))S.skin=0;delete S.vis;
+  const loc={};for(const k of LOCAL)if(k in S)loc[k]=S[k];S=Object.assign(fresh(),structuredClone(N),{v:7,nv:5,cpt:1,aide:1},loc);connus(S);if(!Array.isArray(S.mo)||!S.mo.length)S.mo=['nature','jouet'];S.size=clamp(S.size|0||1,1,3);S.view=clamp(S.view|0||S.size,1,S.size);S.skin=clamp(S.skin|0,0,SKINS.length-1);if(!ouvert(SKINS[S.skin].id))S.skin=0;delete S.vis;
   egg=null;showId=0;fxs.end();[...live.keys()].forEach(drop1);dirt.splice(0).forEach(d=>tank.remove(d.o));coins.splice(0).forEach(c=>tank.remove(c.g));food.splice(0).forEach(p=>tank.remove(p.m));if(balle)balle.t=0;carnet.sel=0;compte=-1;
   if(D.n!==S.view){setSize(S.view,lay.wide);refit();}applySkin(S.skin);if(S.pending)layEgg(S.pending.sp,true,S.pending.e);sync();hud();lampUi();music.set(S.music);sons.ambiance(S.amb!==false);save();if(msg)say(msg,4.5);}
 let nuage=null;const nuageMot=()=>!nuage?'':nuage.occupe?'Synchronisation…':nuage.erreur?nuage.erreur:nuage.dernier?`À jour à ${new Date(nuage.dernier).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`:'',nuageDit=()=>{const e=$('nuageT');if(e)e.textContent=nuageMot();};
@@ -775,7 +777,7 @@ const VIEWS={
     H3('Raccourcis d\'essai'),h('p',{textContent:f?`Le poisson concerné est ${nom(f)}. Choisis-en un autre dans Poissons.`:''}),
     sw('Tous les aquariums ouverts','Pour les visiter sans payer',S.tout,()=>{S.tout=!S.tout;}),
     h('button',{cls:'plain',textContent:'Refermer l\'atelier',on:()=>{delete S.essai;delete S.tout;septT=0;save();versPage('plus');}}),
-    h('div',{cls:'two'},fais('Répétition de son départ',()=>vie.partir(l,true),!l||vie.sc),fais('Le rendre triste',()=>{Object.assign(f,{v:4,c:4,j:4,h:12});},!l),fais('Le faire évoluer',()=>{if(!f.adult){f.adult=true;f.love=100;redress(f);}f.ep=1e6;f.dc=1e6;},!f||f.sp>=EVO),fais('Événement d\'ici',()=>eve.lancer(),!!eve.e),fais('500 pièces',()=>{gain(500);save();}),fais('Un œuf offert',()=>{S.egg++;hud();save();}))];}],
+    h('div',{cls:'two'},fais('Répétition de son départ',()=>vie.partir(l,true),!l||vie.sc),fais('Le rendre triste',()=>{Object.assign(f,{v:4,c:4,j:4,h:12});},!l),fais('Le faire évoluer',()=>{if(!f.adult){f.adult=true;f.love=100;redress(f);}f.ep=1e6;f.dc=1e6;if(f.sp>=EVO){const x=vie.reste1(f)[0];if(x)f.pr={[x.v]:40};}},!f||f.sp>=EVO&&!vie.reste1(f).length),fais('Événement d\'ici',()=>eve.lancer(),!!eve.e),fais('500 pièces',()=>{gain(500);save();}),fais('Un œuf offert',()=>{S.egg++;hud();save();}))];}],
 };
 let gestesO=false,septT=0;
 carnet=makeCarnet({peut:f=>coach.peut(f),mission:f=>{closeSheet();if(!live.has(f.id))return;if(!coach.lancer(live.get(f.id)))say('Pas maintenant',2);},S:()=>S,h,face:tete,rogner,icon,thumb,H3,vie,live,draw:()=>draw(),save,say,snd,SKINS,ACCS,hud,channel,close:closeSheet,visit,stopFollow:()=>stopFollow(),suivre:id=>{follow=id;document.body.classList.add('follow');},
@@ -956,13 +958,14 @@ function swim(dt,t,dY){
   stepNear(dt,t);fineN=0;fineBusy=false;const ppu=VH()/2/Math.tan(cam.fov*Math.PI/360);
   const all=[...live.values()],c=U.uCamT.value;
   for(const l of all){
-    const f=l.f,K=SPECIES[f.sp],crab=K.m==='crab',jelly=K.m==='jelly',B1=K.big||1,big=(f.adult?1:.72)*(1+(B1-1)*.8)*(l.sz||1),mg=Math.max(0,(K.w||W)*PX/2-.52)*(f.adult?.85:.4),p=l.pos,hero=game?.hero===l,nl=near.l===l;
+    const f=l.f,K=SPECIES[f.sp],crab=K.m==='crab',jelly=K.m==='jelly',B1=K.big||1,big=(f.adult?1:.72)*(1+(B1-1)*.8)*(l.sz||1),mg=K.bas?Math.min(B.x*.92,Math.max(0,K.w*K.sz*PX*.55-.3)):Math.max(0,(K.w||W)*PX/2-.52)*(f.adult?.85:.4),p=l.pos,hero=game?.hero===l,nl=near.l===l;
     l.wake=Math.max(0,(l.wake||0)-dt);const zz=nightK>.6&&!game&&!K.g&&!(l.wake>0);if(zz&&Math.random()<dt*.16)fxz(l);
     const triste=!game&&(l.need==='triste'||l.need==='valise');l.gr=(l.gr||0)+((triste?.75:0)-(l.gr||0))*(1-Math.exp(-dt*2));
     let foe=null;
     if(l.ctrl)l.ctrl(l,dt);else{
     // où aller
     l.curio-=dt;let speed=(K.v||.34)*(zz?.2:1)*(triste?.4:1)*(flane(l)?.7:1),tgt=l.goal;
+    if(K.bas){const g=l.goal,X=B.x-mg;g.x=clamp(g.x,-X,X);if(!crab){const a=YB+.12+K.bas*PX,b=LEVEL-.08-K.haut*PX;g.y=a>b?(a+b)/2:clamp(g.y,a,b);}}
     foe=l.need==='bagarre'&&l.foe&&live.get(l.foe.f.id)?.need==='bagarre'?l.foe:null;
     let meal=null;if(!foe&&!game&&food.length){let b=crab?99:9;for(const k of food){if(!k.wet||k.pour&&k.pour!==f.id&&k.rest<5||!crab&&k.deep&&k.rest<14)continue;const q=k.m.position,d=crab?Math.hypot(q.x-p.x,q.z-p.z)+(k.deep||k.rest?0:3)+(q.y-YB>1.2?1:0):q.distanceTo(p)-(k.pour===f.id?6:0);if(d<b){b=d;meal=k;}}}
     const bo=l.boost;if(bo?.k==='piment')speed*=2.3+.3*bo.n;
@@ -984,7 +987,7 @@ function swim(dt,t,dY){
     const lag=crab||nl?0:dY*.42,X=p.x,Z=p.z;p.x=X*Math.cos(lag)+Z*Math.sin(-lag);p.z=Z*Math.cos(lag)+X*Math.sin(lag);
     if(vor>.02&&!crab){const a=vorD*vor*dt*3,x=p.x,z=p.z-D.oz;p.x=x*Math.cos(a)-z*Math.sin(a);p.z=z*Math.cos(a)+x*Math.sin(a)+D.oz;l.joy=Math.max(l.joy,.2);l.vel.set(-z*vorD,Math.sin(t*3+f.id)*.2,x*vorD).multiplyScalar(vor*1.4);}
     const nk=l.nk||0;p.x=clamp(p.x,-B.x+mg*(1-nk)-nk*.3,B.x-mg*(1-nk)+nk*.3);p.z=clamp(p.z,B.z0-nk*.3,B.z1+nk*.3);if(!hero&&!nl&&!slip&&nk<.1)for(const s of decor.solids){if(!crab&&p.y-.14>s.top)continue;const dx=p.x-s.x,dz=p.z-s.z,e=Math.hypot(dx,dz)||.01,m=s.r+(crab?.12:.15);if(e<m){p.x=s.x+dx/e*m;p.z=s.z+dz/e*m;}}
-    p.y=crab?lerp(decor.floor(p.x,p.z)+(K.h||H)*PX/2-.045,p.y,nl?Math.min(1,nk*3+dt*4):nk*.9):clamp(p.y,B.y0+mg*.4-(f.adult?0:.1),B.y1-mg*.3);
+    p.y=crab?lerp(decor.floor(p.x,p.z)+(K.bas?K.bas*PX-.03:(K.h||H)*PX/2-.045),p.y,nl?Math.min(1,nk*3+dt*4):nk*.9):K.bas&&!hero?((a,b)=>a>b?lerp(p.y,(a+b)/2,Math.min(1,dt*4+(1-nk)*.2)):clamp(p.y,a,b))(Math.max(nk>.3?B.y0:-9,YB+.12+K.bas*PX*(1-nk)),Math.min(B.y1,LEVEL-.08-K.haut*PX*(1-nk))):clamp(p.y,B.y0+mg*.4-(f.adult?0:.1),B.y1-mg*.3);
     if(meal&&(crab?Math.hypot(meal.m.position.x-p.x,meal.m.position.z-p.z)<.26&&Math.abs(meal.m.position.y-p.y+.2)<.42:meal.m.position.distanceTo(p)<(nl?.6:.22))){tank.remove(meal.m);food.splice(food.indexOf(meal),1);l.open=.5;snd.eat();if(meal.kind)effect(l,meal.kind);else vie.soin(l,18,'repas');if(l.rep!==(l.rep=Math.floor(t/5)))vie.fait('repas',l);love(f,9);save();}
     }
     // animation
@@ -1071,7 +1074,7 @@ sync();hud();lampUi();closeSheet();for(let i=0;i<30;i++)swim(.05,i*.05,0);
 // la police arrive parfois après la télé : le nom, l'étiquette et les trous autour sont alors redessinés
 document.fonts?.load?.('600 40px Fredoka').then(()=>{enseignes.forEach(f=>f());T.grille.refais(skin.id,mats[S.skin]);}).catch(()=>{});
 $('load').remove();
-say(S.cpt&&(S.nv|0)<4&&!news6?'Nouveau : fais tourner l\'aquarium, de profil les poissons sont tout plats !':news6&&S.cpt?'Nouveau : tes poissons évoluent, s\'unissent et ont du caractère. Regarde le Carnet dans Poissons':S.aide&&!S.cpt?'Nouveau : touche le compteur de pièces de la télé, tout est dedans':news5&&!news?'Nouveau : attrape le cadre pour tourner, la vitre est aux poissons':news&&!gift?'Nouveau : ton bac peut grandir ! Passe à la boutique':gift?(noel?"Joyeux Noël ! Un bonnet, de la neige et un nouvel aquarium t'attendent":'Cadeau : un bonnet rouge et de la neige pour ton bac'):'Attrape le cadre pour tourner l\'aquarium',7);S.nv=4;S.cpt=1;music.set(S.music);sons.ambiance(S.amb!==false);save();setTimeout(()=>{new Image().src=`vignettes/${lay.wide&&D.pano?'couche':'debout'}.webp`;},5000);
+say(S.cpt&&(S.nv|0)<5&&!news6?'Nouveau : 59 évolutions ! Ce que tu donnes le plus à un poisson décide de ce qu\'il devient':news6&&S.cpt?'Nouveau : tes poissons évoluent, s\'unissent et ont du caractère. Regarde le Carnet dans Poissons':S.aide&&!S.cpt?'Nouveau : touche le compteur de pièces de la télé, tout est dedans':news5&&!news?'Nouveau : attrape le cadre pour tourner, la vitre est aux poissons':news&&!gift?'Nouveau : ton bac peut grandir ! Passe à la boutique':gift?(noel?"Joyeux Noël ! Un bonnet, de la neige et un nouvel aquarium t'attendent":'Cadeau : un bonnet rouge et de la neige pour ton bac'):'Attrape le cadre pour tourner l\'aquarium',7);S.nv=5;S.cpt=1;music.set(S.music);sons.ambiance(S.amb!==false);save();setTimeout(()=>{new Image().src=`vignettes/${lay.wide&&D.pano?'couche':'debout'}.webp`;},5000);
 uiCls();if(S.ui)resize();if(!manual&&!S.aide)setTimeout(()=>{if(!game&&!sheetOpen())aideOn(true);},2600);
 // le bouton retour du téléphone remonte d'une page, ferme la fenêtre ou quitte le jeu, au lieu de sortir de l'aquarium
 let pile=false;const couvert=()=>sheetOpen()||!!game||!$('fin').hidden||!$('tray').hidden||posee&&!poser.win;

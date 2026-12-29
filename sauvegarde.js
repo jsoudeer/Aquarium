@@ -19,12 +19,12 @@ export const propre=S=>{const o={...S};for(const k of LOCAL)delete o[k];return o
 export async function emballer(S){tenirLivre(S);const j=new TextEncoder().encode(JSON.stringify(propre(S))),z=typeof CompressionStream!=='undefined',t=b64(z?await passe(j,CompressionStream):j);return`AQ${z?1:0}.${empreinte(t)}.${t}`;}
 export async function deballer(txt){const m=/AQ([01])\.([0-9a-z]+)\.([\w-]+)/.exec(String(txt).replace(/\s+/g,''));if(!m)throw new Error('Ce texte n\'est pas une partie d\'aquarium.');if(empreinte(m[3])!==m[2])throw new Error('La copie est incomplète : reprends-la en entier.');
   let S;try{let u=deb64(m[3]);if(m[1]==='1')u=await passe(u,DecompressionStream);S=JSON.parse(new TextDecoder().decode(u));}catch{throw new Error('Cette partie est illisible.');}
-  if(!S||!Array.isArray(S.fish)||!S.fish.length||!Array.isArray(S.owned))throw new Error('Cette partie est vide.');if((S.v|0)>6)throw new Error('Cette partie vient d\'une version plus récente du jeu.');return S;}
+  if(!S||!Array.isArray(S.fish)||!S.fish.length||!Array.isArray(S.owned))throw new Error('Cette partie est vide.');if((S.v|0)>7)throw new Error('Cette partie vient d\'une version plus récente du jeu.');return S;}
 export const resume=S=>({poissons:S.fish.length,especes:S.owned.filter(i=>i<EVO).length,evolues:S.owned.filter(i=>i>=EVO).length,pieces:S.coins|0,xp:S.xp|0,bacs:(S.mo||[]).length,t:S.vu||0});
 /* ---- fusion : la plus récente sert de base, et on garde le meilleur des deux. Rien ne se perd, et l'ordre ne compte pas ---- */
 const mx=(a,b)=>Math.max(a||0,b||0),union=(a,b)=>[...new Set([...(a||[]),...(b||[])])],
   meilleur=(a,b,f=mx)=>{const o={...(a||{})};for(const k in b||{})o[k]=k in o?f(o[k],b[k]):b[k];return o;},ou=(a,b)=>(a|0)|(b|0);
-function poisson(a,b){const o={...b,...a};if(b.sp>=EVO&&a.sp<EVO)o.sp=b.sp;o.adult=!!(a.adult||b.adult);for(const k of['love','ep','dc','et'])if(a[k]||b[k])o[k]=mx(a[k],b[k]);if(a.tn||b.tn)o.tn=ou(a.tn,b.tn);if(a.vo||b.vo)o.vo=meilleur(a.vo,b.vo);return o;}
+function poisson(a,b){if(a.sp>=EVO!==b.sp>=EVO){if(a.sp<EVO)a={...a,sp:b.sp,pr:b.pr,ep:0};else b={...b,pr:undefined,ep:0};}const o={...b,...a};if(a.pr||b.pr)o.pr=a.sp===b.sp?meilleur(a.pr,b.pr):a.pr;o.adult=!!(a.adult||b.adult);for(const k of['love','ep','dc','et'])if(a[k]||b[k])o[k]=mx(a[k],b[k]);if(a.tn||b.tn)o.tn=ou(a.tn,b.tn);if(a.vo||b.vo)o.vo=meilleur(a.vo,b.vo);return o;}
 export function fusion(x,y){x=structuredClone(x);y=structuredClone(y);for(const q of[x,y])if(q.app||!q.livre)tenirLivre(q);const[a,b]=(x.vu||0)>=(y.vu||0)?[x,y]:[y,x],o={...b,...a};
   const livre=o.livre={};for(const L of[a.livre,b.livre])for(const d in L)for(const k in L[d]){const e=(livre[d]??={})[k]??=[0,0];e[0]=mx(e[0],L[d][k][0]);e[1]=mx(e[1],L[d][k][1]);}
   const fini=new Set(union(a.fini,b.fini));if(fini.size)o.fini=[...fini].slice(-600);

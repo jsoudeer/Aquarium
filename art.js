@@ -2,6 +2,7 @@
 // Chaque espèce est peinte de profil, tournée vers la droite, sur une grille W x H.
 import {especes} from './especes.js';
 import {natifs} from './natifs.js';
+import {formes,VOIES,DEJA} from './formes.js';
 export const W=36,H=34,COLS=4,ROWS=3; // 4 temps de nage ; rangées : normal, yeux fermés, bouche ouverte
 
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
@@ -363,7 +364,7 @@ function motif(p,r,b,mo,m2,sp){
   const e=(p.eyes||[]).map(([x,y])=>[x+p.ox+1,y+p.oy+1.5]),mil=q=>{const i=Math.min(2,q|0),f=q-i;return f<.02?Q[i]:mix(Q[i],Q[i+1],f);};
   const ici={raye:(x,y)=>((x+Math.sin(y*.55)*1.1)%6+6)%6<2.3,pois:(x,y)=>{const j=Math.floor(y/4.4),u=((x+(j&1)*2.7)%5.4+5.4)%5.4-2.7,v=(y%4.4)-2.2;return u*u+v*v<2.6;},
     degrade:(x,y,i,j)=>(y*k-y0)/(y1-y0+1)+BAY[(j&3)*4+(i&3)]*.5<.42,masque:(x,y)=>e.some(([u,v])=>Math.hypot(x-u,(y-v)*1.15)<5.6),marbre:(x,y)=>Math.sin(x*.62+Math.sin(y*.5)*2.1)+Math.sin(y*.72-x*.21)>.62,
-    etoile:(x,y)=>{const u=((x%8)+8)%8-4,v=(((y+(Math.floor(x/8)&1)*4)%8)+8)%8-4;return Math.abs(u)*Math.abs(v)<.55&&Math.abs(u)+Math.abs(v)<2.3;}}[mo],te=TENUES[mo]?.[1];
+    etoile:(x,y)=>{const u=((x%8)+8)%8-4,v=(((y+(Math.floor(x/8)&1)*4)%8)+8)%8-4;return Math.abs(u)*Math.abs(v)<.55&&Math.abs(u)+Math.abs(v)<2.3;}}[mo],te=typeof mo==='function'?mo:TENUES[mo]?.[1];
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=j*w+i,c=a[o];if(c<0||hd&&p.m[o]>3)continue;const t=niv(c);if(t<0)continue;const x=hd?(i+.5)/HS-.5:i,y=hd?(j+.5)/HS-.5:j;
     if(te){const c2=te(x,y,c,(y*k-y0)/(y1-y0+1));if(c2>=0)a[o]=ombre(c2,t);continue;}
     if(mo==='nacre'){a[o]=mix(c,IRIS[(((x+y*1.4+Math.sin(y*.6)*2)/3.2|0)%5+5)%5],.55);continue;}
@@ -408,9 +409,18 @@ export const ACCS=[
   {id:'cosmonaute',n:'Bulle de cosmonaute',rg:40,d(p,x,y){for(let i=0;i<60;i++){const a=i/60*6.283;p.set(x+Math.cos(a)*8,y+4+Math.sin(a)*7.6,i%9<2?0xffffff:0xa8d8f5);}p.line(x-5,y-1,x-3,y-2.6,0xffffff);p.line(x-5,y+11,x+5,y+11,0xd0d6e6);}},
 ];
 function gem2(p,x,y){p.set(x,y-1,0xffffff);p.set(x-1,y,0xff3d6e);p.set(x,y,0xff3d6e);p.set(x+1,y,0xff3d6e);p.set(x,y+1,0xb01a48);}
+// un chapeau de la garde-robe posé sur une évolution
+const coiffe=id=>{const a=ACCS.find(a=>a.id===id);return a&&{eyes:a.eyes,pose:p=>wear(p,id)};};
 function wear(p,id){const a=ACCS.find(a=>a.id===id);if(!a||!p.eyes)return null;const e=p.eyes,x=e.length>1?Math.round((e[0][0]+e[1][0])/2)+1:e[0][0];let y=e[0][1]-(p.get(x,e[0][1])<0||p.get(x,e[0][1]-1)<0?1:0);while(y>-p.oy&&p.get(x,y-1)>=0)y--;const q=p.make();a.d(q,x,y,e);if(!a.eyes&&!p.hd)q.outline(0x241426);return q;}
+// ---- les évolutions selon la voie : numéros 200 et plus
+const detail=(couleur,f)=>{fine=true;iris=ramp(mix(couleur,0x3aa0ff,.25));try{return f();}finally{fine=false;}};
+const FO=formes({SPECIES,DRAW,Px,Hd,ramp,mix,shade,INK,hach,md,motif,finish,SKIN,TENUES,ombre,W,H,detail,genes,coiffe});
+for(const f of FO.liste){const B=SPECIES[f.i];SPECIES[f.id]={...B,n:f.n,t:f.t,c:f.c,r:'évolué',base:f.i,v:B.v,voie:f.v,w:f.w,h:f.h,haut:f.haut*f.sz,bas:f.bas*f.sz,sz:f.sz,big:(B.big||1)*1.08};}
+// toutes les évolutions possibles d'un poisson, dans l'ordre des voies
+const VDE=TOUTES.map(i=>[...VOIES].flatMap((v,k)=>[DEJA[i]===v&&{v,sp:EVO+i},FO.par.has(200+100*k+i)&&{v,sp:200+100*k+i}].filter(Boolean)));
+export const voiesDe=sp=>VDE[base(sp)],voieDe=sp=>sp<EVO?'':voiesDe(sp).find(x=>x.sp===sp)?.v||'',NF=FO.liste.length+NB;
 // feuille détaillée, peinte une image à la fois pour ne jamais bloquer l'animation : appeler next() jusqu'à ce que done soit vrai
-export function hdFrame(sp,adult,tint,hat,g,i){const w=(SPECIES[sp].w||W)*HS,h=(SPECIES[sp].h||H)*HS,f=SPECIES[sp].c[2],st=i/COLS|0,q=i%COLS,p=new Hd(w/HS,h/HS);p.baby=!adult;let a,k=null;
+export function hdFrame(sp,adult,tint,hat,g,i){if(FO.par.has(sp))return FO.peindre(sp,tint,hat,g,i,true);const w=(SPECIES[sp].w||W)*HS,h=(SPECIES[sp].h||H)*HS,f=SPECIES[sp].c[2],st=i/COLS|0,q=i%COLS,p=new Hd(w/HS,h/HS);p.baby=!adult;let a,k=null;
   fine=true;iris=ramp(mix(f,0x3aa0ff,.25));try{const r=peint(p,sp,adult,tint,g,{s:[0,1,0,-1][q],q,st});k=hat&&wear(p,hat);a=finish(p,r.x,SKIN[sp%EVO]);if(k)k=finish(k,0x241426,'',true);}finally{fine=false;}
   if(k)for(let j=0;j<a.length;j+=4)if(k[j+3]){a[j]=k[j];a[j+1]=k[j+1];a[j+2]=k[j+2];a[j+3]=255;}
   return{a,w,h,look:hat==='lunettes'?[]:p.look};}
@@ -426,6 +436,7 @@ const cache=new Map();
 export function sheet(sp,adult,tint,hat,gx){
   const key=[sp,adult,tint,hat,gx].join('|');if(cache.has(key))return cache.get(key);
   const W0=SPECIES[sp].w||W,H0=SPECIES[sp].h||H,c=document.createElement('canvas');c.width=W0*COLS;c.height=H0*ROWS;const g=c.getContext('2d');
+  if(FO.par.has(sp)){for(let i=0;i<COLS*ROWS;i++){const r=FO.peindre(sp,tint,hat,gx,i,false);g.putImageData(new ImageData(r.a,r.w,r.h),i%COLS*W0,(i/COLS|0)*H0);}cache.set(key,c);return c;}
   for(let st=0;st<ROWS;st++)for(let q=0;q<COLS;q++){
     const p=new Px(W0,H0),r=peint(p,sp,adult,tint,gx,{s:[0,1,0,-1][q],q,st});p.outline(r.x);const w=hat&&wear(p,hat);if(w)for(let i=0;i<W0*H0;i++)if(w.a[i]>=0)p.a[i]=w.a[i];
     for(let y=0;y<H0;y++)for(let x=0;x<W0;x++){const v=p.a[y*W0+x];if(v>=0){g.fillStyle=hex(v);g.fillRect(q*W0+x,st*H0+y,1,1);}}
@@ -435,6 +446,7 @@ export function sheet(sp,adult,tint,hat,gx){
 // une seule pose, pour les menus : douze fois moins de travail que la feuille entière. Si la feuille existe déjà, on la découpe
 export function portrait(sp,adult,tint,hat,gx){
   const k0=[sp,adult,tint,hat,gx].join('|'),key='p'+k0;if(cache.has(key))return cache.get(key);const w=SPECIES[sp].w||W,h=SPECIES[sp].h||H,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  if(FO.par.has(sp)){const r=FO.peindre(sp,tint,hat,gx,0,false);let x0=w,x1=0,y0=h,y1=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(r.a[(y*w+x)*4+3]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}c.width=x1-x0+1;c.height=y1-y0+1;g.putImageData(new ImageData(r.a,w,h),-x0,-y0);cache.set(key,c);return c;}
   if(cache.has(k0))g.drawImage(cache.get(k0),0,0,w,h,0,0,w,h);
   else{const p=new Px(w,h),r=peint(p,sp,adult,tint,gx,{s:0,q:0,st:0});p.outline(r.x);const a=hat&&wear(p,hat);if(a)for(let i=0;i<w*h;i++)if(a.a[i]>=0)p.a[i]=a.a[i];const d=g.createImageData(w,h);for(let i=0;i<w*h;i++){const v=p.a[i];if(v>=0){d.data[i*4]=v>>16&255;d.data[i*4+1]=v>>8&255;d.data[i*4+2]=v&255;d.data[i*4+3]=255;}}g.putImageData(d,0,0);}
   cache.set(key,c);return c;}

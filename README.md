@@ -9,7 +9,8 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 ## Dans le bac
 
 - 10 aquariums, chacun avec ses habitants, son œuf, sa musique, sa tenue, son événement surprise et son jeu maison
-- 54 espèces, chacune avec sa forme évoluée, huit motifs héréditaires et dix tenues
+- 54 espèces, 113 évolutions, huit motifs héréditaires et dix tenues
+- Plusieurs évolutions par poisson : ce qu'on lui donne le plus (à manger, des câlins, du jeu, ou le calme lampe éteinte) décide de sa forme
 - Des poissons qui ont faim, besoin de câlins et envie de jouer, des amis, et leur propre façon de s'en aller
 - Gros plans : un poisson vient se coller à la vitre et te suit du regard
 - Œufs livrés dans un sachet, à faire éclater au-dessus de la télé
