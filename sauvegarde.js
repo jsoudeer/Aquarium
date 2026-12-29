@@ -32,7 +32,7 @@ export function fusion(x,y){x=structuredClone(x);y=structuredClone(y);for(const 
   for(const k of['owned','acc','mo'])o[k]=union(a[k],b[k]);
   for(const k of['best'])if(a[k]||b[k])o[k]=meilleur(a[k],b[k]);
   for(const k of['mot','ten'])if(a[k]||b[k])o[k]=meilleur(a[k],b[k],ou);
-  for(const k of['obj','dor','duos','tips'])if(a[k]||b[k])o[k]=meilleur(a[k],b[k],(p,q)=>p===true||q===true?true:mx(p,q)||p||q);
+  for(const k of['obj','dor','duos','tips','su','reg','vuj'])if(a[k]||b[k])o[k]=meilleur(a[k],b[k],(p,q)=>p===true||q===true?true:mx(p,q)||p||q);
   {const t=totaux(livre);for(const k of['treats','bon','sv'])if(a[k]||b[k])o[k]={};for(const k in t){const n=Math.max(0,t[k]),[p,q]=k.split('.');if(q)(o[p]??={})[q]=n;else o[p]=n;}o.egg??=0;o.coins??=0;}
   // les poissons : le même animal des deux côtés garde ses progrès, un nouveau venu reçoit un numéro libre
   const L=a.fish.map(f=>({...f})),vus=new Map(L.map(f=>[cle(f),f])),pris=new Set(L.map(f=>f.id)),num=new Map();let next=mx(a.next,b.next);const neuf=()=>{while(pris.has(next))next++;return next++;};

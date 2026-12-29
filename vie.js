@@ -315,7 +315,7 @@ export function makeVie(G){
   let repos=16,souffle=1,capT=70,depuis=0;const jeSuis=new Set(['faim','amour','jouer','triste','valise','bagarre','chaine','envie']);
   const calmeDe=k=>CALME[S().exi??1]*k*rand(.8,1.25);
   // quelque chose est en cours : tout le reste attend. Une occasion laissée de côté (évolution, union, taches) finit par ne plus bloquer
-  const occupe=()=>vifs().some(l=>jeSuis.has(l.need)||l.need&&l.age<40)||G.near.l||G.eve()||fxs.state||o.sc||G.dirt.some(d=>!d.fin&&(d.age||0)<30);
+  const occupe=()=>vifs().some(l=>jeSuis.has(l.need)||l.need&&l.age<40)||G.near.l||G.eve()||G.conseilOn()||fxs.state||o.sc||G.dirt.some(d=>!d.fin&&(d.age||0)<30);
   o.occupe=occupe;o.souffler=(k=1)=>{repos=Math.max(repos,calmeDe(k));};o.repos=()=>repos;
   // une leçon se dit deux fois, puis la bulle suffit
   const lecon=(k,t,d=4)=>{const s=S(),n=(s.dits??={})[k]|0;if(n>=2)return false;s.dits[k]=n+1;say(t,d);return true;};o.lecon=lecon;
@@ -329,6 +329,8 @@ export function makeVie(G){
     // les simples visites : un poisson vient dire bonjour, il n'attend rien
     if(G.near.next<=0){const c=A.filter(l=>l.f.id!==G.near.last&&SPECIES[l.f.sp].m!=='crab'&&!l.boost);if(c.length)C.push([4.5,.42,()=>{const p=pick(c);G.near.last=p.f.id;G.visit(p,rand(7,11));}]);}
     if(!actif)return C;
+    // de temps en temps, proposer d'expliquer quelque chose qui se voit
+    if(G.conseilPret())C.push([3.4,.7,()=>G.conseil()]);
     const B=[];for(const l of A){if(!l.f.ac)continue;const g=o.manque(l.f),m=SEUIL[g]-l.f[g];if(m>0)B.push([m,l,g]);}B.sort((a,b)=>b[0]-a[0]);if(B.length)C.push([6,1,()=>demanderSoin(B[0][1],B[0][2])]);
     if(G.tachePrete())C.push([2.6,.8,()=>G.salir()]);
     if(G.evePret())C.push([2.6,1.1,()=>G.lancerEve()]);

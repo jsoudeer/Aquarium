@@ -53,7 +53,7 @@ export function makeFx({tank,scene,U,snd,tone,hiss,buzz,burstAt}){
       for(const a of SH){a.p.copy(up).add(q.set(rnd(-.5,.5),rnd(-.6,.6),rnd(0,.4)));a.v.set(rnd(-2.4,2.4),rnd(-.6,2.6),rnd(-.4,1.6));a.r.set(rnd(0,6),rnd(0,6),rnd(0,6));a.w.set(rnd(-9,9),rnd(-9,9),rnd(-9,9));a.s=rnd(.07,.2);}sh.visible=true;shT=0;
       for(let i=0;i<62;i++){const a=rnd(0,TAU),r=rnd(.1,.55);q.set(up.x+Math.cos(a)*r,up.y+Math.sin(a)*r-.1,up.z+rnd(-.2,.3));drop(q,Math.cos(a)*rnd(.4,2.4),Math.sin(a)*rnd(.3,2)+.5,rnd(-.4,1.4),rnd(.02,.055));}
       wet=Math.min(1,wet+.45);snd.froisse();snd.bulles(9);snd.slosh(.12);buzz([40,20,70]);st.fl=.8;},
-    skip(){if(st?.k==='oeuf')st.t=Math.max(st.t,.6);else if(st?.k==='poisson'&&st.t>.5)st.t=Math.max(st.t,2.3);},
+    skip(){if(st?.k==='oeuf')st.t=Math.max(st.t,.6);else if(st?.k==='poisson'&&st.t>.5){const T=st.fish.T,V=st.fish.vire;st.t=Math.max(st.t,V&&st.t<V?V-.02:T?T-.05:2.3);}},
     end(){if(!st)return;hang.remove(st.egg);if(st.fish)scene.remove(st.fish.m);st=null;root.visible=false;},
     hide(v){root.visible=!v&&!!st;if(st?.fish)st.fish.m.visible=!v;},
     tick(dt,t,cam,onOut,onDive){
@@ -79,7 +79,7 @@ export function makeFx({tank,scene,U,snd,tone,hiss,buzz,burstAt}){
         // le sachet pend à son fil : le pivot est plus haut
         const a=hang.rotation.z;hang.position.set(Math.sin(a)*2.4,(1-Math.cos(a))*2.4+h.dy,0);men.rotation.z=-a;st.egg.position.set(Math.sin(t*1.7)*.02,-.17+Math.sin(t*2.1)*.022+jig.sq.value*.05,0);rays.position.set(hang.position.x,h.dy-.1,-.62);glow.position.copy(rays.position);spin(3.5,.5);}
       else{const c=st.from;if(st.k==='oeuf'){const k=st.t/.95;hang.position.set(rnd(-1,1)*.03*k,0,0);hang.rotation.z=Math.sin(t*46)*.12*k;st.egg.position.set(0,-.1,0);st.egg.scale.setScalar(.62+.1*k);rays.position.set(0,-.12,-.62);glow.position.copy(rays.position);spin(3.6+k*1.4,.9);if(st.t>.95){st.k='poisson';st.t=0;st.fl=1;hang.remove(st.egg);scene.add(st.fish.m);snd.win();buzz([30,40,30,40,90]);onOut?.(st);}}
-        if(st.k==='poisson'){const m=st.fish.m,T=2.35,u=st.t;st.fish.tick(dt,t,u>T);if(u<T){const e=u<.55?1+1.9*Math.pow(u/.55-1,3)+.9*Math.pow(u/.55-1,2):1;m.position.set(Math.sin(t*1.6)*.05,mid()-.1+Math.sin(t*2.4)*.05,1.2);m.scale.setScalar(st.fish.big*Math.max(.01,e));m.rotation.set(0,st.fish.etoile?(u<1.1?(1-u/1.1)**2*9:Math.sin(t*1.6)*.5):Math.sin(t*1.1)*.22,Math.sin(t*2)*.07);spin(5,.95);}
+        if(st.k==='poisson'){const m=st.fish.m,T=st.fish.T||2.35,u=st.t;if(st.fish.tick(dt,t,u>T,u))st.fl=1;if(u<T){const e=u<.55?1+1.9*Math.pow(u/.55-1,3)+.9*Math.pow(u/.55-1,2):1;m.position.set(Math.sin(t*1.6)*.05,mid()-.1+Math.sin(t*2.4)*.05,1.2);m.scale.setScalar(st.fish.big*Math.max(.01,e));m.rotation.set(0,st.fish.tour?st.fish.tour(u,t):Math.sin(t*1.1)*.22,Math.sin(t*2)*.07);spin(5,.95);}
           else{const k=Math.min(1,(u-T)/.78),y0=mid()-.1;q.set(D.hole.x,D.hole.y-.12,D.hole.z);tank.localToWorld(q);m.position.set(lerp(0,q.x,k),lerp(y0,q.y,k*k)+Math.sin(k*Math.PI)*.42,lerp(1.2,q.z,smooth(.1,.8,k)));m.rotation.set(0,st.fish.etoile?k*8:0,lerp(.5,-1.5,smooth(0,.75,k)));m.scale.setScalar(lerp(st.fish.big,st.fish.small,smooth(.15,.95,k)));spin(5*(1-k),.9*(1-k));
             if(k>=1){const z=st;f.end();spill(.32);snd.plop();onDive(z);}}}}
     }};

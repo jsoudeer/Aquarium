@@ -14,6 +14,7 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 - Des poissons qui ont faim, besoin de câlins et envie de jouer, des amis, et leur propre façon de s'en aller
 - Gros plans : un poisson vient se coller à la vitre et te suit du regard
 - Œufs livrés dans un sachet, à faire éclater au-dessus de la télé
+- Des conseils de temps en temps sur ce qui se voit à l'écran, et les règles de chaque jeu en images
 - 10 mini-jeux d'une minute maximum, défis du jour, album photo, garde-robe, rangs de soigneur
 - 3 tailles d'aquarium (6, 12 et 20 poissons), de plus en plus peuplées, en vertical ou en horizontal
 - Des sons doux, tous fabriqués par le jeu, et un mode posé pour laisser vivre l'aquarium tout seul

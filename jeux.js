@@ -22,25 +22,26 @@ export const AMB={
 export const DUR=['Tranquille','Corsé','Expert'],PRIME=[1,1.5,2];
 // dur : ce qui change en Corsé puis en Expert, ok : le score qui ouvre « Plus difficile », tp : secondes en plus au départ
 // cam : fixe (de face, au plus près), libre (on tourne autour), jeu (le jeu tient le bac). cad : rapprochement. a : effets de chaîne qui comptent
+// r : les règles en images, montrées avant la première partie puis à la demande
 export const LIST=[
-  {k:'tri',n:'Chacun son bocal',d:'Touche un bocal, puis un autre : une seule espèce par bocal.',i:['bocal',0],t:40,x:3,cam:'fixe',cad:1,a:'',go:'Touche un bocal, puis celui où verser',
+  {k:'tri',r:[['bocal',0,'Touche un bocal, puis celui où verser'],['duo',0,'Une seule espèce par bocal'],['star',0,'Tout rangé : une nouvelle étagère, et du temps']],n:'Chacun son bocal',d:'Touche un bocal, puis un autre : une seule espèce par bocal.',i:['bocal',0],t:40,x:3,cam:'fixe',cad:1,a:'',go:'Touche un bocal, puis celui où verser',
     ok:[6,5],tp:[0,12,18],dur:['plus d\'espèces, et parfois un seul bocal vide','les poissons du dessous se cachent']},
-  {k:'fusion',n:'Bulles jumelles',d:'Lâche des bulles : deux pareilles fusionnent en une plus grosse. Jusqu\'à la baleine !',i:['duo',0],t:MAXT,x:.3,ctl:'steer',cam:'fixe',cad:1,a:'v f g reb c vent h or s',go:'Glisse pour viser, lève le doigt pour lâcher',
+  {k:'fusion',r:[['doigt',0,'Glisse pour viser, lève le doigt pour lâcher'],['duo',0,'Deux pareilles fusionnent en une plus grosse'],['junk',0,'Trop de bulles sous la ligne : c\'est fini']],n:'Bulles jumelles',d:'Lâche des bulles : deux pareilles fusionnent en une plus grosse. Jusqu\'à la baleine !',i:['duo',0],t:MAXT,x:.3,ctl:'steer',cam:'fixe',cad:1,a:'v f g reb c vent h or s',go:'Glisse pour viser, lève le doigt pour lâcher',
     ok:[120,110],dur:['bulles plus grosses et limite plus haute','très grosses bulles, et le bac est déjà entamé']},
-  {k:'bulles',n:'Bulles d\'or',d:'Éclate les bulles dorées, même cachées derrière. Huit de suite : elles comptent double.',i:['coin',0],t:40,x:1,cam:'libre',cad:.45,a:'v g reb c vent h or s',go:'Glisse pour tourner, touche les bulles dorées',
+  {k:'bulles',r:[['coin',0,'Bulle dorée : 1 point, même cachée derrière'],['junk',0,'Bulle rouge : 2 points de moins'],['star',0,'Huit de suite : tout compte double']],n:'Bulles d\'or',d:'Éclate les bulles dorées, même cachées derrière. Huit de suite : elles comptent double.',i:['coin',0],t:40,x:1,cam:'libre',cad:.45,a:'v g reb c vent h or s',go:'Glisse pour tourner, touche les bulles dorées',
     ok:[20,18],dur:['plus de bulles rouges, et elles filent','une bulle sur deux est rouge, et tout va vite']},
-  {k:'cache',n:'Cache-cache',d:'Zouzou la crevette se planque derrière les décors. Tourne autour pour la trouver.',i:['shrimp',0],t:30,x:4,cam:'libre',cad:.45,a:'v s',go:'Où est Zouzou ? Glisse pour tourner',
+  {k:'cache',r:[['shrimp',0,'Zouzou se cache derrière un décor'],['doigt',0,'Glisse pour tourner autour du bac'],['heart',0,'Touche-la dès que tu la vois : du temps en plus']],n:'Cache-cache',d:'Zouzou la crevette se planque derrière les décors. Tourne autour pour la trouver.',i:['shrimp',0],t:30,x:4,cam:'libre',cad:.45,a:'v s',go:'Où est Zouzou ? Glisse pour tourner',
     ok:[5,4],dur:['Zouzou change de cachette si tu traînes','elle est plus petite et ne tient pas en place']},
-  {k:'festin',n:'Festin',d:'Avale les friandises pour grossir, évite les déchets qui font maigrir.',i:['snack',0],t:40,x:1.3,ctl:'manche',cam:'fixe',cad:1,a:'v g reb c vent h or s',go:'Pose le doigt n\'importe où et pousse, comme une manette',
+  {k:'festin',r:[['doigt',0,'Pose le doigt n\'importe où et pousse'],['snack',0,'Friandise : 1 point, et il grossit'],['junk',0,'Déchet : 2 points de moins']],n:'Festin',d:'Avale les friandises pour grossir, évite les déchets qui font maigrir.',i:['snack',0],t:40,x:1.3,ctl:'manche',cam:'fixe',cad:1,a:'v g reb c vent h or s',go:'Pose le doigt n\'importe où et pousse, comme une manette',
     ok:[12,10],dur:['plus de déchets, et ils tombent plus vite','autant de déchets que de friandises']},
-  {k:'maree',n:'Marée',d:'Penche le bac au doigt pour rouler la perle jusqu\'au coquillage.',i:['pearl',0],t:30,x:5,ctl:'tilt',cam:'jeu',cad:.75,a:'v f g reb c vent h or s',go:'Glisse et maintiens pour pencher',
+  {k:'maree',r:[['pearl',0,'Penche le bac pour faire rouler la perle'],['coquillage',0,'Dans le coquillage : 1 point et du temps'],['oursin',0,'Oursin : 3 secondes de moins']],n:'Marée',d:'Penche le bac au doigt pour rouler la perle jusqu\'au coquillage.',i:['pearl',0],t:30,x:5,ctl:'tilt',cam:'jeu',cad:.75,a:'v f g reb c vent h or s',go:'Glisse et maintiens pour pencher',
     ok:[4,3],dur:['des oursins dès le départ','des oursins, et le coquillage se promène']},
-  {k:'course',n:'Course',d:'Trois tours de bac contre deux rivaux. Monte et descends pour passer dans les anneaux.',i:['flag',0],t:MAXT,x:2,ctl:'steer',cam:'jeu',cad:.45,a:'v f g reb c vent h or s',go:'Glisse de haut en bas pour viser les anneaux',
+  {k:'course',r:[['flag',0,'Trois tours contre deux rivaux'],['anneau',0,'Un anneau : tu accélères'],['oursin',0,'Un oursin : tu ralentis']],n:'Course',d:'Trois tours de bac contre deux rivaux. Monte et descends pour passer dans les anneaux.',i:['flag',0],t:MAXT,x:2,ctl:'steer',cam:'jeu',cad:.45,a:'v f g reb c vent h or s',go:'Glisse de haut en bas pour viser les anneaux',
     ok:[12,12],dur:['rivaux plus rapides, anneaux plus petits','rivaux redoutables, anneaux minuscules']},
-  {k:'nuit',n:'Nuit noire',d:'Lumière éteinte : promène la lanterne de Cosmo et retrouve les trésors.',i:['gem',0],t:30,x:3,ctl:'manche',cam:'fixe',cad:1,a:'c vent h or s',go:'Pose le doigt n\'importe où et pousse, comme une manette',
-    ok:[8,7],dur:['la lanterne faiblit et les trésors s\'éteignent','petite lanterne, trésors éphémères']},
-  {k:'photo',n:'Reporter',d:'Un journal te commande des photos. Tourne autour, vise, déclenche.',i:['cam',0],t:45,x:6,cam:'libre',cad:0,a:'',go:'Lis la commande et cadre'},
-  {k:'echo',n:'Écho',d:'Les poissons chantent chacun leur note. Touche-les dans le même ordre.',i:['note',0],t:MAXT,x:4,cam:'fixe',cad:1,a:'v',go:'Écoute bien',
+  {k:'nuit',r:[['gem',0,'Un trésor : 1 point'],['ombre',2,'Une ombre te touche : 2 points et 3 secondes de moins'],['lampe',0,'Éclaire-la sans la toucher : elle s\'efface, 1 point']],n:'Nuit noire',d:'Promène la lanterne de Cosmo, trouve les trésors et chasse les ombres.',i:['gem',0],t:30,x:3,ctl:'manche',cam:'fixe',cad:1,a:'c vent h or s',go:'Pose le doigt n\'importe où et pousse, comme une manette',
+    ok:[8,7],dur:['petite lanterne, deux ombres, et les trésors s\'éteignent','trois ombres rapides et une toute petite lanterne']},
+  {k:'photo',r:[['cam',0,'Lis la commande, cadre et déclenche'],['viseur',0,'Après cinq secondes, les poissons demandés sont entourés'],['junk',0,'Photo ratée : 3 secondes de moins']],n:'Reporter',d:'Un journal te commande des photos. Tourne autour, vise, déclenche.',i:['cam',0],t:45,x:6,cam:'libre',cad:0,a:'',go:'Lis la commande et cadre'},
+  {k:'echo',r:[['note',0,'Écoute la chanson des poissons'],['doigt',0,'Touche-les dans le même ordre'],['star',0,'Une note de plus à chaque tour']],n:'Écho',d:'Les poissons chantent chacun leur note. Touche-les dans le même ordre.',i:['note',0],t:MAXT,x:4,cam:'fixe',cad:1,a:'v',go:'Écoute bien',
     ok:[5,4],dur:['ils chantent bien plus vite','rejoue le chant à l\'envers']},
 ];
 export function makeGames(G){
@@ -72,6 +73,7 @@ export function makeGames(G){
         if(p.y>LEVEL-.08){if(A.reb&&(o.n=(o.n||0)+1)<3){p.y=LEVEL-.09;o.vy=-1.5*D.ky;}else{tank.remove(o.o);g.items.splice(g.items.indexOf(o),1);}}}},
     tap(g,x,y,u){const o=G.nearest(g.items,x,y,Math.max(32,u*.22*g.A.s),o=>o.o.position);if(!o)return;tank.remove(o.o);g.items.splice(g.items.indexOf(o),1);
       if(o.good){g.serie++;const n=(g.serie>8?2:1)*(o.dore?2:1);g.score+=n;pop(o.dore?'star':'coin',o.o.position,1+n,.13);snd.coin();buzz(8);if(g.serie===8)say('Huit de suite : tout compte double !',1.8);}else{if(g.serie>8)say('Série perdue',1.2);g.serie=0;g.score=Math.max(0,g.score-2-g.d);snd.bad();buzz(40);}},
+    montre(g){return g.items.filter(o=>o.o.position.y>YB+.7).map(o=>o.good?['or',o.o.position,'Celle-là : +1']:['rouge',o.o.position,'Rouge : évite-la']);},
     hud(g){return[g.score+' pt'+(g.score>1?'s':'')+(g.serie>=8?' ×2':'')];},
   };
 
@@ -102,6 +104,7 @@ export function makeGames(G){
       for(const o of[...g.items]){const p=o.o.position;o.vy=lerp(o.vy,-o.v,1-Math.exp(-dt*2));p.y+=(o.vy+houle(g,o.ph))*dt;p.x=clamp(p.x+cote(g,o.ph)*dt,-W,W);
         if(Math.hypot(p.x-h.pos.x,p.y-h.pos.y)<.25*gros*(o.good?1.1:[.55,.62,.68][g.d])+(A.s*lp-1)*.12){tank.remove(o.o);g.items.splice(g.items.indexOf(o),1);if(o.good){g.score+=o.dore?2:1;h.open=.35;snd.eat();if(o.dore)pop('star',p,2,.12);if(g.score%10===0){pop('heart',h.pos,3);say(pick(['Miam, il grossit !','Encore !','Quel appétit !']),1.2);}}else{g.score=Math.max(0,g.score-2);h.mat.uniforms.flash.value=1;snd.bad();buzz(40);}}
         else if(p.y<YB+.2){if(A.reb&&!o.b){o.b=1;o.vy=1.7*D.ky;p.y=YB+.21;}else{tank.remove(o.o);g.items.splice(g.items.indexOf(o),1);}}}},
+    montre(g){return g.items.filter(o=>o.o.position.y<LEVEL-.35).map(o=>o.good?['bon',o.o.position,'Miam : attrape']:['dechet',o.o.position,'Beurk : évite']);},
     end(){for(const l of live.values())l.gros=0;},
   };
 
@@ -136,6 +139,7 @@ export function makeGames(G){
       const pres=clamp(1-(bas-g.ligne)/.35,0,1);g.over=bas<g.ligne?g.over+dt:Math.max(0,g.over-dt*2);g.trait.material.color.setRGB(1,1-pres*.7,1-pres*.75);g.trait.material.opacity=.3+pres*.5*(.6+.4*Math.sin(U.uT.value*12));
       for(const b of[...L,g.main,g.apres])if(b){const w=1+.03*Math.sin(U.uT.value*3+b.ph);b.o.position.set(b.x,b.y,g.z);b.o.scale.set(b.r*b.k*w,b.r*b.k*(2-w),b.r*b.k);}
       if(g.over>2.4){g.plein=true;snd.bad();buzz([60,40,60]);g.t=0;}},
+    montre(g){return g.L.length>3?[['ligne',g.trait.position,'Ne dépasse pas cette ligne']]:[];},
     result(g){return g.plein?'Trop de bulles, ça déborde !':'';},
     end(g){clear(g);},
   };
@@ -199,17 +203,31 @@ export function makeGames(G){
       g.hurt=(g.hurt||0)-dt;g.ball.position.set(p.x,fl(p.x,p.z)+.1,p.z);const sp=Math.hypot(g.vx,g.vz);if(sp>.01)g.ball.quaternion.premultiply(g.q.setFromAxisAngle(new V(g.vz/sp,0,-g.vx/sp),sp*dt/.11));
       if(g.d>1&&g.pop>=1)this.balade(g,dt);g.pop=Math.min(1,g.pop+dt*3);g.shell.scale.setScalar(g.pop*1.25*g.A.s*loupe()*loupe());g.halo.material.color.set(g.dore?0xffc21a:0xffe27a).multiplyScalar(g.dore?2.2:1.5);g.halo.scale.setScalar(1+.12*Math.sin(U.uT.value*5));
       if(g.pop>=1&&Math.hypot(p.x-g.goal2[0],p.z-g.goal2[1])<.19*g.A.s*loupe()){g.score+=g.dore?2:1;pop('heart',g.shell.position.clone().setY(g.shell.position.y+.2),4);snd.coin();buzz(15);say((g.dore?'Coquillage doré !':'Dans le coquillage !')+plus(g,7),1.4);this.move(g);}},
+    montre(g){return[['but',g.shell.position,'La perle va ici'],...g.urch.map(u=>['oursin',u.position,'Oursin : évite'])];},
     end(g){clear(g);},
   };
 
   /* ---------- nuit noire ---------- */
   const nuit={
-    start(g){g.night=1;g.lampe=[1,.8,.62][g.d];g.hero=[...live.values()].find(l=>l.f.sp%100===5&&l.f.adult)||G.guest(5);for(const l of live.values())if(l!==g.hero)l.off=true;g.items=[];this.fill(g);},
+    start(g){g.night=1;g.lampe=[1,.8,.62][g.d];g.hero=[...live.values()].find(l=>l.f.sp%100===5&&l.f.adult)||G.guest(5);for(const l of live.values())if(l!==g.hero)l.off=true;g.items=[];g.ombres=[];g.l0=g.lampe;g.peur=0;g.tO=4;this.fill(g);},
+    /* une ombre : deux yeux dans le noir, qui s'approchent. Tenue dans la lumière, elle s'efface peu à peu ; si elle touche Cosmo, elle vole des points et du temps */
+    ombre(g){const h=g.hero.pos,p=new V();for(let i=0;i<24;i++){p.set(D.x(rand(-1.15,1.15)),D.y(rand(-.45,1)),h.z);if(Math.hypot(p.x-h.x,p.y-h.y)>1.05*Math.sqrt(D.rx)&&(g.ombres||[]).every(o=>o.p.distanceTo(p)>.6))break;}const k=.46*g.A.s*loupe(),c=spr(icon('ombre',0),k),y=spr(icon('ombre',1),k);c.renderOrder=20;y.renderOrder=21;c.material.opacity=y.material.opacity=0;g.ombres.push({c,y,p,k,vie:1,t:0,h:rand(0,6)});},
+    chasse(g,o){tank.remove(o.c,o.y);g.ombres.splice(g.ombres.indexOf(o),1);g.tO=Math.max(g.tO,[4,2.6,1.6][g.d]);},
+    effroi(g,dt){const h=g.hero,l=U.uLant.value,max=g.d?g.d+1:g.e>16?2:1;g.peur=Math.max(0,g.peur-dt);g.lampe=g.l0*(g.peur>0?.55+.45*(1-g.peur/2.2):1);
+      if((g.tO-=dt)<0&&g.ombres.length<max&&g.t>4){g.tO=[6,4,2.6][g.d];this.ombre(g);}
+      for(const o of[...g.ombres]){o.t+=dt;const dx=h.pos.x-o.p.x,dy=h.pos.y-o.p.y,d=Math.hypot(dx,dy)||.01,e=Math.hypot(o.p.x-l.x,o.p.y-l.y),near=Math.exp(-e*e*[4.2,5.6,7.4][g.d]),lit=near>.4&&o.t>.5&&!g.peur;
+        o.vie=clamp(o.vie+(lit?-dt/[1.2,1.4,1.6][g.d]:dt*.1),0,1);if(lit&&Math.floor(o.t*9)!==Math.floor((o.t-dt)*9))G.tone(520+500*(1-o.vie),480+500*(1-o.vie),.05,'sine',.03);
+        const v=(o.t<.8?0:lit?.035:g.peur>0?-.1:[.16,.21,.26][g.d])*g.A.v*Math.sqrt(D.rx);o.p.x=clamp(o.p.x+(dx/d*v+cote(g,o.h)*.25)*dt,-D.x(1.2),D.x(1.2));o.p.y=clamp(o.p.y+(dy/d*v+Math.sin(o.t*2.1+o.h)*.05)*dt,YB+.3,LEVEL-.25);o.p.z=h.pos.z;
+        const s=o.k*(.55+.45*o.vie)*(1+.05*Math.sin(o.t*5)),x=o.p.x+(lit?Math.sin(o.t*70)*.018:0),ap=clamp(o.t*1.6,0,1);for(const q of[o.c,o.y]){q.position.set(x,o.p.y,o.p.z+.02);q.scale.setScalar(s);q.material.color.setScalar(1);}
+        o.c.material.opacity=ap*o.vie*clamp(near*1.5+.1,0,1);o.y.material.opacity=ap*Math.min(1,o.vie*1.6)*((o.t+o.h)%3.1<.13?0:.95);
+        if(o.vie<=0){g.score++;pop('etincelle',o.p,4,.14);pop('nuage',o.p,2,.2);snd.love();buzz(12);say('Ombre effacée : +1',1.1);this.chasse(g,o);continue;}
+        if(d<.27*g.A.s*loupe()&&!g.peur&&o.t>.8){g.score=Math.max(0,g.score-2);g.t-=3;g.peur=2.2;h.mat.uniforms.flash.value=1.4;h.open=.5;snd.bad();buzz([50,30,50]);say('Aïe ! 2 points et 3 secondes de moins',1.8);o.p.x-=dx/d*.7;o.p.y-=dy/d*.5;o.vie=1;}}},
     fill(g){while(g.items.length<4){const p=new V();for(let i=0;i<20;i++){p.set(D.x(rand(-1.1,1.1)),D.y(rand(-.5,1.05)),D.z(rand(-.35,.65)));if(G.free(p,.12)&&g.items.every(o=>o.p.distanceTo(p)>.55)&&G.seen(p,U.uCamT.value,G.hard()))break;}const dore=Math.random()<g.A.or,o=spr(icon(...(dore?['star',0]:pick([['gem',0],['gem',1],['gem',2],['key',0]]))),(dore?.32:.25)*g.A.s*loupe(),false);o.position.copy(p);o.material.opacity=0;g.items.push({o,p,dore,t:0,h:rand(0,6)});}},
-    step(g,dt){G.steer(g,.4);const h=g.hero,l=U.uLant.value;
+    step(g,dt){G.steer(g,.4);const h=g.hero,l=U.uLant.value;this.effroi(g,dt);
       for(const o of[...g.items]){o.t+=dt;o.p.x=clamp(o.p.x+cote(g,o.h)*.6*dt,-D.x(1.15),D.x(1.15));o.p.y=clamp(o.p.y+houle(g,o.h)*dt,D.y(-.6),LEVEL-.3);o.o.position.x=o.p.x;const d=Math.hypot(o.p.x-l.x,o.p.y-l.y,(o.p.z-l.z)*.6),near=Math.exp(-d*d*[4.2,5.6,7.4][g.d]),fin=g.d?[0,9,6.5][g.d]-o.t:9,tw=Math.max(0,Math.sin(o.t*1.4+o.h)-.94)*9;o.o.material.color.setScalar(1);o.o.material.opacity=clamp((near*1.3+tw*.5)*clamp(fin/2,0,1),0,1);if(fin<0){tank.remove(o.o);g.items.splice(g.items.indexOf(o),1);this.fill(g);continue;}o.o.position.y=o.p.y+Math.sin(o.t*2+o.h)*.02;
         const dx=(o.p.x-h.pos.x)*g.R.x+(o.p.z-h.pos.z)*g.R.z,dy=o.p.y-h.pos.y;if(Math.hypot(dx-h.look*.14,dy-.12)<.3*g.A.s*loupe()&&o.t>.4){g.score+=o.dore?2:1;const b=plus(g,3);if(b&&g.score%3===0)say('Trésor !'+b,1);h.open=.35;pop('star',o.p,3,.13);snd.coin();buzz(10);tank.remove(o.o);g.items.splice(g.items.indexOf(o),1);this.fill(g);}}},
-    end(){},
+    montre(g){return[...g.ombres.filter(o=>o.t>1).map(o=>['ombre',o.p,'Une ombre : éclaire-la ou fuis']),...g.items.filter(o=>o.o.material.opacity>.5).map(o=>['tresor',o.p,'Un trésor : attrape-le'])];},
+    end(g){for(const o of g.ombres)tank.remove(o.c,o.y);},
   };
 
   /* ---------- course ---------- */
@@ -234,6 +252,7 @@ export function makeGames(G){
       {let nx=null,nd=9;for(const q of g.gates){q.d=((q.a-H.p)%TAU+TAU)%TAU;if(q.d<nd){nd=q.d;nx=q;}}for(const q of g.gates){q.k=Math.max(0,q.k-dt*2);q.o.scale.setScalar(((q===nx?1.08+.05*Math.sin(U.uT.value*9):.92)+q.k*.5)*A.s*g.tg);q.o.visible=q.d<2.5||q.k>0||q.d>TAU-.4;if(q===nx||q.k>0)q.o.material.color.set(q.dore?0xffe04a:0xffc62e).multiplyScalar(q.dore?2.4:1.7);else q.o.material.color.set(q.dore?0xffd23a:0xffe2ae).multiplyScalar(.95);}}for(const q of g.bad)q.o.rotation.y+=dt;
       g.place=1+g.cars.slice(1).filter(c=>c.p>H.p).length;const lap=clamp(Math.floor(H.p/TAU)+1,1,LAPS);if(lap!==g.lap){if(g.lap)say(lap===LAPS?'Dernier tour !':'Tour '+lap,1.4);g.lap=lap;}
       if(H.p>=LAPS*TAU||g.e>=MAXT-.05){g.score=[12,7,4][g.place-1]+Math.floor((g.rings||0)/3);g.won=g.place===1;g.t=0;}},
+    montre(g){return g.go>0?[]:[...g.gates.filter(q=>q.d<1&&q.d>.35).map(q=>['anneau',q.o.position,'Passe dedans']),...g.bad.filter(q=>{const d=((q.a-g.cars[0].p)%TAU+TAU)%TAU;return d<1&&d>.35;}).map(q=>['oursin',q.o.position,'Oursin : évite'])];},
     hud(g){return['Tour '+(g.lap||1)+'/'+LAPS,g.place===1?'1er':g.place+'e'];},
     result(g){return(g.won?'Victoire !':g.place+'e place.')+' '+(g.rings||0)+' anneaux';},
     end(g){clear(g);for(const c of g.cars)c.l.ctrl=null;},
@@ -262,18 +281,22 @@ export function makeGames(G){
     start(g){g.free||this.ask(g);this.place();document.body.classList.add('photo');},
     place(){const w=G.VW(),h=G.VH(),wide=G.lay.wide,s=Math.round(wide?Math.min(h-40,460):Math.min(w-56,h-330,460)),c=wide?{x:w/2,y:h/2}:G.toPx(new V(0,D.eye,0)),f=$('frame');this.r={left:c.x-s/2,top:c.y-s/2,right:c.x+s/2,bottom:c.y+s/2,width:s,height:s};f.style.width=f.style.height=s+'px';f.style.left=this.r.left+'px';f.style.top=this.r.top+'px';},
     rect(){return this.r;},
-    ask(g){const l=swimmers();let t;const kinds=l.length>1?['duo','duo','duo','dos','haut','look']:['dos','haut','look'];do t=pick(kinds);while(t===g.last);g.last=t;const a=pick(l),b=pick(l.filter(o=>o!==a))||a,s=pick([-1,1]);
+    ask(g){const l=swimmers();let t;const kinds=l.length>1?['duo','duo','duo','dos','haut','look']:['dos','haut','look'];do t=pick(kinds);while(t===g.last);g.last=t;this.efface(g);g.tAsk=0;const a=pick(l),b=pick(l.filter(o=>o!==a))||a,s=pick([-1,1]);
       g.want={duo:{x:`${name(a)} et ${name(b)}, côte à côte`,l:[a,b],ok:()=>{const p=G.toPx(a.pos),q=G.toPx(b.pos);return Math.hypot(p.x-q.x,p.y-q.y)<G.unit()*.78||'Ils sont trop loin l\'un de l\'autre';}},dos:{x:`${name(a)} vu de derrière le bac`,l:[a],ok:()=>U.uCamT.value.z<-1||'Passe derrière la télé !'},haut:{x:`${name(a)} vu d'en haut`,l:[a],ok:()=>pose.pitch>.42||'Penche le bac vers toi'},look:{x:`${name(a)} qui regarde à ${s<0?'gauche':'droite'}`,l:[a],ok:()=>a.look===s||'Il regarde de l\'autre côté'}}[t];
-      $('ask').textContent=g.want.x;},
-    step(g){for(const l of g.want?g.want.l:[])if(!live.has(l.f.id)){this.ask(g);break;}},
-    shoot(g){if(g.lock>U.uT.value)return;g.lock=U.uT.value+.5;const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');snd.shutter();buzz(20);const r=this.rect();
+      g.want.aide={duo:'Tourne le bac pour les rapprocher à l\'image',dos:'Passe derrière la télé',haut:'Penche le bac vers toi',look:'Attends qu\'il tourne la tête'}[t];$('ask').textContent=g.want.x;},
+    /* cinq secondes sans photo : les poissons demandés sont entourés, avec un conseil */
+    efface(g){for(const m of g.marques||[])tank.remove(m.v,m.f);g.marques=null;},
+    aide(g){g.marques=g.want.l.map(l=>({l,v:spr(icon('viseur'),.5),f:spr(icon('fleche'),.22)}));const s=document.createElement('small');s.textContent=g.want.aide;$('ask').append(s);snd.blip();},
+    cerne(g){const t=U.uT.value;for(const m of g.marques){const K=SP[m.l.f.sp],p=m.l.m.position,s=Math.max(.62,Math.min(1.8,K.bas?(K.haut+K.bas)*.034:Math.max((K.w||36)*.8,(K.h||34)*.8)*.034));m.v.position.copy(p);m.v.scale.setScalar(s*(1+.05*Math.sin(t*6)));m.v.renderOrder=m.f.renderOrder=23;m.f.position.set(p.x,p.y+s*.5+.16+.05*Math.sin(t*6),p.z);}},
+    step(g,dt){for(const l of g.want?g.want.l:[])if(!live.has(l.f.id)){this.ask(g);break;}if(!g.want)return;if((g.tAsk+=dt)>5&&!g.marques)this.aide(g);if(g.marques)this.cerne(g);},
+    shoot(g){if(g.lock>U.uT.value)return;g.lock=U.uT.value+.5;const f=$('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');snd.shutter();buzz(20);const r=this.rect();for(const m of g.marques||[])m.v.visible=m.f.visible=false;
       const inside=l=>{const p=G.toPx(l.pos);return p.x>r.left+10&&p.x<r.right-10&&p.y>r.top+10&&p.y<r.bottom-10;};
       if(g.free){const n=swimmers().filter(inside).map(name);G.keep(r,n.length?n.slice(0,3).join(', '):'Le bac');say('Photo rangée dans l\'album',2);return;}
       const w=g.want,out=w.l.find(l=>!inside(l)),hid=w.l.find(l=>!G.seen(l.pos,U.uCamT.value,G.hard()));const why=out?name(out)+' est hors cadre':hid?name(hid)+' est caché':w.ok();
-      if(why!==true){g.t-=3;snd.bad();say(why+'. 3 secondes de moins',2);return;}
+      if(why!==true){for(const m of g.marques||[])m.v.visible=m.f.visible=true;g.t-=3;snd.bad();say(why+'. 3 secondes de moins',2);return;}
       g.score++;G.keep(r,w.x);snd.love();say('Belle photo !'+plus(g,7),1.3);this.ask(g);},
     hud(g){return g.free?['Libre','']:null;},
-    end(){document.body.classList.remove('photo');},
+    end(g){this.efface(g);document.body.classList.remove('photo');},
   };
   return{ici,tri,fusion,bulles,cache,festin,maree,nuit,course,echo,photo};
 }

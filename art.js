@@ -538,6 +538,13 @@ export function icon(kind,n=0){
   if(kind==='duo'){p.ell(5.5,11.5,4.6,4.6,0xff9cc0);p.ell(12,6.5,4.6,4.6,0xff9cc0);p.ell(4.4,10,1.3,1.1,0xffffff);p.ell(10.8,5,1.3,1.1,0xffffff);p.set(3,3,0xffe066);p.set(4,3,0xffe066);p.set(3,4,0xffe066);p.set(14,14,0xffe066);p.set(15,14,0xffe066);put(0x7a1f4a);}
   if(kind==='mystere'){const r=ramp(0x5b6b8c);p.ell(8.5,8.5,7,7,shade(r));for(const[x,y]of[[6,5],[7,4],[8,4],[9,4],[10,4],[11,5],[11,6],[11,7],[10,8],[9,9],[8,9],[8,10],[8,12],[8,13],[6,6],[7,5],[10,5],[10,7],[9,8],[9,10],[9,12],[9,13]])p.set(x,y,0xffffff);put(0x243048);}
   if(kind==='doigt'){p.ell(8.5,8.5,7,7,0xfff6c8);p.ell(8.5,8.5,4,4,0xffffff);}
+  // 0 le corps, 1 les yeux seuls (tout ce qu'on voit d'elle dans le noir), 2 les deux
+  if(kind==='ombre'){const r=ramp(0x5a3a9a),corps=()=>{const v=[];for(let i=0;i<18;i++){const a=i/18*6.283,R=i%2?6:8.2;v.push([8.5+Math.cos(a)*R,9+Math.sin(a)*R*.94]);}p.poly(v,(x,y)=>x+y<13?r.m:y>12?r.x:r.d);for(let x=6;x<12;x++)p.set(x,12+(x&1),0xf4ecff);},yeux=()=>{for(const s of[-1,1])for(let y=0;y<3;y++)for(let x=0;x<3;x++)if(!(y===0&&x===(s<0?2:0)))p.set((s<0?4:11)+x,7+y,y===0?0xffe27a:0xffb52e);p.set(5,9,0x5a1a00);p.set(12,9,0x5a1a00);};if(n!==1)corps();if(n)yeux();put(n===1?0xff6a2a:0x1a0c38);}
+  if(kind==='oursin'){const r=ramp(0x9a3bd6);for(let i=0;i<14;i++){const a=i/14*6.283;p.line(8.5+Math.cos(a)*4,9+Math.sin(a)*4,8.5+Math.cos(a)*8,9+Math.sin(a)*8,r.d);}p.ell(8.5,9,4.6,4.6,shade(r));p.set(7,7,0xffffff);put(r.x);}
+  if(kind==='anneau'){const r=ramp(0xffc62e);p.ell(8.5,9,7,7,(u,v)=>u*u+v*v>.42?(v<0?r.l:r.m):-1);put(r.x);}
+  if(kind==='coquillage'){const r=ramp(0xff8fb0);p.ell(8.5,8,7,6.4,(u,v)=>v<.62?(Math.floor((u+1)*5)%2?r.l:r.m):-1);p.poly([[5,12],[12,12],[10,15],[7,15]],r.d);put(r.x);}
+  if(kind==='lampe'){p.ell(8.5,7.5,5.4,5.4,0xfff0a8);p.ell(8.5,7.5,3.2,3.2,0xffffff);p.poly([[6,12],[11,12],[11,16],[6,16]],0x8a93a6);p.line(6,14,11,14,0x5a6378);put(0x4a3a10);}
+  if(kind==='viseur'){const c=0xffd23f;for(const[x,y,a,b]of[[1,1,1,1],[16,1,-1,1],[1,16,1,-1],[16,16,-1,-1]])for(let i=0;i<5;i++){p.set(x+a*i,y,c);p.set(x,y+b*i,c);p.set(x+a*i,y+b,c);p.set(x+a,y+b*i,c);}put(0x2a1c3a);}
   if(kind==='zzz'){for(const[x,y,s]of[[2,9,5],[9,3,5]]){for(let i=0;i<s;i++){p.set(x+i,y,0xffffff);p.set(x+i,y+s,0xffffff);p.set(x+s-1-i,y+i+(i>0?0:0),0xffffff);}p.set(x,y+s-1,0xffffff);}put(0x3a3f7a);}
   if(kind==='heart'){for(const x of[5.6,11.4])p.ell(x,6.4,3.4,3.2,0xff4d73);p.poly([[2.3,7.4],[14.8,7.4],[8.5,15]],0xff4d73);p.ell(5,5.4,1.2,1,0xffd0da);put(0x7a1237);}
   cache.set(key,c);return c;
