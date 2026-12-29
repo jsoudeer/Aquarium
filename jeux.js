@@ -84,7 +84,7 @@ export function makeGames(G){
         let n=0;for(let k=0;k<8;k++)if(G.seen(p,new V(Math.sin(k*.785)*far*.94,far*.32,Math.cos(k*.785)*far*.94),objs))n++;
         const v=n<2?n*.1:(G.seen(p,c,objs)?1:10)+Math.min(n,3);if(v>top){top=v;best={s,p};}if(v>11||i>6&&top>9)break;}
       // décor trop serré : un coin dégagé, à l'opposé du regard
-      if(!best){let m=-1;const l=[];for(let i=0;i<30;i++){const x=D.x(rand(-1.2,1.2)),z=D.z(rand(-.6,.8));l.push({e:Math.min(...all.map(s=>Math.hypot(s.x-x,s.z-z)-s.r)),p:new V(x,G.decor().floor(x,z)+.1,z)});}l.sort((a,b)=>b.e-a.e);for(const q of l.slice(0,8)){let n=0;for(let k=0;k<6;k++)if(G.seen(q.p,new V(Math.sin(k*1.047)*far*.94,far*.32,Math.cos(k*1.047)*far*.94),objs))n++;if(n>m){m=n;best={s:null,p:q.p};}}}
+      if(top<1){let m=top>0?1:0;const l=[];for(let i=0;i<40;i++){const x=D.x(rand(-1.25,1.25)),z=D.z(rand(-.7,.9));l.push({e:Math.min(...all.map(s=>Math.hypot(s.x-x,s.z-z)-s.r)),p:new V(x,G.decor().floor(x,z)+.1,z)});}l.sort((a,b)=>b.e-a.e);for(const q of l.slice(0,22)){let n=0;for(let k=0;k<8;k++)if(G.seen(q.p,new V(Math.sin(k*.785)*far*.94,far*.32,Math.cos(k*.785)*far*.94),objs))n++;if(n>m||!best){m=n;best={s:null,p:q.p};}if(m>2)break;}}
       g.items.forEach(o=>tank.remove(o.o));g.last=best.s;const o=spr(icon('shrimp',0),.25*g.A.s*loupe()*(g.d>1?.82:1),false);o.renderOrder=0;o.material.alphaTest=.5;o.material.transparent=false;o.material.depthWrite=true;o.center.set(.5,.12);o.position.copy(best.p).y-=.09;g.items=[{o,t:0}];},
     step(g,dt){const o=g.items[0],k=.25*g.A.s*loupe()*(g.d>1?.82:1);o.t+=dt;o.o.material.map=G.ptex(icon('shrimp',Math.floor(o.t*4)%2));o.o.scale.set(k,k*(1+.08*Math.sin(o.t*9)),1);
       // sur Néon ou en plus difficile, elle ne tient pas en place

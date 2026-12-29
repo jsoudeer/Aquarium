@@ -7,8 +7,8 @@ const V=THREE.Vector3;
 // geste montré, consigne courte, et ce qu'on prépare pour que rien d'autre ne gêne
 export const ENVIES={
   toc:['tape','Toque sur la vitre'],calin:['tape','Caresse-le'],tour:['tape','Touche-le : il fait un tour'],repas:['tape','Donne-lui à manger'],guide:['glisse','Promène-le du doigt'],surface:['tape','Touche l\'eau par le dessus'],
-  algue:['frotte','Frotte les taches'],piece:['tape','Attrape les bulles à pièce'],paix:['tape','Sépare les bagarreurs'],chaine:['tape','Change de chaîne'],tourbillon:['tourne','Fais tourner la télé très vite'],deborde:['secoue','Secoue la télé'],
-  nuit:['tape','Dodo, lampe éteinte'],neige:['','Il regarde la neige'],habit:['','Il porte sa tenue'],jeu:['','Joue une partie'],piment:['tape','Lance un piment'],gateau:['tape','Lance un gâteau'],petillant:['tape','Lance un sucre']};
+  algue:['frotte','Frotte les taches'],piece:['tape','Attrape les bulles à pièce'],paix:['tape','Sépare les bagarreurs'],chaine:['tape','Change d\'aquarium'],tourbillon:['tourne','Fais tourner la télé très vite'],deborde:['secoue','Secoue la télé'],
+  nuit:['tape','Dodo, lampe éteinte'],neige:['','Il regarde la neige'],habit:['','Il porte sa tenue'],jeu:['','Joue une partie'],balle:['tape','Relance la balle'],piment:['tape','Lance un piment'],gateau:['tape','Lance un gâteau'],petillant:['tape','Lance un sucre']};
 export function makeCoach(G){
   const{$,live,toPx,icon,thumb,face,vu,nom,say,snd,pop,vie,anc,near}=G,S=()=>G.S(),o={m:null};
   /* ---- la main ---- */
@@ -33,6 +33,7 @@ export function makeCoach(G){
     G.stopFollow();if(near.l&&(near.l!==l||!['calin','tour','guide'].includes(k)))G.leave(near.l);box.querySelector('span').replaceChildren(face(...vu(l.f)));prepare();snd.love();return true;};
   function prepare(){const m=o.m,k=m.k,l=m.l,s=S();
     if(['calin','tour','guide'].includes(k))G.visit(l,600);
+    else if(k==='balle')G.balle(l);
     else if(k==='algue'){if(!G.dirt.length)for(let i=0;i<3;i++)G.stain();}
     else if(k==='nuit'){if(!s.night)G.lampe();}
     else if(k==='neige'){if(G.skin()!=='noel'&&!s.obj?.neige)G.chaine('noel');}
@@ -41,7 +42,7 @@ export function makeCoach(G){
     else if(k==='surface')m.p=1.6;}
   // où poser la main pour l'envie en cours
   function cible(){const m=o.m,l=m.l;switch(m.k){case'toc':return sur3(()=>new V(.1,YB+(LEVEL-YB)*.5,D.z(1)));case'calin':case'tour':case'guide':return surL(l);case'repas':case'piment':case'gateau':case'petillant':return sur3(()=>anc.hopper());case'surface':return sur3(()=>new V(D.hole.x,D.hole.y,D.hole.z));
-    case'algue':return sur3(()=>G.tacheVue()?.o.position);case'piece':return sur3(()=>G.coins[0]?.g.position);case'paix':{const q=[...live.values()].find(l=>l.need==='bagarre');return q&&surB(q);}case'chaine':return sur3(()=>anc.dial());case'nuit':return S().night?null:sur3(()=>anc.lamp());case'tourbillon':case'deborde':return sur3(()=>new V(0,YB-.42,D.z(1.1)));}return null;}
+    case'algue':return sur3(()=>G.tacheVue()?.o.position);case'piece':return sur3(()=>G.coins[0]?.g.position);case'balle':return sur3(()=>G.laBalle());case'paix':{const q=[...live.values()].find(l=>l.need==='bagarre');return q&&surB(q);}case'chaine':return sur3(()=>anc.dial());case'nuit':return S().night?null:sur3(()=>anc.lamp());case'tourbillon':case'deborde':return sur3(()=>new V(0,YB-.42,D.z(1.1)));}return null;}
   const montrer=()=>{const c=cible();if(c)montre(ENVIES[o.m.k][0],c);};
   box.querySelector('.fait').onclick=()=>{const m=o.m;if(!m||fini)return;m.t=0;const k=m.k;if(k==='repas')G.feed(m.l);else if(['piment','gateau','petillant'].includes(k))G.friandise(k,m.f.id);else if(k==='jeu'||k==='habit'&&!m.f.hat)prepare();else{if(k==='nuit'&&!S().night)G.lampe();montrer();}};
   box.querySelector('.x').onclick=()=>{snd.blip();o.fin();};
@@ -54,7 +55,7 @@ export function makeCoach(G){
     // une envie oubliée se range toute seule : elle ne doit pas retenir le reste du bac
     if(v!==m.v||G.idle()<.3){m.v=v;m.t=0;}else if(!m.long&&(m.t+=dt)>45){o.fin();return;}
     if(m.p>0){m.p-=dt;G.penche(.62,dt);}
-    prep-=dt;if(prep<0){prep=1.4;if(m.k==='algue'){if(!G.dirt.length)G.stain();else if(!G.tacheVue()&&!G.doigt())G.viser(G.dirt[0].face);}if(m.k==='piece'&&G.coins.length<3)G.coin();if(m.k==='paix'&&![...live.values()].some(l=>l.need==='bagarre'))G.bagarre(m.l);if(['calin','tour','guide'].includes(m.k)&&near.l!==m.l&&!G.doigt())G.visit(m.l,600);}
+    prep-=dt;if(prep<0){prep=1.4;if(m.k==='algue'){if(!G.dirt.length)G.stain();else if(!G.tacheVue()&&!G.doigt())G.viser(G.dirt[0].face);}if(m.k==='piece'&&G.coins.length<3)G.coin();if(m.k==='balle'&&!G.laBalle())G.balle(m.l);if(m.k==='paix'&&![...live.values()].some(l=>l.need==='bagarre'))G.bagarre(m.l);if(['calin','tour','guide'].includes(m.k)&&near.l!==m.l&&!G.doigt())G.visit(m.l,600);}
     if(G.idle()<.4&&m.k!=='nuit')m.h=4;m.h-=dt;if(m.h<0&&!G.doigt()){m.h=5.5;montrer();}}
   /* ---- le coup de pouce : si une demande reste sans réponse, la main montre où toucher ---- */
   const ORDRE=['valise','triste','evo','union','faim','amour','jouer','bagarre','envie','chaine'];

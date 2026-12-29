@@ -1,6 +1,7 @@
 // Avatars en pixels, dessinés par le code : aucune image importée.
 // Chaque espèce est peinte de profil, tournée vers la droite, sur une grille W x H.
 import {especes} from './especes.js';
+import {natifs} from './natifs.js';
 export const W=36,H=34,COLS=4,ROWS=3; // 4 temps de nage ; rangées : normal, yeux fermés, bouche ouverte
 
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
@@ -61,7 +62,7 @@ class Hd extends Px{
         if(b>=0&&N[b]>own+(m[i]===3?10:3)){this.a[i]=C[b];this.m[i]=m[P[b]];this.z[i]=z[P[b]];}}}}
 }
 // relief par espèce : e écailles, l peau lisse et reflets, g grain, m gelée translucide, c carapace
-const SKIN='eegemgecllcgllmlelllle'+'lcgllllmclglle'.slice(0,12);
+const SKIN='eegemgecllcgllmlelllle'+'lcgllllmclgl'+'lclglcgmegelllcecglc';
 function finish(p,ink,kind,acc){
   p.soften();const{w,h,a,m,z}=p,n=w*h,mask=new Float32Array(n),t=new Float32Array(n);
   for(let i=0;i<n;i++)mask[i]=a[i]>=0?1:0;
@@ -344,10 +345,10 @@ export const SPECIES=[
   {n:'Drako',r:'union',c:[0x18a58c,0xffd873,0xff6a4a],w:72,h:44,v:.34,big:1.5,g:.6,t:'Dragon des mers, né de Vanille et Flash adultes.'},
 ];
 // naissances par union, puis formes évoluées rangées à partir de 100
-{const X=especes({ramp,mix,shade,fin,dith,eye,cheek,mouth,INK,cx,cy,H});DRAW.push(...X.draw);SPECIES.push(...X.sp);
-X.evo.forEach((e,i)=>{const B=SPECIES[i],w0=B.w||W,h0=B.h||H;SPECIES[EVO+i]={...B,sz:1.06,...e,r:'évolué',base:i,big:(B.big||1)*1.08};
-  DRAW[EVO+i]=(p,a)=>{p.ox=e.o[0];p.oy=e.o[1];e.av(p,a);const n=p.eyes;p.eyes=n||[];DRAW[i](p,a);e.ap(p,a);};});}
-export const NB=34,base=sp=>sp%EVO,TOUTES=[...Array(NB).keys()];
+{const O={ramp,mix,shade,fin,dith,eye,cheek,mouth,INK,cx,cy,H},X=especes(O),N=natifs(O);DRAW.push(...X.draw,...N.draw);SPECIES.push(...X.sp,...N.sp);
+X.evo.concat(N.evo).forEach((e,i)=>{const B=SPECIES[i],w0=B.w||W,h0=B.h||H;SPECIES[EVO+i]={...B,sz:1.06,...e,r:'évolué',base:i,big:(B.big||1)*1.08};
+  DRAW[EVO+i]=(p,a)=>{p.ox=e.o[0];p.oy=e.o[1];if(e.dr){e.dr(p,a);return;}e.av(p,a);const n=p.eyes;p.eyes=n||[];DRAW[i](p,a);e.ap(p,a);};});}
+export const NB=54,base=sp=>sp%EVO,TOUTES=[...Array(NB).keys()];
 // ---- motifs héréditaires : repeints sur le corps, dans la couleur d'un des parents
 export const MOTIFS={raye:['Rayé',22],pois:['À pois',22],degrade:['Dégradé',18],masque:['Masqué',14],marbre:['Marbré',12],etoile:['Étoilé',7],nacre:['Nacré',3.5],dore:['Doré',1.5]};
 // espèces dont la coquille reçoit aussi le motif
@@ -362,14 +363,31 @@ function motif(p,r,b,mo,m2,sp){
   const e=(p.eyes||[]).map(([x,y])=>[x+p.ox+1,y+p.oy+1.5]),mil=q=>{const i=Math.min(2,q|0),f=q-i;return f<.02?Q[i]:mix(Q[i],Q[i+1],f);};
   const ici={raye:(x,y)=>((x+Math.sin(y*.55)*1.1)%6+6)%6<2.3,pois:(x,y)=>{const j=Math.floor(y/4.4),u=((x+(j&1)*2.7)%5.4+5.4)%5.4-2.7,v=(y%4.4)-2.2;return u*u+v*v<2.6;},
     degrade:(x,y,i,j)=>(y*k-y0)/(y1-y0+1)+BAY[(j&3)*4+(i&3)]*.5<.42,masque:(x,y)=>e.some(([u,v])=>Math.hypot(x-u,(y-v)*1.15)<5.6),marbre:(x,y)=>Math.sin(x*.62+Math.sin(y*.5)*2.1)+Math.sin(y*.72-x*.21)>.62,
-    etoile:(x,y)=>{const u=((x%8)+8)%8-4,v=(((y+(Math.floor(x/8)&1)*4)%8)+8)%8-4;return Math.abs(u)*Math.abs(v)<.55&&Math.abs(u)+Math.abs(v)<2.3;}}[mo];
+    etoile:(x,y)=>{const u=((x%8)+8)%8-4,v=(((y+(Math.floor(x/8)&1)*4)%8)+8)%8-4;return Math.abs(u)*Math.abs(v)<.55&&Math.abs(u)+Math.abs(v)<2.3;}}[mo],te=TENUES[mo]?.[1];
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=j*w+i,c=a[o];if(c<0||hd&&p.m[o]>3)continue;const t=niv(c);if(t<0)continue;const x=hd?(i+.5)/HS-.5:i,y=hd?(j+.5)/HS-.5:j;
+    if(te){const c2=te(x,y,c,(y*k-y0)/(y1-y0+1));if(c2>=0)a[o]=ombre(c2,t);continue;}
     if(mo==='nacre'){a[o]=mix(c,IRIS[(((x+y*1.4+Math.sin(y*.6)*2)/3.2|0)%5+5)%5],.55);continue;}
     if(ici?.(x,y,i,j))a[o]=mil(t);}}
-// gènes d'un poisson, en une chaîne : motif:couleur du motif:couleur des nageoires
-export const genes=g=>{const[m,a,b]=(g||'').split(':');return{m,m2:a?parseInt(a,16):0xffffff,t2:b?parseInt(b,16):undefined};};
+// ---- tenues : un poisson qui a vécu heureux dans un aquarium peut en porter la matière. Chaque fonction rend la couleur d'un point du corps, ou -1 pour garder la sienne
+const hach=(a,b)=>{const q=Math.sin(a*12.9898+b*78.233)*43758.5453;return q-Math.floor(q);},md=(a,b)=>((a%b)+b)%b;
+const TENUES={
+  nature:[0x7fc04a,(x,y,c)=>{const i=Math.floor(x/8),u=md(x,8)-3.5,v=md(y+(i&1)*3.5,7)-3;return Math.abs(u)/3.9+Math.abs(v)/2.3<1?(Math.abs(v)<.6?0xc8ec7a:v<0?0x5fb84a:0x3f9440):-1;}],
+  jouet:[0xffd23f,(x,y,c)=>{const i=Math.floor(x/5),j=Math.floor((y+(i&1)*2.5)/5),u=md(x,5)-2,v=md(y+(i&1)*2.5,5)-2,k=hach(i,j);return u*u+v*v<(k>.5?2.6:1.5)?[0xff4d63,0x35a8ff,0xffc93a,0x4fd07a,0xb06bff][Math.floor(k*4.99)]:mix(c,0xffffff,.45);}],
+  neon:[0x35f0ff,(x,y)=>{const j=Math.floor(y/5),i=Math.floor((x+j*3)/6),k=hach(i,j),a=md(y,5)<1,b=md(x+j*3,6)<1;return a&&k>.3?0x35f0ff:b&&k<.45?0xff3fd0:a&&b?0xffe14a:0x171a3c;}],
+  noel:[0xffffff,(x,y)=>{const j=md(y,10),z=md(x,6);return j<1?0xffffff:j<2?(z%2<1?0x2f9a5a:0xffffff):j<3?0xffffff:Math.abs(z-2.5)+Math.abs(j-6.5)<2.1?0xffffff:Math.abs(z-2.5)+Math.abs(j-6.5)>4.3?0xff8a94:0xd0203a;}],
+  abysses:[0x2f8a94,(x,y)=>{const i=md(x+Math.sin(y*.3)*1.4,8),k=hach(Math.floor(x/2.4),Math.floor(y/2.4));return i<1?0x6a4416:md(y,4.4)<1.2&&(i<2.4||i>6.8)?0xffeab0:k>.86?0x4fa89a:0xd09a4a;}],
+  sakura:[0xff8fb8,(x,y)=>{const i=Math.floor(x/9),u=md(x,9)-4,v=md(y+(i&1)*4.5,9)-4,d=Math.hypot(u,v),a=Math.atan2(v,u);return d<.9?0xffd84a:d<2.5+.9*Math.cos(a*5+1.57)?(d>2.4?0xff6fa4:0xff9cc2):0xfff0f5;}],
+  espace:[0xffe27a,(x,y,c,q)=>{const k=hach(Math.floor(x),Math.floor(y));return k>.93?0xffffff:k>.89?0xffe9a0:k>.86?0x8fd0ff:mix(0x232a66,0x6a3aa0,Math.min(1,Math.max(0,q)));}],
+  atlantide:[0xffc22e,(x,y,c,q)=>{const j=Math.floor(md(y,9)),i=Math.floor(md(x,6));if(j>7)return hach(Math.floor(x/3),Math.floor(y))>.8?0xd6dbe6:0xf6f3ea;if(j===0||j===6)return 0xd9a02e;const g=['111110','100010','101110','101000','101111'][j-1];return g?(g[i]==='1'?0x2f5fc0:0xf6f3ea):0xf6f3ea;}],
+  hd2d:[0xf0c050,(x,y)=>{const X=Math.floor(x/2),Y=Math.floor(y/2),k=md(X,5),j=md(Y,4);return j===0?0xf0c050:k===0?0x5a6690:k===2&&j===2?0xe0263c:(X+Y)&1?0xb4c0dc:0x98a6c8;}],
+  briques:[0xffc400,(x,y)=>{const j=Math.floor(y/4.2),X=x+(j&1)*3,i=Math.floor(X/6),v=md(y,4.2),u=md(X,6);return v>=3.4||u<.8?0x1c1f28:v<1&&(u>1.6&&u<2.8||u>4&&u<5.2)?0xffffff:[0xe02a20,0xffc400,0x1f7ae0,0x2fb04a,0xff8a1f][Math.floor(hach(i,j)*4.99)];}]};
+const OEUF={nature:[0,1],jouet:[1,1],neon:[2,0],noel:[0,4],abysses:[4,0],sakura:[4,3],espace:[3,0],atlantide:[0,3],hd2d:[1,0],briques:[2,0]};
+export const TEINTES=Object.fromEntries(Object.keys(TENUES).map(k=>[k,TENUES[k][0]]));
+const ombre=(c,t)=>t<.5?mix(c,0xfffbe0,.38):t<1.3?mix(c,0xfffbe0,.14):t<2.3?c:mix(c,0x2a1650,.3);
+// gènes d'un poisson, en une chaîne : motif:couleur du motif:couleur des nageoires:tenue portée
+export const genes=g=>{const[m,a,b,te]=(g||'').split(':');return{m,m2:a?parseInt(a,16):0xffffff,t2:b?parseInt(b,16):undefined,te:te||''};};
 function peint(p,sp,adult,tint,g,s){const G=genes(g),[m,b,f]=SPECIES[sp].c,dore=G.m==='dore',r=ramp(dore?0xffbf1f:G.m==='nacre'?mix(tint??m,0xffffff,.62):tint??m);
-  DRAW[sp](p,{...s,k:adult?1:.66,ad:adult,r,b:dore?0xfff4c4:b,f:ramp(dore?0xffe27a:G.t2??f)});if(G.m&&!dore)motif(p,r,b,G.m,G.m2,sp%EVO);return r;}
+  DRAW[sp](p,{...s,k:adult?1:.66,ad:adult,r,b:dore?0xfff4c4:b,f:ramp(G.te?TENUES[G.te][0]:dore?0xffe27a:G.t2??f)});if(G.te)motif(p,r,b,G.te,0,sp%EVO);else if(G.m&&!dore)motif(p,r,b,G.m,G.m2,sp%EVO);return r;}
 // garde-robe : chaque accessoire se pose sur la tête ou les yeux, repérés à chaque image
 const OR2=ramp(0xffc22e),RED=ramp(0xe0263c),GOLD=ramp(0xffc22e),NAVY=ramp(0x2f3a6b);
 export const ACCS=[
@@ -414,13 +432,22 @@ export function sheet(sp,adult,tint,hat,gx){
   }
   cache.set(key,c);return c;
 }
+// une seule pose, pour les menus : douze fois moins de travail que la feuille entière. Si la feuille existe déjà, on la découpe
+export function portrait(sp,adult,tint,hat,gx){
+  const k0=[sp,adult,tint,hat,gx].join('|'),key='p'+k0;if(cache.has(key))return cache.get(key);const w=SPECIES[sp].w||W,h=SPECIES[sp].h||H,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  if(cache.has(k0))g.drawImage(cache.get(k0),0,0,w,h,0,0,w,h);
+  else{const p=new Px(w,h),r=peint(p,sp,adult,tint,gx,{s:0,q:0,st:0});p.outline(r.x);const a=hat&&wear(p,hat);if(a)for(let i=0;i<w*h;i++)if(a.a[i]>=0)p.a[i]=a.a[i];const d=g.createImageData(w,h);for(let i=0;i<w*h;i++){const v=p.a[i];if(v>=0){d.data[i*4]=v>>16&255;d.data[i*4+1]=v>>8&255;d.data[i*4+2]=v&255;d.data[i*4+3]=255;}}g.putImageData(d,0,0);}
+  cache.set(key,c);return c;}
 // petites images fixes : œuf (0..3 fissures), pièce, crevette, granulé, déchet, bulles de besoin
 export function icon(kind,n=0){
   const key='i'+kind+n;if(cache.has(key))return cache.get(key);
   const S=18,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),p=new Px();
   const put=o=>{p.outline(o);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const v=p.a[y*W+x];if(v>=0){g.fillStyle=hex(v);g.fillRect(x,y,1,1);}}};
-  if(kind==='egg'){const r=ramp([0xffd9a0,0x9fd0ff,0xc7a3ff,0x7fe0c4,0xffa6cf,0xffe27a,0xffffff][n>>2]),k=n&3;
-    p.ell(8.5,9.5,5.6,7,shade(r));for(const[x,y]of[[6,6],[10,9],[7,12],[11,5],[12,12]])p.ell(x,y,1.1,1.1,n>>2===6?[0xf0453c,0xffd23f,0x4fd65a,0x35c7ff,0xb05cf0][x%5]:r.d);if(n>>2===5)for(let x=3;x<15;x++)if(p.get(x,10)>=0)p.set(x,10,0xff7aa8);if(n>>2===4){p.ell(7.6,9.4,1.5,1.4,0xff4d73);p.ell(10,9.4,1.5,1.4,0xff4d73);p.poly([[6,10],[11.6,10],[8.8,13]],0xff4d73);}
+  if(kind==='egg'){const mo=(n>>2)>6?Object.keys(TENUES)[(n>>2)-7]:'',r=ramp(mo?TENUES[mo][0]:[0xffd9a0,0x9fd0ff,0xc7a3ff,0x7fe0c4,0xffa6cf,0xffe27a,0xffffff][n>>2]),k=n&3;
+    p.ell(8.5,9.5,5.6,7,shade(r));
+    // la coquille d'un aquarium est faite de sa matière : feuilles, pull, circuits, plots…
+    if(mo){const K=[r.h,r.l,r.m,r.d];for(let y=0;y<S;y++)for(let x=0;x<S;x++){const c=p.get(x,y);if(c<0)continue;const t=Math.max(0,K.indexOf(c)),c2=TENUES[mo][1](x+OEUF[mo][0],y+OEUF[mo][1],c,(y-2)/14);p.set(x,y,ombre(c2>=0?c2:c,t));}}
+    else for(const[x,y]of[[6,6],[10,9],[7,12],[11,5],[12,12]])p.ell(x,y,1.1,1.1,n>>2===6?[0xf0453c,0xffd23f,0x4fd65a,0x35c7ff,0xb05cf0][x%5]:r.d);if(n>>2===5)for(let x=3;x<15;x++)if(p.get(x,10)>=0)p.set(x,10,0xff7aa8);if(n>>2===4){p.ell(7.6,9.4,1.5,1.4,0xff4d73);p.ell(10,9.4,1.5,1.4,0xff4d73);p.poly([[6,10],[11.6,10],[8.8,13]],0xff4d73);}
     if(k)p.line(6,8,9,10,INK);if(k>1){p.line(9,10,11,7,INK);p.line(11,7,14,9,INK);}if(k>2){p.line(9,10,8,13,INK);p.line(3,9,6,8,INK);}put(r.x);}
   if(kind==='coin'){const r=ramp(0xffc22e);p.ell(8.5,8.5,6.4,6.4,shade(r));p.ell(8.5,8.5,3.6,3.6,r.d);p.ell(8.2,8.2,2.8,2.8,r.l);put(r.x);}
   if(kind==='shrimp'){const r=ramp(0xffb21f),w=n?1:0;for(let i=0;i<7;i++){const a=2.4+i*.55;p.ell(9+Math.cos(a)*4.4,10+Math.sin(a)*4.2,2.3-i*.12,2.3-i*.12,i%2?r.m:r.l);}
@@ -454,6 +481,17 @@ export function icon(kind,n=0){
     if(n===8){p.ell(X,Y,3.4,3.4,0x9fd4ff);p.ell(X,Y,1.6,1.6,0xffffff);p.set(5,5,0xffffff);p.set(6,5,0xffffff);p.set(5,6,0xffffff);}
     if(n===9){p.ell(X,4.4,3.4,1.9,r.h);p.ell(X,4,2.8,1.2,r.l);for(let x=2;x<16;x++)if(p.get(x,10)>=0)p.set(x,10,r.d);}
     if(n!==7&&n!==8&&n!==1)p.ell(6,6.2,1.3,1.1,0xffffff);put(ramp(c).x);}
+  if(kind==='luciole'){p.ell(8.5,11,4.4,4.6,(u,v)=>u*u+v*v<.35?0xffffff:0xfff08a);p.ell(8.5,6,2.8,2.4,0x4a3a2a);p.ell(4.6,6.6,2.8,1.8,0xdff0ff);p.ell(12.6,6.6,2.8,1.8,0xdff0ff);p.set(7,5,0xffffff);p.set(10,5,0xffffff);put(0x7a5a10);}
+  if(kind==='ballon'){const c=[0xff4d63,0x35a8ff,0xffc93a,0x4fd07a][n%4],r=ramp(c);p.line(8,13,9,17,0xffffff);p.ell(8.5,7,5.8,6.2,shade(r));p.poly([[7,12],[10,12],[8.6,14.6]],r.d);p.ell(6.4,4.6,1.4,1.7,0xffffff);put(r.x);}
+  if(kind==='puce'){p.poly([[3,3],[14,3],[14,14],[3,14]],0x1b1f5e);for(const i of[5,8,11])for(const[a,b,c,d]of[[i,1,i,2],[i,14,i,15],[1,i,2,i],[14,i,15,i]])p.line(a,b,c,d,0xffe14a);p.poly([[6,6],[11,6],[11,11],[6,11]],0x35f0ff);p.set(7,7,0xffffff);p.set(8,7,0xffffff);put(0x0a0c24);}
+  if(kind==='cadeau'){const c=[0xe0263c,0x2f9a5a,0x3f7ae0,0xffc22e][n%4],r=ramp(c),o=n%4===3?0xe0263c:0xffe27a;p.poly([[2,7],[15,7],[15,16],[2,16]],(x,y)=>x>12?r.d:r.m);p.poly([[1,4],[16,4],[16,8],[1,8]],r.l);for(let y=4;y<16;y++){p.set(8,y,o);p.set(9,y,o);}p.ell(6,3,2.4,1.6,o);p.ell(11,3,2.4,1.6,o);p.set(8,3,0xffffff);put(r.x);}
+  if(kind==='doublon'){const r=ramp(0xf0a92a);p.ell(8.5,8.5,6.6,6.6,shade(r));p.ell(8.5,8.5,4.6,4.6,r.l);p.line(8,5,8,12,r.x);p.line(6,7,10,7,r.x);p.line(5,10,8,12,r.x);p.line(8,12,11,10,r.x);p.set(6,4,0xffffff);put(r.x);}
+  if(kind==='petale'){p.poly([[9,1],[14,5],[14,11],[9,16],[8,16],[3,11],[3,5],[7,1],[8,3]],(x,y)=>x+y<13?0xfff2b0:x>10?0xf0a92a:0xffd24a);p.line(8,6,8,14,0xe08a1a);put(0x9a5a10);}
+  if(kind==='etoilef'){for(let i=0;i<9;i++)p.line(i,15-i,Math.min(8,i+3),15-i-1,i%2?0x8fd0ff:0xcfe8ff);const v=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,R=i%2?2.6:6;v.push([11+Math.cos(a)*R,7+Math.sin(a)*R]);}p.poly(v,0xffe27a);p.set(10,5,0xffffff);p.set(11,5,0xffffff);put(0x3a5ab8);}
+  if(kind==='perle2'){const r=ramp(0x4f9cf0);p.ell(8.5,9,6.2,6.2,shade(r));p.ell(6.6,6.8,1.9,1.6,0xffffff);p.set(12,12,0xcfe8ff);put(r.x);}
+  if(kind==='cristal'){const r=ramp([0x4fb0ff,0xb06bff,0x4fe08a][n%3]);p.poly([[8,1],[10,1],[14,6],[14,11],[10,17],[8,17],[4,11],[4,6]],(x,y)=>x<8?(y<8?r.h:r.l):x>11?r.d:r.m);p.line(8,2,8,16,r.l);p.set(6,6,0xffffff);p.set(6,7,0xffffff);put(r.x);}
+  if(kind==='brique'){const r=ramp(n?[0xe02a20,0x1f7ae0,0x2fb04a][n%3]:0xffc22e);p.poly([[1,7],[16,7],[16,15],[1,15]],(x,y)=>y<9?r.l:y>13?r.d:x>14?r.d:r.m);for(const x of[3,7,11]){p.set(x+0,5,r.l);p.set(x+1,5,r.h);p.set(x+2,5,r.l);p.set(x,6,r.m);p.set(x+1,6,r.l);p.set(x+2,6,r.m);}put(r.x);}
+  if(kind==='bestiole'){const r=ramp([0xb06bff,0x4fd07a,0xff7a4a][n%3]);p.poly([[4,6],[14,6],[16,10],[16,14],[2,14],[2,10]],(x,y)=>y<8?r.l:y>12?r.d:r.m);p.poly([[4,2],[6,2],[6,6],[4,6]],r.d);p.poly([[12,2],[14,2],[14,6],[12,6]],r.d);p.poly([[6,8],[12,8],[12,12],[6,12]],0xffffff);p.poly([[9,9],[11,9],[11,12],[9,12]],INK);for(const x of[3,7,11])p.poly([[x,14],[x+2,14],[x+2,16],[x,16]],r.d);put(r.x);}
   if(kind==='bagage'){p.poly([[2,6],[16,6],[16,15],[2,15]],(x,y)=>y===10?0x7a4322:x===5||x===12?0xffd23f:x<4?0xe09a5a:0xc9763a);p.line(6,5,6,3,0x7a4322);p.line(11,5,11,3,0x7a4322);p.line(6,3,11,3,0x7a4322);p.ell(9,12.5,1.6,1.4,0xf0453c);put(0x3a2010);}
   if(kind==='etincelle'){p.poly([[8.5,1],[10.2,7],[16,8.5],[10.2,10],[8.5,16],[6.8,10],[1,8.5],[6.8,7]],(x,y)=>Math.abs(x-8.5)+Math.abs(y-8.5)<4?0xffffff:0xffe27a);put(0xffc45a);}
   if(kind==='nuage'){for(const[x,y,r]of[[5,10,3.6],[9,8,4.6],[13,10,3.6]])p.ell(x,y,r,r*.8,0xffffff);for(let x=2;x<16;x++)if(p.get(x,12)>=0)p.set(x,12,0xcfe2ff);put(0x9fc0e8);}

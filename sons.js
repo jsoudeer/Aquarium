@@ -113,7 +113,10 @@ export function makeSons({monde,muet}){
       note(T.b*st(x),.058*(fort?1:.74)*R(.85,1),t-A.currentTime+i*T.q+R(0,.012),T.i,musB,R(-.3,.3),0);}
     if(m%2===0)note(T.b/2*st(ac[0]),.045,t-A.currentTime,T.i==='bol'?'bol':'marimba',musB,0,0);}
   o.musique=on=>{mus=on;at=0;n=0;ph=null;};
-  o.battre=()=>{if(!A||typeof document!=='undefined'&&document.hidden)return;const t=A.currentTime;if(muet())return;
+  // un extrait de huit secondes, pour la vitrine d'un aquarium ; la musique en cours se tait pendant ce temps
+  let exB=null;const taire=()=>{if(!exB)return;const g=exB;exB=null;g.gain.cancelScheduledValues(A.currentTime);g.gain.setTargetAtTime(0,A.currentTime,.12);setTimeout(()=>g.disconnect(),1200);};
+  o.extrait=k=>{if(!go())return 0;taire();if(!k)return 0;const T=PARTITION[k],d=T.q*T.n,N=Math.max(2,Math.ceil(8/d)),B0=musB,p0=ph,d0=der,h0=o.hors,t=A.currentTime+.08;exB=musB=gain(1.15,B0);ph=null;o.hors=true;for(let m=0;m<N;m++)mesure(T,m,t+m*d);musB=B0;ph=p0;der=d0;o.hors=h0;at=Math.max(at,t+N*d+.6);const g=exB;g.gain.setValueAtTime(1.15,t+N*d-.6);g.gain.linearRampToValueAtTime(0,t+N*d+1.2);return N*d;};
+  o.battre=()=>{if(!A||typeof document!=='undefined'&&document.hidden&&!o.loin?.())return;const t=A.currentTime;if(muet())return;
     if(actif&&am)for(const e of evT)if(t>e.t){e.t=t+R(e.a,e.b);EV[e.k]?.();}
     if(!mus)return;const T=ici();if(o.cle!==monde()){o.cle=monde();at=0;n=0;ph=null;}if(at<t)at=t+.12;while(at<t+.5){mesure(T,n++,at);at+=T.q*T.n;}};
   if(typeof window!=='undefined'&&!window.__sansson)setInterval(o.battre,180);

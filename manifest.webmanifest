@@ -1,36 +1,51 @@
 {
-  "name": "Aquarium de poche",
-  "short_name": "Aquarium",
-  "description": "Un aquarium 3D dans une vieille télé, habité par des poissons en pixel art.",
-  "lang": "fr",
-  "id": "./",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "any",
-  "background_color": "#1a211d",
-  "theme_color": "#2f3d36",
-  "categories": [
-    "games"
-  ],
-  "icons": [
+ "name": "Aquarium de poche",
+ "short_name": "Aquarium",
+ "description": "Un aquarium 3D dans une vieille télé, habité par des poissons en pixel art.",
+ "lang": "fr",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#1a211d",
+ "theme_color": "#2f3d36",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Mode posé",
+   "short_name": "Posé",
+   "description": "L'aquarium vit tout seul, sans rien réclamer",
+   "url": "./?pose=1",
+   "icons": [
     {
-      "src": "icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icons/maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+     "src": "icons/icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
     }
-  ]
+   ]
+  }
+ ]
 }
