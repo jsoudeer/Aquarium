@@ -628,10 +628,24 @@ const saveAlbum=()=>{
   // l'album ne prend jamais toute la place : la partie doit toujours pouvoir s'enregistrer
   while(album.length>1&&album.reduce((a,p)=>a+p.d.length,0)>2.2e6)album.pop();
   for(;;){try{localStorage.setItem(KEY+'-album',JSON.stringify(album));return;}catch{if(album.length<2)return;album.pop();}}};
-function keep(r,cap,k0){render();const k=el.width/IW(),c=document.createElement('canvas');c.width=c.height=360;{const x=c.getContext('2d');if(lay.rot){x.setTransform(0,-1,1,0,0,360);x.drawImage(el,(VH()-r.top-r.height)*k,r.left*k,r.height*k,r.width*k,0,0,360,360);}else x.drawImage(el,r.left*k,r.top*k,r.width*k,r.height*k,0,0,360,360);}return coller({d:c.toDataURL('image/jpeg',.82),c:cap,i:k0});}
+/* L'image est relue point par point dans la carte graphique, dans la même suite d'ordres que le dessin : toujours celle qu'on vient de peindre.
+   Demander au navigateur de recopier la toile (drawImage) donnait, sur certains téléphones, la photo d'avant, et du noir pour la première.
+   Tout le reste se fait hors de la carte graphique (willReadFrequently). x, y, w, h en points d'écran couché ou debout, L et H la taille du tirage */
+const toile=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return[c,c.getContext('2d',{willReadFrequently:true})];};
+function developper(x,y,w,h,L,H,q){render();const gl=ren.getContext(),W0=gl.drawingBufferWidth,H0=gl.drawingBufferHeight,k=W0/IW();
+  // en image couchée, le rectangle tourne avec elle
+  let[a,b,c,d]=lay.rot?[(VH()-y-h)*k,x*k,h*k,w*k]:[x*k,y*k,w*k,h*k];a=clamp(Math.round(a),0,W0-1);b=clamp(Math.round(b),0,H0-1);c=clamp(Math.round(c),1,W0-a);d=clamp(Math.round(d),1,H0-b);
+  const u=new Uint8Array(c*d*4),av=gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null);gl.readPixels(a,H0-b-d,c,d,gl.RGBA,gl.UNSIGNED_BYTE,u);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,av);
+  // la carte graphique compte les lignes depuis le bas
+  const[A,X]=toile(c,d),I=X.createImageData(c,d),n=c*4;for(let l=0;l<d;l++)I.data.set(u.subarray((d-1-l)*n,(d-l)*n),l*n);for(let i=3;i<I.data.length;i+=4)I.data[i]=255;X.putImageData(I,0,0);
+  const[B,Y]=toile(L,H);Y.imageSmoothingQuality='high';if(lay.rot){Y.setTransform(0,-1,1,0,0,B.height);Y.drawImage(A,0,0,B.height,B.width);}else Y.drawImage(A,0,0,B.width,B.height);return B.toDataURL('image/jpeg',q);}
+const keep=(r,cap,k)=>coller({d:developper(r.left,r.top,r.width,r.height,360,360,.84),c:cap,i:k});
 const coller=a=>{if(!a.i)delete a.i;album.unshift({...a,t:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'})});album.length=Math.min(album.length,24);saveAlbum();bump('photo');return a.d;};
 // la pièce entière, avec l'aquarium dedans
-function keepRA(cap,k){render();const R=lay.rot,w=R?el.height:el.width,H=R?el.width:el.height,q=Math.min(1,1024/Math.max(w,H)),c=document.createElement('canvas');c.width=Math.round(w*q);c.height=Math.round(H*q);const x=c.getContext('2d');if(R)x.setTransform(0,-1,1,0,0,c.height);x.drawImage(el,0,0,R?c.height:c.width,R?c.width:c.height);return coller({d:c.toDataURL('image/jpeg',.84),c:cap,i:k,ra:1});}
+const keepRA=(cap,k)=>{const q=Math.min(1,1024/(Math.max(VW(),VH())*el.width/IW()))*el.width/IW();return coller({d:developper(0,0,VW(),VH(),VW()*q,VH()*q,.84),c:cap,i:k,ra:1});};
+// une seule fois : les photos toutes noires laissées par ce défaut s'en vont
+(async()=>{const M=KEY+'-sansnoir';await new Promise(r=>setTimeout(r,2500));try{if(localStorage.getItem(M))return;}catch{return;}const noire=d=>new Promise(f=>{const i=new Image();i.onerror=()=>f(false);i.onload=()=>{const[,x]=toile(16,16);x.drawImage(i,0,0,16,16);f(x.getImageData(0,0,16,16).data.every((v,n)=>n%4===3||v<6));};i.src=d;});
+  const N=new Set();for(const a of album.slice())if(await noire(a.d))N.add(a);if(N.size){album=album.filter(a=>!N.has(a));saveAlbum();}await instants.nettoyer(noire);try{localStorage.setItem(M,'1');}catch{}if(N.size&&sheetOpen()&&sheetKind==='album')draw();})();
 /* ---------- la photo sort de l'appareil : un tirage, puis il file vers l'album ---------- */
 let tirT=0;function tirage(d,n,R){const t=$('tirage'),e=t.querySelector('em');t.querySelector('img').src=d;t.querySelector('b').textContent=n;e.replaceChildren(...(R?.or?[thumb(icon('coin')),'+'+R.or]:[]));t.querySelector('small').textContent=R?.neuf?`Nouvel instant, ${R.c} sur ${INSTANTS.length}`:'';t.hidden=false;t.classList.remove('part');void t.offsetWidth;clearTimeout(tirT);tirT=setTimeout(()=>{t.classList.add('part');tirT=setTimeout(()=>{t.hidden=true;},420);},R?.neuf?2900:1900);mini2();}
 $('tirage').onclick=()=>{$('tirage').hidden=true;if(game)endGame(false);shot=0;openSheet('album');};

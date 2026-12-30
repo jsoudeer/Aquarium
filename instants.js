@@ -67,8 +67,9 @@ export function makeInstants(G){
   o.photo=()=>{const e=o.e;if(!e||e.pris||!o.montre())return false;const r=o.cadre(),n=def(e.k).n;$('instant').hidden=true;G.eclair(r);snd.shutter();buzz(20);const d=G.garder(r,n,e.k),R=o.gagner();o.classer(e.k,d);G.tirage(d,n,R);return true;};
   /* ---- la collection : une petite image par instant, sur cet appareil ---- */
   const CLE=G.cle+'-instants';let C={};try{C=JSON.parse(localStorage.getItem(CLE))||{};}catch{}
-  o.classer=(k,d)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=168;c.getContext('2d').drawImage(i,0,0,168,168);C[k]=c.toDataURL('image/jpeg',.8);try{localStorage.setItem(CLE,JSON.stringify(C));}catch{}};i.src=d;};
+  o.classer=(k,d)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=168;c.getContext('2d',{willReadFrequently:true}).drawImage(i,0,0,168,168);C[k]=c.toDataURL('image/jpeg',.8);try{localStorage.setItem(CLE,JSON.stringify(C));}catch{}};i.src=d;};
   o.image=k=>C[k];
+  o.nettoyer=async noire=>{let n=0;for(const k in C)if(await noire(C[k])){delete C[k];n++;}if(n)try{localStorage.setItem(CLE,JSON.stringify(C));}catch{}};
   // toucher un des acteurs vaut l'appareil photo
   o.tap=(x,y)=>{if(!o.montre()||o.e.pris)return false;const u=G.unit();return o.e.L.some(l=>{const p=toPx(l.m.position);return Math.hypot(p.x-x,p.y-y)<Math.max(30,demi(l)*u);})&&o.photo();};
   $('instant').onclick=()=>o.photo();
