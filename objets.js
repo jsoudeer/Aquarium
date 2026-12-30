@@ -9,6 +9,10 @@ export const TOYS=[
   {id:'sousmarin',n:'Sous-marin',c:120,d:'Il patrouille, phare allumé'},
   {id:'disco',n:'Boule à facettes',c:150,d:'Des éclats de couleur partout'},
 ];
+// la petite image d'un jeu, coulée dans l'or : la même sert à la boutique et à la statuette
+const OR=[[74,38,6],[150,86,14],[226,146,28],[255,196,52],[255,226,120],[255,250,214]],versOr=l=>{const t=Math.min(4.999,Math.max(0,l*5)),i=t|0,f=t-i;return OR[i].map((a,k)=>a+(OR[i+1][k]-a)*f);};
+const coules=new WeakMap();
+export function dorer2(c){let d=coules.get(c);if(d)return d;d=document.createElement('canvas');d.width=c.width;d.height=c.height;const x=d.getContext('2d');x.drawImage(c,0,0);const I=x.getImageData(0,0,c.width,c.height),a=I.data;for(let i=0;i<a.length;i+=4){if(a[i+3]<128)continue;const l=(a[i]*.3+a[i+1]*.59+a[i+2]*.11)/255,[r,g,b]=versOr(.34+.64*l);a[i]=r;a[i+1]=g;a[i+2]=b;}x.putImageData(I,0,0);coules.set(c,d);return d;}
 export function makeToys(G){
   const {tank,U,wet,clamp,lerp,rand,radial}=G,TAU=Math.PI*2;
   const gloss=(c,o={})=>wet(new THREE.MeshPhysicalMaterial({color:c,roughness:.22,clearcoat:1,clearcoatRoughness:.08,...o}));
@@ -41,6 +45,19 @@ export function makeToys(G){
   T.petales=flakes(90,ptx(32,g=>{g.translate(16,16);g.rotate(.7);g.fillStyle='#ffc4d9';g.beginPath();g.moveTo(0,13);g.bezierCurveTo(-13,4,-9,-12,-2,-12);g.lineTo(0,-8);g.lineTo(2,-12);g.bezierCurveTo(9,-12,13,4,0,13);g.fill();g.strokeStyle='#ff8fb5';g.lineWidth=1.5;g.beginPath();g.moveTo(0,10);g.lineTo(0,-5);g.stroke();}),.085,.07);
   T.lucioles=flakes(110,ptx(8,g=>{g.fillStyle='rgba(255,190,90,.35)';g.fillRect(1,1,6,6);g.fillStyle='#ffe9a8';g.fillRect(2,2,4,4);g.fillStyle='#fff';g.fillRect(3,3,2,2);}),.05,.014,1);
   T.etoiles=flakes(120,ptx(32,g=>{const r=g.createRadialGradient(16,16,0,16,16,15);r.addColorStop(0,'#fff');r.addColorStop(.2,'#cfe0ff');r.addColorStop(1,'rgba(120,150,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);g.fillStyle='rgba(255,255,255,.9)';g.fillRect(15,2,2,28);g.fillRect(2,15,28,2);}),.06,.012,1);
+  /* ---- la statuette d'un trophée d'or : l'image du jeu en cubes dorés, sur un socle posé dans le sable ---- */
+  const orM=wet(new THREE.MeshPhysicalMaterial({color:0xffffff,vertexColors:true,metalness:.12,roughness:.3,clearcoat:1,clearcoatRoughness:.15,emissive:0xb87a10,emissiveIntensity:.42})),
+    socleM=wet(new THREE.MeshPhysicalMaterial({color:0x7a3b2a,roughness:.35,clearcoat:.8})),plaqueM=wet(new THREE.MeshStandardMaterial({color:0xffd76a,metalness:.8,roughness:.3}));let st=null;
+  function cubes(c){const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,P=[],N=[],C=[],I=[],s=.62/w,e=s*1.7,plein=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&d[(y*w+x)*4+3]>128,col=new THREE.Color();let y1=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(plein(x,y))y1=y;
+    const face=(n,q)=>{const b=P.length/3;for(const v of q){P.push(...v);N.push(...n);C.push(col.r,col.g,col.b);}I.push(b,b+1,b+2,b,b+2,b+3);};
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!plein(x,y))continue;const i=(y*w+x)*4;col.setRGB(d[i]/255,d[i+1]/255,d[i+2]/255,THREE.SRGBColorSpace);const a=(x-w/2)*s,b=a+s,q=(y1+1-y)*s,p=q-s;
+      face([0,0,1],[[a,p,e],[b,p,e],[b,q,e],[a,q,e]]);face([0,0,-1],[[b,p,-e],[a,p,-e],[a,q,-e],[b,q,-e]]);if(!plein(x-1,y))face([-1,0,0],[[a,p,-e],[a,p,e],[a,q,e],[a,q,-e]]);if(!plein(x+1,y))face([1,0,0],[[b,p,e],[b,p,-e],[b,q,-e],[b,q,e]]);if(!plein(x,y-1))face([0,1,0],[[a,q,e],[b,q,e],[b,q,-e],[a,q,-e]]);if(!plein(x,y+1))face([0,-1,0],[[a,p,-e],[b,p,-e],[b,p,e],[a,p,e]]);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);return g;}
+  // une place dégagée, devant, d'un côté ou de l'autre
+  function lieu(){const d=G.decor();let b=null,m=-9;for(let i=0;i<60;i++){const x=D.x((i%2?1:-1)*(.25+.95*(i*.618%1))),z=D.z(.2+.62*(i*.382%1)),e=Math.min(.5,...d.solids.map(s=>Math.hypot(s.x-x,s.z-z)-s.r)),v=e*4+z*.35-Math.abs(Math.abs(x)-D.x(.72))*.3;if(e>.12&&v>m){m=v;b=[x,z];}}return b||[D.x(.8),D.z(.75)];}
+  const statue=(k,neuf)=>{if(st){tank.remove(st.g);st.o.geometry.dispose();st=null;}const c=k&&G.imageJeu(k);if(!c)return;const g=new THREE.Group(),o=M(g,cubes(dorer2(c)),orM),[x,z]=lieu();o.position.y=.13;
+    M(g,join([put(new RoundedBoxGeometry(.46,.07,.26,3,.02),0,.035,0),put(new RoundedBoxGeometry(.37,.07,.2,3,.02),0,.1,0)]),socleM);M(g,put(new RoundedBoxGeometry(.18,.034,.012,2,.005),0,.036,.131),plaqueM);
+    g.position.set(x,G.decor().floor(x,z)-.01,z);g.rotation.y=-x*.22;tank.add(g);st={g,o,t:neuf?0:9,k};if(neuf)G.pop('etincelle',g.position.clone().setY(g.position.y+.5),7,.16);};
   for(const k in T){T[k].on=false;T[k].g.visible=false;tank.add(T[k].g);}
-  return{set(k,on){const o=T[k];if(o.on===on)return;o.on=on;o.g.visible=on;if(on)o.start?.();if(!on)o.off?.();},tick(dt,t,dY,ag){for(const k in T)if(T[k].on)T[k].tick(dt,t,dY,ag);},T};
+  return{statue,get orne(){return st;},set(k,on){const o=T[k];if(o.on===on)return;o.on=on;o.g.visible=on;if(on)o.start?.();if(!on)o.off?.();},tick(dt,t,dY,ag){for(const k in T)if(T[k].on)T[k].tick(dt,t,dY,ag);if(st&&st.t<2){st.t+=dt;const k=Math.min(1,st.t*1.6);st.g.scale.setScalar(k*(1+.35*Math.sin(k*Math.PI)));st.o.rotation.y=(1-Math.min(1,st.t/1.6))**2*6.283;}},T};
 }

@@ -15,7 +15,10 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 - Gros plans : un poisson vient se coller à la vitre et te suit du regard
 - Œufs livrés dans un sachet, à faire éclater au-dessus de la télé
 - Des conseils de temps en temps sur ce qui se voit à l'écran, et les règles de chaque jeu en images
-- 10 mini-jeux d'une minute maximum, défis du jour, album photo, garde-robe, rangs de soigneur
+- 14 mini-jeux d'une minute maximum, dont 12 aussi en mode sans fin, avec trois trophées chacun : des pièces, un chapeau, une statuette en or
+- Douze « instants » entre poissons (bisou, ronde, pyramide, sieste en tas…) à photographier d'un seul toucher pour remplir l'album
+- L'aquarium posé dans la vraie pièce, à travers l'appareil photo du téléphone
+- Défis du jour, album photo, garde-robe, rangs de soigneur
 - 3 tailles d'aquarium (6, 12 et 20 poissons), de plus en plus peuplées, en vertical ou en horizontal
 - Des sons doux, tous fabriqués par le jeu, et un mode posé pour laisser vivre l'aquarium tout seul
 
@@ -23,15 +26,15 @@ Un aquarium 3D dans une vieille télé arrondie, habité par des poissons en pix
 
 | Aquarium | Prix | Ses deux vedettes | Tenue | Événement | Jeu maison | Instrument |
 | --- | --- | --- | --- | --- | --- | --- |
-| Naturel | offert | Virgule, Caracole | Feuillage | Le bal des lucioles | Festin | Kalimba |
+| Naturel | offert | Virgule, Caracole | Feuillage | Le bal des lucioles | Festin, Le banc s'en va | Kalimba |
 | Jouet | offert | Clic, Doudou | Confettis | La fête aux ballons | Chacun son bocal | Boîte à musique |
-| Noël | 450 | Épice, Flocon | Pull de Noël | Averse de cadeaux | Marée | Célesta |
+| Noël | 450 | Épice, Flocon | Pull de Noël | Averse de cadeaux | Marée, Carillon | Célesta |
 | Sakura | 700 | Yuzu, Lampion | Pluie de pétales | Le grand vent de printemps | Reporter | Koto |
 | Néon | 950 | Glitch, Octet | Circuits | Panne de courant | Écho | Synthé |
 | Abysses | 1200 | Hublot, Arête | Laiton riveté | Le trésor de l'épave | Nuit noire | Bols |
-| Atlantide | 1500 | Amphore, Hoplite | Frise antique | Le chant des sirènes | Cache-cache | Harpe |
+| Atlantide | 1500 | Amphore, Hoplite | Frise antique | Le chant des sirènes | Cache-cache, Mosaïque | Harpe |
 | Espace | 1800 | Orbite, Soucoupe | Nuit étoilée | Pluie d'étoiles filantes | Bulles d'or | Verre |
-| Rétro HD | 2200 | Paladin, Coffret | Armure de héros | Monstres en vue | Course | Puce de console |
+| Rétro HD | 2200 | Paladin, Coffret | Armure de héros | Monstres en vue | Course, Pixel par pixel | Puce de console |
 | Briques | 2600 | Plot, Pelle | Plots | Livraison de briques | Bulles jumelles | Marimba |
 
 Un poisson né dans un aquarium y **habite** : on l'y retrouve à chaque visite. Un toucher dans sa fiche en fait un **voyageur**, qui te suit partout. Un aquarium fermé se visite trois minutes par jour. Le jeu maison paie une fois et demie et donne des souvenirs ; trente souvenirs valent un œuf. Un poisson heureux quatre minutes quelque part gagne la tenue du lieu. Tous les habitants trouvés et évolués : la télé passe à la nacre dorée.
@@ -151,7 +154,10 @@ Puis ouvrir http://localhost:8000.
 | `sauvegarde.js`, `serveur/` | Copie, reprise et fusion des parties ; client et serveur de la sauvegarde en ligne |
 | `pose.js` | Mode posé, plein écran ou petite fenêtre |
 | `coach.js` | La main qui montre, l'éponge, les envies et leur compteur |
-| `jeux.js`, `objets.js` | Mini-jeux et jouets |
+| `jeux.js`, `jeux2.js` | Les dix premiers mini-jeux, puis les quatre suivants (banc, mosaïque, carillon, pixels) |
+| `objets.js` | Jouets du bac et statuettes d'or |
+| `instants.js` | Ce que les poissons font ensemble de temps en temps, et la collection de photos |
+| `ra.js` | L'aquarium dans la pièce : caméra, capteur d'orientation, placement au doigt |
 | `atelier.js` | Peint les poissons détaillés dans un fil séparé |
 | `debug.js` | Mode debug : mesures et rapport JSON |
 | `effets.js` | Débordements, flaque, œuf dans son sachet |
@@ -175,6 +181,12 @@ Puis ouvrir http://localhost:8000.
 - Réglages > Interface : « Complète » ajoute des raccourcis à l'écran, « Épurée » ne laisse que la télé.
 - Plus > Essais et mesures : ouvrir tous les aquariums, répéter le départ d'un poisson, le rendre triste, le faire évoluer, lancer l'événement du lieu.
 - `vignettes/` : aperçus des dix aquariums tirés du rendu du jeu, avec leurs habitants, en télé debout et panoramique. À refaire si l'allure de l'un d'eux change.
-- Mini-jeux (`jeux.js`) : une partie ne dépasse jamais 60 secondes. Les bonus de temps fondent au fil de la partie (`plus`), et chaque aquarium a son effet sur les jeux d'adresse (`AMB` : glisse, rebond, gravité, courant, rafales, houle, vitesse, taille, butin doré).
+- Page Jeux : les jeux de l'aquarium où l'on est, en grand (`jeu` et `jeu2` dans `mondes.js`), et tous les autres en petites vignettes.
+- Mode sans fin (`inf` dans `LIST`) : chaque point redonne `r` secondes, un peu moins à chaque palier (`infini` dans `main.js`), ou pas de chrono du tout (`libre`) quand le jeu a sa propre fin. Une partie rapporte au plus `PLAFOND` pièces, annoncé avant de jouer et affiché pendant.
+- Trophées (`paliers`, `couronner`) : bronze et argent au score qui ouvre le niveau suivant, or en sans fin (`or`), ou trois paliers écrits à la main (`tr`). L'argent donne le chapeau dont `tr` est le nom du jeu dans `ACCS`, l'or une statuette taillée dans l'image du jeu.
+- Instants (`instants.js`) : le chef d'orchestre de `vie.js` les propose comme le reste, un seul à la fois. Ajouter une entrée à `INSTANTS` et sa figure dans `DEF`.
+- Notes enchaînées (`fil` dans `sons.js`) : chaque pièce, bouchée ou câlin joue la note suivante d'une phrase dans la gamme de l'aquarium, avec une réponse calée sur le temps.
+- Réalité augmentée (`ra.js`) : la caméra du navigateur derrière la scène, sans bibliothèque. La télé tient sa place quand le téléphone pivote, pas quand il se déplace : il faudrait WebXR, absent de Firefox. Rien n'est envoyé.
+- Mini-jeux (`jeux.js`) : hors mode sans fin, une partie ne dépasse jamais 60 secondes. Les bonus de temps fondent au fil de la partie (`plus`), et chaque aquarium a son effet sur les jeux d'adresse (`AMB` : glisse, rebond, gravité, courant, rafales, houle, vitesse, taille, butin doré).
 - Trois niveaux (`DUR` : Tranquille, Corsé, Expert) pour tous les jeux sauf Reporter. `dur` décrit ce qui change, `ok` est le score qui fait proposer « Plus difficile », `g.d` vaut 0, 1 ou 2 dans le code des jeux. Chaque niveau a son record.
 - Caméra en jeu (`cam` dans `LIST`) : `fixe` (de face, cadrée sur la vitre), `libre` (il faut tourner autour), `jeu` (le jeu tient le bac).

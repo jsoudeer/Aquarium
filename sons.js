@@ -58,14 +58,27 @@ export function makeSons({monde,muet}){
   /* ---- compatibilité : les anciens « tone » et « hiss », adoucis à la source ---- */
   o.tone=(f0,f1,d,type='sine',v=.12,at=0)=>{if(!go())return;const dur=type==='square'||type==='sawtooth',t=A.currentTime+at,s=A.createOscillator(),g=A.createGain(),q=filtre('lowpass',Math.min(3200,Math.max(f0,f1)*(dur?1.6:3)+300),.3),D=Math.max(d,.09);s.type=dur?'triangle':type;s.frequency.setValueAtTime(f0,t);s.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+D);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(Math.min(.055,v*(dur?.42:.55)),t+Math.min(.03,D*.25));g.gain.setTargetAtTime(0,t+D*.35,D*.22);s.connect(q).connect(g);g.connect(out);g.connect(gain(.25,echo));s.start(t);s.stop(t+D*1.7);};
   o.hiss=(d,f=1200,v=.1)=>{if(go())souffle(Math.max(.18,d*1.2),Math.min(f*.45,900),Math.min(f*.7,1500),Math.min(.07,v*.42),0,.6);};
+  /* ---- le fil : des prises qui s'enchaînent font une mélodie ---- */
+  // la phrase monte en se balançant (0 2 1 3 2 4…), redescend de même, et ne joue jamais deux fois la même note de suite. Trois secondes de silence : elle repart du début
+  const fils={};let tempo=0;
+  // prochain temps de la musique, ou du battement que la première prise a lancé
+  const surTemps=(t,q)=>{const t0=mus&&at?at:tempo;return t0+Math.ceil((t-t0)/q-1e-6)*q;};
+  function fil(k,v=.027,base=0,duo=false){const T=ici(),t=A.currentTime,f=fils[k]??={n:0,t:-9};if(t-f.t>3)f.n=0;if(!Object.values(fils).some(x=>t-x.t<3))tempo=t;f.t=t;const n=f.n++,m=n%21,p=m<12?m:22-m,d=base+(p>>2)*2+[0,2,1,3][p&3],q=T.q>.6?T.q/4:T.q/2;
+    note(aig(d),v);if(duo)note(aig(d+2),v*.8,.11);
+    // une réponse discrète sur le temps suivant : des touchers rapides tombent en rythme
+    const u=surTemps(t+.1,q)-t;if(!duo&&u<q+.1)note(aig(d+(n&1?-1:2)),v*.4,u,T.i,out,n&1?.35:-.35,.6);
+    if(n%4===3)note(deg(T.acc[0]?(n>>2)%3*2:0)/(T.b>250?2:1),v*1.5,surTemps(t+.02,q)-t,T.i==='bol'?'bol':'marimba',out,0,.4);
+    // huit d'affilée : la phrase s'ouvre en accord
+    if(n%8===7)[0,2,4,7].forEach((x,i)=>note(aig(d%5+x),v*(.62-.07*i),surTemps(t+.12,q)-t+i*q*.5,T.i,out,(i-1.5)*.25,.8));return n;}
   /* ---- bruitages ---- */
   const s=o.snd={
     blip:()=>{if(go())goutte(R(520,700),.05,0,.05,1.35,.3);},
     plop:()=>{if(go()&&libre('plop',.05)){goutte(R(230,340),.07,0,.1,1.7);goutte(R(620,900),.018,R(.05,.1));}},
     knock:()=>{if(go()&&libre('toc',.04))choc(VERRE,.085,0,.3);},
-    coin:()=>{if(go()){const n=pick([2,3,4]);note(aig(n),.026);note(aig(n+2),.021,.09);}},
-    love:()=>{if(go()){note(aig(2),.028);note(aig(4),.024,.13);}},
-    eat:()=>{if(go()&&libre('miam',.07))for(let i=0;i<4;i++)souffle(.05,R(600,950),R(1000,1500),.15,i*.05+R(0,.012),1.1,.3);},
+    // pièces, câlins, bouchées : chaque prise joue la note suivante d'une petite phrase (voir fil)
+    coin:()=>{if(go()){fil('or',.028);choc([[2300,1,.007],[3400,.4,.005]],.012,0,.5);}},
+    love:()=>{if(go())fil('coeur',.027,2,true);},
+    eat:()=>{if(go()&&libre('miam',.07)){for(let i=0;i<4;i++)souffle(.05,R(600,950),R(1000,1500),.13,i*.05+R(0,.012),1.1,.3);fil('miam',.015,0);}},
     tick:()=>{if(go())choc(BOIS,.06,0,.1);},
     shutter:()=>{if(go()){choc(PLASTIQUE,.06);souffle(.14,600,1100,.03,.03);choc(BOIS,.045,.13);}},
     bad:()=>{if(go()){note(aig(1)*.75,.034,0,'marimba');note(aig(0)*.75,.034,.15,'marimba');}},
@@ -79,7 +92,7 @@ export function makeSons({monde,muet}){
     bulles:(n=5)=>{if(go())for(let i=0;i<n;i++)goutte(R(300,760),R(.014,.03),i*R(.05,.12));},
     grains:()=>{if(go())for(let i=0;i<9;i++)choc([[R(900,1500),1,.006]],.014,.05+i*R(.03,.06),.1);},
     froisse:()=>{if(go())for(let i=0;i<7;i++)souffle(.05,R(900,1500),R(1300,2100),.022,i*R(.02,.05),1.4,.3);},
-    note:(n,v=.026,at=0)=>{if(go())note(aig(n),v,at);},frequence:(f,v=.05,at=0,i)=>{if(go())note(f,v,at,i);}};
+    note:(n,v=.026,at=0)=>{if(go())note(aig(n),v,at);},fil:(k,v,b,duo)=>go()?fil(k,v,b,duo):0,frequence:(f,v=.05,at=0,i)=>{if(go())note(f,v,at,i);}};
   /* ---- frottement continu : il suit la vitesse du doigt ---- */
   let fr=null;o.frotte=v=>{if(!go())return;if(!fr){const s=A.createBufferSource(),b=filtre('bandpass',820,.8),g=gain(0,out);s.buffer=rose;s.loop=true;s.connect(b).connect(g);s.start(0,R(0,2));fr={s,b,g};}const t=A.currentTime,k=borne(v,0,1);fr.g.gain.cancelScheduledValues(t);fr.g.gain.setTargetAtTime(.018+.05*k,t,.03);fr.g.gain.setTargetAtTime(0,t+.11,.07);fr.b.frequency.setTargetAtTime(620+700*k,t,.05);clearTimeout(fr.id);fr.id=setTimeout(()=>{fr.s.stop();fr=null;},1200);};
   /* ---- fond sonore ---- */
@@ -118,7 +131,15 @@ export function makeSons({monde,muet}){
   o.extrait=k=>{if(!go())return 0;taire();if(!k)return 0;const T=PARTITION[k],d=T.q*T.n,N=Math.max(2,Math.ceil(8/d)),B0=musB,p0=ph,d0=der,h0=o.hors,t=A.currentTime+.08;exB=musB=gain(1.15,B0);ph=null;o.hors=true;for(let m=0;m<N;m++)mesure(T,m,t+m*d);musB=B0;ph=p0;der=d0;o.hors=h0;at=Math.max(at,t+N*d+.6);const g=exB;g.gain.setValueAtTime(1.15,t+N*d-.6);g.gain.linearRampToValueAtTime(0,t+N*d+1.2);return N*d;};
   o.battre=()=>{if(!A||typeof document!=='undefined'&&document.hidden&&!o.loin?.())return;const t=A.currentTime;if(muet())return;
     if(actif&&am)for(const e of evT)if(t>e.t){e.t=t+R(e.a,e.b);EV[e.k]?.();}
-    if(!mus)return;const T=ici();if(o.cle!==monde()){o.cle=monde();at=0;n=0;ph=null;}if(at<t)at=t+.12;while(at<t+.5){mesure(T,n++,at);at+=T.q*T.n;}};
+    if(!mus||o.solo)return;const T=ici();if(o.cle!==monde()){o.cle=monde();at=0;n=0;ph=null;}if(at<t)at=t+.12;while(at<t+.5){mesure(T,n++,at);at+=T.q*T.n;}};
+  /* ---- le carillon : le jeu tient la mélodie, l'aquarium l'accompagne ---- */
+  // temps confortable pour un doigt d'enfant, tiré du tempo de l'aquarium
+  o.temps=()=>{const q=ici().q;return q>.8?q/2:q*Math.max(1,Math.round(.62/q));};
+  o.seul=on=>{if(on===o.solo)return;o.solo=on;if(!on){at=0;n=0;ph=null;}};
+  o.accord=(m,d,v=1)=>{if(!go())return;const T=ici(),ac=T.acc[m%4],t=A.currentTime+.02;for(const k of ac)nappe(T.b/(T.b>250?2:1)*st(k),t,d,.017*v);note(T.b/2*st(ac[0]),.05*v,.02,T.i==='bol'?'bol':'marimba',musB,0,0);note(T.b/2*st(ac[1]),.026*v,.02+d/2,'marimba',musB,0,0);};
+  o.pouls=fort=>{if(go())choc(BOIS,fort?.02:.011,0,.2);};
+  // degrés de l'accord en cours, pour que la mélodie tombe toujours juste
+  o.justes=m=>{const T=ici(),L=T.g.length,r=[];for(let n=0;n<L*2;n++){const x=(T.g[n%L]+12*Math.floor(n/L))%12;if(T.acc[m%4].some(c=>((c%12)+12)%12===x))r.push(n);}return r;};
   if(typeof window!=='undefined'&&!window.__sansson)setInterval(o.battre,180);
   o.essai={note,goutte,souffle,choc,EV,deg,mesure,ici};
   return o;

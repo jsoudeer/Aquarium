@@ -30,8 +30,8 @@ export function fusion(x,y){x=structuredClone(x);y=structuredClone(y);for(const 
   const fini=new Set(union(a.fini,b.fini));if(fini.size)o.fini=[...fini].slice(-600);
   for(const k of['xp','size','unions','evos','next','rate0'])if(k in a||k in b)o[k]=mx(a[k],b[k]);
   for(const k of['owned','acc','mo'])o[k]=union(a[k],b[k]);
-  for(const k of['best'])if(a[k]||b[k])o[k]=meilleur(a[k],b[k]);
-  for(const k of['mot','ten'])if(a[k]||b[k])o[k]=meilleur(a[k],b[k],ou);
+  for(const k of['best','ins'])if(a[k]||b[k])o[k]=meilleur(a[k],b[k]);
+  for(const k of['mot','ten','tro'])if(a[k]||b[k])o[k]=meilleur(a[k],b[k],ou);
   for(const k of['obj','dor','duos','tips','su','reg','vuj'])if(a[k]||b[k])o[k]=meilleur(a[k],b[k],(p,q)=>p===true||q===true?true:mx(p,q)||p||q);
   {const t=totaux(livre);for(const k of['treats','bon','sv'])if(a[k]||b[k])o[k]={};for(const k in t){const n=Math.max(0,t[k]),[p,q]=k.split('.');if(q)(o[p]??={})[q]=n;else o[p]=n;}o.egg??=0;o.coins??=0;}
   // les poissons : le même animal des deux côtés garde ses progrès, un nouveau venu reçoit un numéro libre

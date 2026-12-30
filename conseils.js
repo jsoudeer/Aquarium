@@ -27,11 +27,11 @@ export function makeConseils(G){
     {k:'cadre',q:'Peut-on tourner la télé ?',t:'Le cadre',d:'Attrape-le et glisse pour tourner. Très vite, l\'eau fait un tourbillon.',ou:point(()=>new V(-D.half+.12,YB+(LEVEL-YB)*.3,D.z(1)),.34),face:1},
     {k:'flane',q:'Que font ceux du fond ?',t:'Les flâneurs',d:'Ils se promènent sans rien demander. Dans sa fiche, tu peux en faire ton compagnon.',ou:poisson(l=>!l.f.ac&&live.size>comp())},
     {k:'b-poissons',q:'Qu\'y a-t-il dans Poissons ?',t:'Poissons',d:'Tous tes poissons : ceux du bac, ceux qui se reposent, et leur évolution.'},
-    {k:'b-jeux',q:'Qu\'y a-t-il dans Jeux ?',t:'Jeux',d:'Dix jeux d\'une minute. Celui de l\'aquarium où tu es rapporte plus.'},
+    {k:'b-jeux',q:'Qu\'y a-t-il dans Jeux ?',t:'Jeux',d:'Des jeux d\'une minute, ou sans fin. Ceux de l\'aquarium où tu es rapportent plus, et chaque jeu a trois trophées.'},
     {k:'b-chaine',q:'Qu\'y a-t-il dans Aquariums ?',t:'Aquariums',d:'Dix mondes, avec leurs habitants et leur tenue. Un aquarium fermé se visite trois minutes par jour.'},
     {k:'b-oeufs',q:'Qu\'y a-t-il dans Boutique ?',t:'Boutique',d:'Des œufs, des friandises, des chapeaux et de quoi agrandir le bac.'},
     {k:'feed',q:'Et ce gros bouton coloré ?',t:'Nourrir',d:'Il verse des granulés, comme la trémie de la télé.'},
-    {k:'b-cam',q:'Et cet appareil photo ?',t:'Photo',d:'Cadre, déclenche : l\'image va dans ton album.'},
+    {k:'b-cam',q:'Et cet appareil photo ?',t:'Photo',d:'Cadre, déclenche : l\'image va dans ton album. Tu peux même poser l\'aquarium dans ta pièce.'},
     {k:'b-rot',q:'Et ce bouton avec la flèche ?',t:'Format',d:'La télé passe en large ou en haut.'},
   ];
   for(const s of SUJETS)s.ou??=page(s.k);
@@ -60,7 +60,7 @@ export function makeConseils(G){
       const H=c.offsetHeight,W=c.offsetWidth;if(!bas&&p.y+p.r+H+26>G.VH())bas=true;else if(bas&&p.y-p.r-H-26<0)bas=false;const y=bas?p.y-p.r-H-16:p.y+p.r+16;place(c,{x:Math.max(12,Math.min(G.VW()-W-12,p.x-W/2)),y:Math.max(12,Math.min(G.VH()-H-12,y))});}};
   /* ---- les règles d'un jeu, en images ---- */
   const F=$('regle');let apres=null;
-  o.regles=(m,d,niveau,f)=>{apres=f;F.querySelector('h4').textContent=m.titre||m.n;F.querySelector('div').replaceChildren(...m.r.map(([k,n,t])=>h('p',{},thumb(icon(k,n)),h('span',{textContent:t}))),...(d?[h('p',{},thumb(icon('star')),h('span',{textContent:`${niveau} : ${m.dur[d-1]}`}))]:[]));F.hidden=false;(S().reg??={})[m.k]=(S().reg[m.k]|0)|1<<d;};
+  o.regles=(m,d,niveau,f)=>{apres=f;F.querySelector('h4').textContent=m.titre||m.n;F.querySelector('div').replaceChildren(...(d===3&&(S().reg?.[m.k]|0)&7?m.r.slice(0,1):m.r).map(([k,n,t])=>h('p',{},thumb(icon(k,n)),h('span',{textContent:t}))),...(d===3?[[m.inf.libre?'sansfin':'chrono',m.inf.sans?'Sans fin : pas de chrono, arrête-toi quand tu veux':m.inf.libre?'Sans fin : pas de chrono, mais c\'est de plus en plus dur':'Sans fin : chaque point redonne du temps, chaque erreur en reprend'],['coin',`${m.plafond} pièces au plus par partie. Le record et les trophées, eux, n\'ont pas de limite`]]:d?[['star',`${niveau} : ${m.dur[d-1]}`]]:[]).map(([k,t])=>h('p',{},thumb(icon(k)),h('span',{textContent:t}))));F.hidden=false;(S().reg??={})[m.k]=(S().reg[m.k]|0)|1<<d;};
   o.regleOn=()=>!F.hidden;o.finRegles=()=>{if(F.hidden)return;F.hidden=true;const f=apres;apres=null;f?.();};
   $('regle-ok').onclick=()=>{snd.love();o.finRegles();};$('regle-non').onclick=()=>$('quit').onclick();
   /* ---- pendant un jeu : une étiquette sur les deux premiers objets de chaque sorte ---- */
