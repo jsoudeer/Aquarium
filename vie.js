@@ -2,7 +2,7 @@
 // Rien ici ne punit l'absence : jeu fermé ou main posée, l'humeur s'arrête bien avant la tristesse.
 import * as THREE from 'three';
 import {SPECIES,EVO,NB,NF,TOUTES,base,MOTIFS,genes,voiesDe,voieDe} from './art.js';
-import {cle,finir} from './sauvegarde.js';
+import {cle,finir,uid} from './sauvegarde.js';
 import {lerp,clamp,smooth} from './decor.js';
 import {POIDS,bitM,ORDRE,MONDES,etatMonde,natifs} from './mondes.js';
 import {D,LEVEL,YB} from './tele.js';
@@ -303,7 +303,10 @@ export function makeVie(G){
   o.promesse=()=>{const s=S();if(s.pending||fxs.state)return null;for(const f of s.fish){const z=DOUBLES[base(f.sp)];if((f.et||0)>=3&&z!==undefined&&!s.owned.includes(z)&&(SPECIES[z].lv||1)<=s.size)return{f,z};}return null;};
   o.jumeaux=f=>S().fish.filter(x=>x!==f&&base(x.sp)===base(f.sp));
   o.fusionner=(f,d)=>{const s=S();f.et=Math.min(5,(f.et||0)+1+(d.et||0));if(f.sp>=EVO!==d.sp>=EVO)(f.sp<EVO?f:d).ep=0;if(d.sp>=EVO&&f.sp<EVO){f.sp=d.sp;f.adult=true;f.love=100;f.pr=d.pr;}if(!f.adult&&d.adult){f.adult=true;f.love=100;}f.ep=Math.max(f.ep||0,d.ep||0);f.dc=Math.max(f.dc||0,d.dc||0);if(!genes(f.g).m&&genes(d.g).m)f.g=d.g;f.h=f.v=f.c=f.j=100;s.fish=s.fish.filter(x=>x!==d);finir(s,cle(d));if(s.rap?.includes(d.id))s.rap=null;G.redress(f);G.sync();const l=live.get(f.id);if(l){G.costume(l,f.sp);pop('star',l.pos,7,.2);l.mat.uniforms.flash.value=2.4;l.joy=2;}snd.win();o.xp(15);G.save();};
-  o.confier=f=>{const s=S(),n=15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);s.fish=s.fish.filter(x=>x!==f);(s.oc??={})[base(f.sp)]=now();finir(s,cle(f));if(s.rap?.includes(f.id))s.rap=null;G.gain(n);G.sync();G.save();return n;};o.prix=f=>15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);
+  // rappeler une espèce qui n'est plus là. Confiée : le même poisson, contre les pièces reçues. Sans trace (les premières versions laissaient partir pour toujours) : il revient, adulte
+  o.rappeler=i=>{const s=S(),q=s.oc?.[i],n=q?.n||0;if(!q?.f&&[...s.fish,...(s.loin||[]).map(p=>p.f)].some(f=>base(f.sp)===i)||s.coins<n)return null;const f={love:100,adult:true,sp:i,...(q?.f||{}),id:s.next++,u:uid(),shown:false};delete f.m;delete f.need;f.h=f.v=f.c=f.j=85;if(s.oc)delete s.oc[i];s.coins-=n;s.fish.push(f);
+    if((SPECIES[f.sp].lv||1)<=D.n&&G.nIci()<D.places){f.shown=true;G.spawn(f,new V(D.hole.x,LEVEL-.3,D.hole.z));const l=live.get(f.id);l.joy=3;l.vel.set(0,-1.6,0);l.wait=4;fxs.spill(.4);snd.plop();pop('heart',l.pos,6);}snd.win();G.sync();G.hud();G.save();return f;};
+  o.confier=f=>{const s=S(),n=15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);s.fish=s.fish.filter(x=>x!==f);finir(s,cle(f));f.shown=false;(s.oc??={})[base(f.sp)]={t:now(),n,f};if(s.rap?.includes(f.id))s.rap=null;G.gain(n);G.sync();G.save();return n;};o.prix=f=>15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);
 
   /* ---- compagnons et flâneurs : ceux qui n'ont pas fini de grandir ou d'évoluer passent d'abord ---- */
   const nbComp=()=>COMPAGNONS[Math.min(3,D.n)];o.compagnon=f=>!!f.ac;
