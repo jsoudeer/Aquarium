@@ -3,6 +3,7 @@
 import {especes} from './especes.js';
 import {natifs} from './natifs.js';
 import {formes,VOIES,DEJA} from './formes.js';
+import {MATIERES,classer,volume} from './matieres.js';
 export const W=36,H=34,COLS=4,ROWS=3; // 4 temps de nage ; rangées : normal, yeux fermés, bouche ouverte
 
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
@@ -39,10 +40,10 @@ const tone=(r,t)=>t<-.72?r.h:t<-.4?mix(r.h,r.l,(t+.72)/.32):t<.02?mix(r.l,r.m,(t
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16-.47);
 // étiquettes : 1 corps, 2 nageoire, 3 détail, 4 œil, 5 joue et bouche, 6 accessoire
 class Hd extends Px{
-  constructor(w,h){super(w*HS,h*HS);this.gw=w;this.gh=h;this.m=new Uint8Array(this.w*this.h);this.z=new Uint8Array(this.w*this.h);this.n=1;this.e=1/HS;this.hd=true;this.look=[];}
+  constructor(w,h){super(w*HS,h*HS);this.gw=w;this.gh=h;this.m=new Uint8Array(this.w*this.h);this.z=new Uint8Array(this.w*this.h);this.tr=new Uint8Array(this.w*this.h);this.fil=0;this.n=1;this.e=1/HS;this.hd=true;this.look=[];}
   q(v){return v;}
   make(){const p=new Hd(this.gw,this.gh);p.ox=this.ox;p.oy=this.oy;return p;}
-  put(i,c,t,z){this.a[i]=c;this.m[i]=c<0?0:t;if(c<0)this.z[i]=0;else if(z)this.z[i]=z;}
+  put(i,c,t,z){this.a[i]=c;this.tr[i]=this.fil;this.m[i]=c<0?0:t;if(c<0)this.z[i]=0;else if(z)this.z[i]=z;}
   set(x,y,c,t=3){const X=Math.round((x+this.ox)*HS),Y=Math.round((y+this.oy)*HS);for(let j=0;j<HS;j++)for(let i=0;i<HS;i++){const a=X+i,b=Y+j;if(a>=0&&b>=0&&a<this.w&&b<this.h)this.put(b*this.w+a,c,t,t<3?1:0);}}
   get(x,y){const X=Math.round(x)+this.ox,Y=Math.round(y)+this.oy;return X<0||Y<0||X>=this.gw||Y>=this.gh?-1:this.a[(Y*HS+2)*this.w+X*HS+2];}
   ell(cx,cy,rx,ry,f,t){const big=rx*ry>9,z=t?0:big?++this.n:0,F=typeof f==='function';t??=big?1:3;
@@ -50,7 +51,7 @@ class Hd extends Px{
     for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const gx=(i+.5)/HS-.5-ox,gy=(j+.5)/HS-.5-oy,u=(gx-cx)/rx,v=(gy-cy)/ry;if(u*u+v*v>1)continue;const c=F?f(u,v,Math.round(gx),Math.round(gy),i,j):f;if(c!==-1)this.put(j*this.w+i,c,t,z);}}
   poly(p,f){const{ox,oy}=this,F=typeof f==='function',xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys),z=(X1-X0)*(Y1-Y0)>14?++this.n:0;
     for(let j=Math.max(0,Math.floor((Y0+oy)*HS));j<=Math.min(this.h-1,Math.ceil((Y1+oy+1)*HS));j++)for(let i=Math.max(0,Math.floor((X0+ox)*HS));i<=Math.min(this.w-1,Math.ceil((X1+ox+1)*HS));i++){const x=(i+.5)/HS-.5-ox,y=(j+.5)/HS-.5-oy;let n=false;for(let a=0,b=p.length-1;a<p.length;b=a++){const[ax,ay]=p[a],[bx,by]=p[b];if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)n=!n;}if(n){const c=F?f(Math.round(x),Math.round(y)):f;if(c>=0)this.put(j*this.w+i,c,2,z);}}}
-  line(x0,y0,x1,y1,c){const n=Math.max(Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*HS),1);for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(c===-1)this.set(x,y,c);else this.ell(x,y,.5,.5,c,2);}}
+  line(x0,y0,x1,y1,c){this.fil=1;const n=Math.max(Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*HS),1);for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(c===-1)this.set(x,y,c);else this.ell(x,y,.5,.5,c,2);}this.fil=0;}
   // l'iris est peint ici, la pupille par la carte graphique pour pouvoir suivre le doigt
   eyeHd(cx,cy,ry,st){const e=this.baby?.78:1;ry*=e;
     if(st===1){for(let i=-1.9;i<=1.9;i+=.2)this.ell(cx+i*e,cy+(1-i*i*.24)*e,.34,.34,INK,4);return;}
@@ -71,22 +72,23 @@ function finish(p,ink,kind,acc){
   const box=(s,d,r)=>{const k=1/(2*r+1);for(let y=0;y<h;y++){let q=0;for(let x=-r;x<w;x++){if(x+r<w)q+=s[y*w+x+r];if(x-r-1>=0)q-=s[y*w+x-r-1];if(x>=0)d[y*w+x]=q*k;}}},boy=(s,d,r)=>{const k=1/(2*r+1);for(let x=0;x<w;x++){let q=0;for(let y=-r;y<h;y++){if(y+r<h)q+=s[(y+r)*w+x];if(y-r-1>=0)q-=s[(y-r-1)*w+x];if(y>=0)d[y*w+x]=q*k;}}};
   let H0=mask.slice();const r=acc?3:7;for(let k=0;k<2;k++){box(H0,t,r);boy(t,H0,r);}
   let ex=w/2,ey=h/2;if(p.look.length){ex=p.look[0][0]*HS;ey=p.look[0][1]*HS;}
-  const out=new Uint8ClampedArray(n*4),SK=r*2;
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let c=a[i];
+  const out=new Uint8ClampedArray(n*4),SK=r*2,A=p.mat,ici=A&&volume(w,h,i=>m[i]===1&&A.cl(a[i])>0);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;let c=a[i];const cl=A&&m[i]<4&&c>=0?A.cl(c):0;
     if(c<0){let e=0;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,-1],[1,-1],[-1,1]]){const X=x+u,Y=y+v;if(X>=0&&Y>=0&&X<w&&Y<h&&a[Y*w+X]>=0){e=1;break;}}if(!e)continue;c=ink;}
     else if(m[i]<4||m[i]===5||acc){
       const g=(X,Y)=>H0[Math.min(h-1,Math.max(0,Y))*w+Math.min(w-1,Math.max(0,X))],nx=(g(x-3,y)-g(x+3,y))*SK*.42,ny=(g(x,y-3)-g(x,y+3))*SK*.42,l=1/Math.hypot(nx,ny,1),lum=(nx*.42-ny*.62+.66)*l-.66;
       let s=lum>0?lum*.72:lum*.4;const at=(u,v)=>{const X=x+u,Y=y+v;return X<0||Y<0||X>=w||Y>=h?0:z[Y*w+X];},Z=z[i],T=m[i];
       if(!acc&&Z){if(at(2,-4)>Z||at(1,-2)>Z)s-=.26;const up=at(1,-1),dn=at(-1,1);if(up&&up<Z)s+=.2;if(dn&&dn<Z)s-=.24;}
-      if(!acc&&T===2){const A=Math.atan2(y-h*.52,x-w*.56)*30,R=Math.sin(A);s+=(R<-.72?-.17:R>.8?.09:0)*(kind==='l'?.35:1)+(H0[i]<.42?.1:0);}
-      if(!acc&&T===1){const d=Math.hypot(x-ex,(y-ey)*1.1),far=Math.min(1,Math.max(0,(d-13)/12));
+      if(!acc&&!cl&&T===2){const A=Math.atan2(y-h*.52,x-w*.56)*30,R=Math.sin(A);s+=(R<-.72?-.17:R>.8?.09:0)*(kind==='l'?.35:1)+(H0[i]<.42?.1:0);}
+      if(!acc&&!cl&&T===1){const d=Math.hypot(x-ex,(y-ey)*1.1),far=Math.min(1,Math.max(0,(d-13)/12));
         if(kind==='e'){const C=Math.floor(x/5),ly=((y+(C&1)*4)%8)-3.5,lx=4-(x%5),q=lx*lx/22+ly*ly/17;s+=(q>.78&&q<1.25?-.17:q<.3?.07:0)*far;}
         if(kind==='c'){const q=Math.sin(x*.55)*Math.sin(y*.55);s+=(q>.6?.1:q<-.7?-.09:0)*far;}
         if(kind==='g'){const q=Math.sin(x*12.99+y*78.2)*43758.5;const f=q-Math.floor(q);s+=(f>.94?.2:f<.07?-.13:0)*far;}
         if(kind==='l'&&lum>.12&&lum<.17)s+=.16;
         if(kind==='m'){s+=(1-H0[i])*.3;const q=Math.sin(x*.5+Math.sin(y*.2)*2);s+=q>.86?.12:0;}}
+      if(cl){const o=ici(x,y),fil=cl<3&&(p.tr[i]>0||o.hors&&T!==2),nag=T===2&&!fil||cl===3&&o.hors;c=A.M.pres({...o,T:nag?2:1,v:cl>1&&!nag,mb:fil,face:A.face,x,y,s,l:lum,e:H0[i]>.5?(H0[i]-.5)*2:0});}else{
       s=Math.round((s+BAY[(y&3)*4+(x&3)]*.05)/.06)*.06;
-      c=s>0?mix(c,0xfff9dc,Math.min(.75,s*.95)):mix(c,0x230f4a,Math.min(.7,-s*.95));}
+      c=s>0?mix(c,0xfff9dc,Math.min(.75,s*.95)):mix(c,0x230f4a,Math.min(.7,-s*.95));}}
     const o=i*4;out[o]=c>>16&255;out[o+1]=c>>8&255;out[o+2]=c&255;out[o+3]=255;}
   return out;}
 function eye(p,x,y,st,big){ // 3 x 4, deux reflets
@@ -369,7 +371,7 @@ function motif(p,r,b,mo,m2,sp){
     if(te){const c2=te(x,y,c,(y*k-y0)/(y1-y0+1));if(c2>=0)a[o]=ombre(c2,t);continue;}
     if(mo==='nacre'){a[o]=mix(c,IRIS[(((x+y*1.4+Math.sin(y*.6)*2)/3.2|0)%5+5)%5],.55);continue;}
     if(ici?.(x,y,i,j))a[o]=mil(t);}}
-// ---- tenues : un poisson qui a vécu heureux dans un aquarium peut en porter la matière. Chaque fonction rend la couleur d'un point du corps, ou -1 pour garder la sienne
+// ---- tenues : un poisson qui a vécu heureux dans un aquarium peut en porter la matière (matieres.js). Ici, la version à plat, pour la coquille des œufs
 const hach=(a,b)=>{const q=Math.sin(a*12.9898+b*78.233)*43758.5453;return q-Math.floor(q);},md=(a,b)=>((a%b)+b)%b;
 const TENUES={
   nature:[0x7fc04a,(x,y,c)=>{const i=Math.floor(x/8),u=md(x,8)-3.5,v=md(y+(i&1)*3.5,7)-3;return Math.abs(u)/3.9+Math.abs(v)/2.3<1?(Math.abs(v)<.6?0xc8ec7a:v<0?0x5fb84a:0x3f9440):-1;}],
@@ -383,12 +385,19 @@ const TENUES={
   hd2d:[0xf0c050,(x,y)=>{const X=Math.floor(x/2),Y=Math.floor(y/2),k=md(X,5),j=md(Y,4);return j===0?0xf0c050:k===0?0x5a6690:k===2&&j===2?0xe0263c:(X+Y)&1?0xb4c0dc:0x98a6c8;}],
   briques:[0xffc400,(x,y)=>{const j=Math.floor(y/4.2),X=x+(j&1)*3,i=Math.floor(X/6),v=md(y,4.2),u=md(X,6);return v>=3.4||u<.8?0x1c1f28:v<1&&(u>1.6&&u<2.8||u>4&&u<5.2)?0xffffff:[0xe02a20,0xffc400,0x1f7ae0,0x2fb04a,0xff8a1f][Math.floor(hach(i,j)*4.99)];}]};
 const OEUF={nature:[0,1],jouet:[1,1],neon:[2,0],noel:[0,4],abysses:[4,0],sakura:[4,3],espace:[3,0],atlantide:[0,3],hd2d:[1,0],briques:[2,0]};
-export const TEINTES=Object.fromEntries(Object.keys(TENUES).map(k=>[k,TENUES[k][0]]));
+export const TEINTES=Object.fromEntries(Object.keys(TENUES).map(k=>[k,MATIERES[k].t]));
 const ombre=(c,t)=>t<.5?mix(c,0xfffbe0,.38):t<1.3?mix(c,0xfffbe0,.14):t<2.3?c:mix(c,0x2a1650,.3);
 // gènes d'un poisson, en une chaîne : motif:couleur du motif:couleur des nageoires:tenue portée
 export const genes=g=>{const[m,a,b,te]=(g||'').split(':');return{m,m2:a?parseInt(a,16):0xffffff,t2:b?parseInt(b,16):undefined,te:te||''};};
-function peint(p,sp,adult,tint,g,s){const G=genes(g),[m,b,f]=SPECIES[sp].c,dore=G.m==='dore',r=ramp(dore?0xffbf1f:G.m==='nacre'?mix(tint??m,0xffffff,.62):tint??m);
-  DRAW[sp](p,{...s,k:adult?1:.66,ad:adult,r,b:dore?0xfff4c4:b,f:ramp(G.te?TENUES[G.te][0]:dore?0xffe27a:G.t2??f)});if(G.te)motif(p,r,b,G.te,0,sp%EVO);else if(G.m&&!dore)motif(p,r,b,G.m,G.m2,sp%EVO);return r;}
+// habille un poisson déjà peint dans la palette de sa tenue. De près, la matière est posée par finish ; de loin, un signe simple suffit
+const SOUS={8:0xc9d3ea,33:0xf2f2f2}; // l'ombre du ventre, quand l'espèce lui donne sa propre couleur
+const palette=te=>{const M=MATIERES[te];return{r:{...ramp(M.c[0]),x:M.ink,...M.h&&{h:mix(M.c[0],M.h,.55)}},b:M.c[1],f:ramp(M.c[2]),t:M.t};};
+function habiller(p,te,sp){const M=MATIERES[te],{r,b,f}=palette(te),cl=classer(r,b,f,PEAU[sp],SOUS[sp]),face=(p.eyes||[]).length>1;if(p.hd){p.mat={M,cl,face};return;}
+  const{w,h,a}=p,K=Int8Array.from(a,c=>c<0?0:cl(c)),ici=volume(w,h,i=>K[i]===1||K[i]===2),n=[r.h,r.l,r.m,r.d];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,k=K[i];if(!k)continue;const c=M.loin({...ici(x,y),x,y,T:k===3?2:1,v:k===2,face});if(c>=0)a[i]=k===1?ombre(c,Math.max(0,n.indexOf(a[i]))):c;}}
+function peint(p,sp,adult,tint,g,s){const G=genes(g);if(G.te){const{r,b,f}=palette(G.te);DRAW[sp](p,{...s,k:adult?1:.66,ad:adult,r,b,f});habiller(p,G.te,sp%EVO);return r;}
+  const [m,b,f]=SPECIES[sp].c,dore=G.m==='dore',r=ramp(dore?0xffbf1f:G.m==='nacre'?mix(tint??m,0xffffff,.62):tint??m);
+  DRAW[sp](p,{...s,k:adult?1:.66,ad:adult,r,b:dore?0xfff4c4:b,f:ramp(dore?0xffe27a:G.t2??f)});if(G.m&&!dore)motif(p,r,b,G.m,G.m2,sp%EVO);return r;}
 // garde-robe : chaque accessoire se pose sur la tête ou les yeux, repérés à chaque image
 const OR2=ramp(0xffc22e),RED=ramp(0xe0263c),GOLD=ramp(0xffc22e),NAVY=ramp(0x2f3a6b);
 export const ACCS=[
@@ -429,7 +438,7 @@ const coiffe=id=>{const a=ACCS.find(a=>a.id===id);return a&&{eyes:a.eyes,pose:p=
 function wear(p,id){const a=ACCS.find(a=>a.id===id);if(!a||!p.eyes)return null;const e=p.eyes,x=e.length>1?Math.round((e[0][0]+e[1][0])/2)+1:e[0][0];let y=e[0][1]-(p.get(x,e[0][1])<0||p.get(x,e[0][1]-1)<0?1:0);while(y>-p.oy&&p.get(x,y-1)>=0)y--;const q=p.make();a.d(q,x,y,e);if(!a.eyes&&!p.hd)q.outline(0x241426);return q;}
 // ---- les évolutions selon la voie : numéros 200 et plus
 const detail=(couleur,f)=>{fine=true;iris=ramp(mix(couleur,0x3aa0ff,.25));try{return f();}finally{fine=false;}};
-const FO=formes({SPECIES,DRAW,Px,Hd,ramp,mix,shade,INK,hach,md,motif,finish,SKIN,TENUES,ombre,W,H,detail,genes,coiffe});
+const FO=formes({SPECIES,DRAW,Px,Hd,ramp,mix,shade,INK,hach,md,motif,finish,SKIN,palette,habiller,ombre,W,H,detail,genes,coiffe});
 for(const f of FO.liste){const B=SPECIES[f.i];SPECIES[f.id]={...B,n:f.n,t:f.t,c:f.c,r:'évolué',base:f.i,v:B.v,voie:f.v,w:f.w,h:f.h,haut:f.haut*f.sz,bas:f.bas*f.sz,sz:f.sz,big:(B.big||1)*1.08};}
 // toutes les évolutions possibles d'un poisson, dans l'ordre des voies
 const VDE=TOUTES.map(i=>[...VOIES].flatMap((v,k)=>[DEJA[i]===v&&{v,sp:EVO+i},FO.par.has(200+100*k+i)&&{v,sp:200+100*k+i}].filter(Boolean)));

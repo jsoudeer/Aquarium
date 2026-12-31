@@ -218,11 +218,13 @@ const spotIn=(v,near)=>{for(let i=0;i<14;i++){if(near)v.set(clamp(near.x+rand(-.
 const vu=f=>[f.sp,f.adult,f.tint,f.hat,f.te?[...((f.g||'')+'::').split(':').slice(0,3),f.te].join(':'):f.g];
 // habitant d'un seul aquarium, ou voyageur qui te suit partout
 const chez=f=>!f.m||f.m===skin.id,ici=f=>!!f.shown&&chez(f),nIci=()=>S.fish.filter(ici).length;
+// la tenue Circuits luit dans le noir
+const lueur=(f,sp)=>Math.max(SPECIES[sp].g||0,f.te==='neon'?.6:0);
 function spawn(f,at){
   const mat=fishMat(sheet(...vu(f))),m=new THREE.Mesh(quad(f.sp),mat);m.frustumCulled=false;tank.add(m);
   const sh=new THREE.Mesh(shG,new THREE.MeshBasicMaterial({map:radial,color:0,transparent:true,opacity:.4,depthWrite:false}));sh.renderOrder=.5;tank.add(sh);
   const pos=at?at.clone():spotIn(new V());
-  mat.uniforms.k.value=skin.fish;mat.uniforms.self.value=SPECIES[f.sp].g||0;
+  mat.uniforms.k.value=skin.fish;mat.uniforms.self.value=lueur(f,f.sp);
   live.set(f.id,{f,m,mat,sh,pos,vel:new V(),goal:spotIn(new V()),wait:rand(1,4),look:Math.random()<.5?1:-1,turn:1,ph:rand(0,4),need:null,age:0,next:rand(22,50),blink:rand(1,5),open:0,puff:0,joy:0,bub:null,curio:0});
 }
 // ---- détail : la feuille fine se prépare en tâche de fond, pour trois poissons au plus à la fois
@@ -241,7 +243,7 @@ function sync(){for(const f of S.fish)if((SPECIES[f.sp].lv||1)>D.n)f.shown=false
   S.fish.filter(ici).sort((a,b)=>!!a.m-!!b.m).slice(D.places).forEach(f=>f.shown=false);for(const id of[...live.keys()])if(!S.fish.some(f=>f.id===id&&ici(f)))drop1(id);for(const f of S.fish)if(ici(f)&&!live.has(f.id)&&f.id!==showId)spawn(f);hud();}
 function redress(f){const l=live.get(f.id);if(l){l.fine=null;l.mat.uniforms.hd.value=0;costume(l,f.sp);}}
 // montre un poisson sous une autre forme, sans toucher à ce qu'il est
-function costume(l,sp){const f=l.f,c=sheet(sp,...vu(f).slice(1)),u=l.mat.uniforms;u.map.value=ptex(c);u.gs.value.set(c.width/COLS,c.height/ROWS);u.self.value=SPECIES[sp].g||0;l.m.geometry=quad(sp);}
+function costume(l,sp){const f=l.f,c=sheet(sp,...vu(f).slice(1)),u=l.mat.uniforms;u.map.value=ptex(c);u.gs.value.set(c.width/COLS,c.height/ROWS);u.self.value=lueur(f,sp);l.m.geometry=quad(sp);}
 function setNeed(l,n){if(l.need==='union'&&n!=='union'){const p=l.promis;l.promis=null;if(p&&p.need==='union'){p.promis=null;setNeed(p,null);}}l.need=n;l.age=l.bt=0;if(l.bub){tank.remove(l.bub);l.bub=null;}if(n)l.bub=spr(icon(n),.3);}
 const sp=f=>SPECIES[f.sp],nom=f=>f.nom||SPECIES[f.sp].n;
 function love(f,n){if(f.adult||f.id<0)return;f.love=Math.min(100,f.love+vie.pousse(f,n));if(f.love>=100){f.adult=true;gain(15);vie.xp(15);redress(f);const l=live.get(f.id);if(l){pop('heart',l.pos,6);l.mat.uniforms.flash.value=1.6;l.joy=2;}snd.win();say(nom(f)+' est adulte ! +15 pièces',4);}}

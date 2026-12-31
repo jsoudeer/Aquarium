@@ -15,7 +15,7 @@ const CADRES={'0R':[58,46,20,48,41,0.96],'1J':[66,36,16,47,28,1.06],'2R':[52,52,
  '43R':[68,34,15,59,30,0.9],'44G':[48,42,19,42,35,1.06],'45C':[46,56,22,43,48,0.82],'46C':[50,46,21,44,41,0.96],'47G':[58,54,25,54,48,0.82],'48R':[60,54,25,56,50,0.78],
  '49C':[56,48,16,53,38,1],'50C':[56,36,14,54,30,0.98],'51C':[50,40,18,37,32,1.06],'52R':[54,52,24,50,48,0.82],'53G':[52,58,22,47,49,0.8]};
 const PADG=26,PADD=26,PADH=32,PADB=16;
-export function formes(A0){const{SPECIES,DRAW,Px,Hd,ramp,mix,INK,motif,finish,SKIN,TENUES,ombre,W:LW,H:LH,detail,genes,coiffe}=A0,{D,F,M,petits:P,ARC,teindre}=accessoires(A0),W=0xffffff,OR=0xffc22e,T=F.tete,A=F.aura,L=F.libre;
+export function formes(A0){const{SPECIES,DRAW,Px,Hd,ramp,mix,INK,motif,finish,SKIN,palette,habiller,ombre,W:LW,H:LH,detail,genes,coiffe}=A0,{D,F,M,petits:P,ARC,teindre}=accessoires(A0),W=0xffffff,OR=0xffc22e,T=F.tete,A=F.aura,L=F.libre;
 // une ligne : voie, nom, texte, [corps, ventre, nageoires], matière, pièces derrière, pièces devant
 const LISTE={
 /* Pépin */0:[['R','Crépuscule','Quand il s\'endort, le ciel fait pareil.',[0xff7a5a,0xffd88a,0x8a4fc0],M.crepuscule(),[D.lune(),D.auraD('eclat',5,0xffe9a0)],[A('etoile',3,0xffe27a)]]],
@@ -96,17 +96,17 @@ function reperes(i){if(memo.has(i))return memo.get(i);const S=SPECIES[i],w=S.w||
   R.ay=R.haut(R.ax)+Q*.24;memo.set(i,R);return R;}
 // une case de la planche ; k case 0..11 (temps de nage, puis yeux fermés, bouche ouverte), teinte, chapeau et gènes du poisson. look dit où peindre les pupilles
 function peindre(id,teinte,chapeau,gx,k,hd){const E=par.get(id),i=E.i,S=SPECIES[i],q=k%4,st=k/4|0,G=genes(gx),R=reperes(i),u=Math.max(1,R.u*.95),ox=Math.round(PADG*u),oy=Math.round(PADH*u),w=Math.ceil((S.w||LW)+(PADG+PADD)*u),h=Math.ceil((S.h||LH)+(PADH+PADB)*u),z=hd?4:1,s=[0,1,0,-1][q];let look=[];
-  const jouer=()=>{const dore=G.m==='dore',c=teinte??E.c[0],b=dore?0xfff4c4:E.c[1],r=ramp(dore?0xffbf1f:G.m==='nacre'?mix(c,W,.62):c),te=G.te,R2={...R,s,q},poser=()=>{const p=hd?new Hd(w,h):new Px(w,h);p.ox=ox;p.oy=oy;return p;},ch=chapeau?coiffe(chapeau):null,devant=ch?E.f.filter(g=>ch.eyes?!g.yeux:!g.tete):E.f;
-    const C=poser();DRAW[i](C,{s,q,st,k:1,ad:true,r,b,f:ramp(te?TENUES[te][0]:dore?0xffe27a:G.t2??E.c[2])});if(te)motif(C,r,b,te,0,i);else if(G.m&&!dore)motif(C,r,b,G.m,G.m2,i);else if(E.m&&!dore&&teinte===undefined)motif(C,r,b,E.m,0,i);
+  const jouer=()=>{const dore=G.m==='dore',c=teinte??E.c[0],b=dore?0xfff4c4:E.c[1],r0=ramp(dore?0xffbf1f:G.m==='nacre'?mix(c,W,.62):c),te=G.te,Z=te&&palette(te),r=Z?Z.r:r0,R2={...R,s,q},poser=()=>{const p=hd?new Hd(w,h):new Px(w,h);p.ox=ox;p.oy=oy;return p;},ch=chapeau?coiffe(chapeau):null,devant=ch?E.f.filter(g=>ch.eyes?!g.yeux:!g.tete):E.f;
+    const C=poser();DRAW[i](C,{s,q,st,k:1,ad:true,r,b:Z?Z.b:b,f:Z?Z.f:ramp(dore?0xffe27a:G.t2??E.c[2])});if(te)habiller(C,te,i);else if(G.m&&!dore)motif(C,r,b,G.m,G.m2,i);else if(E.m&&!dore&&teinte===undefined)motif(C,r,b,E.m,0,i);
     // le sommet du crâne suit la nage
     const yx=C.eyes||R.yeux,e=yx[yx.length-1];R2.yeux=yx;R2.hx=R.face||yx.length>1?Math.round((yx[0][0]+e[0])/2)+1:e[0]+1;let y=e[1];while(C.get(R2.hx,y)<0&&y<e[1]+8)y++;while(y>-C.oy&&C.get(R2.hx,y-1)>=0)y--;R2.hy=y-1;
     // derrière, corps, devant, puis ce qui touche aux yeux, puis les étincelles, sans contour
     const De=poser(),Fr=poser(),Ye=poser(),Ec=poser(),E0=poser(),trace=(g,l)=>{if(!te||!g.teint){g(l,R2);return;}
-      const t=poser(),X=new Map(g.teint);g(t,R2);for(let j=0;j<t.h;j++)for(let n=0;n<t.w;n++){const o=j*t.w+n,v=t.a[o];if(v<0)continue;let c=v;if(X.has(v)){const x=hd?(n+.5)/4-.5:n,y=hd?(j+.5)/4-.5:j,d=TENUES[te][1](x,y,v,j/t.h);c=ombre(d>=0?d:TENUES[te][0],X.get(v));}l.a[o]=c;if(hd){l.m[o]=t.m[o];l.z[o]=t.z[o];}}};
+      const t=poser(),X=new Map(g.teint);g(t,R2);for(let j=0;j<t.h;j++)for(let n=0;n<t.w;n++){const o=j*t.w+n,v=t.a[o];if(v<0)continue;let c=v;if(X.has(v))c=ombre(Z.t,X.get(v));l.a[o]=c;if(hd){l.m[o]=t.m[o];l.z[o]=t.z[o];}}};
     for(const g of E.d)trace(g,g.leger?E0:De);for(const g of devant)trace(g,g.leger?Ec:g.yeux?Ye:Fr);
     // rien ne doit jamais cacher un regard
     const libre=()=>{for(const[a,b]of yx)for(let j=(b-1+oy)*z;j<(b+5+oy)*z;j++)for(let n=(a-1+ox)*z;n<(a+4+ox)*z;n++)if(n>=0&&j>=0&&n<Fr.w&&j<Fr.h){Fr.a[j*Fr.w+n]=-1;if(hd){Fr.m[j*Fr.w+n]=0;Fr.z[j*Fr.w+n]=0;}}};libre();
-    if(!devant.some(g=>g.yeux)&&chapeau!=='lunettes')look=C.look||[];const o=mix(r.x,INK,.45),K=ch&&ch.pose(C);
+    if(!devant.some(g=>g.yeux)&&chapeau!=='lunettes')look=C.look||[];const o=te?INK:mix(r.x,INK,.45),K=ch&&ch.pose(C);
     if(hd)return[finish(E0,INK,'',true),finish(De,o,'',true),finish(C,r.x,SKIN[i]),finish(Fr,INK,'',true),finish(Ye,INK,'',true),K&&finish(K,0x241426,'',true),finish(Ec,INK,'',true)];
     De.outline(o);C.outline(r.x);contour(Fr,INK);libre();return[E0.a,De.a,C.a,Fr.a,Ye.a,K&&K.a,Ec.a];};
   // on ne garde que le cadre centré sur le corps : le jeu le traite comme n'importe quel poisson
