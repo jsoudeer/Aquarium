@@ -145,6 +145,7 @@ Puis ouvrir http://localhost:8000.
 | `decor.js`, `grand.js` | Décors, et pièces ajoutées aux tailles 2 et 3 |
 | `art.js`, `especes.js` | Pixel art des poissons, évolutions, motifs et accessoires |
 | `vie.js` | Humeur, évolutions, unions, nids, départs, rangs |
+| `sprites.js` | Dessins de près importés (outils/banana), en carte de rôles |
 | `mondes.js` | Les dix aquariums : habitants, œufs, prix, tenue, jeu maison, souvenirs |
 | `natifs.js` | Pixel art des vingt espèces propres à chaque aquarium |
 | `evenements.js` | L'événement surprise de chaque aquarium |

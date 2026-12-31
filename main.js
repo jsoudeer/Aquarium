@@ -183,17 +183,17 @@ const ringG=new THREE.RingGeometry(.8,1,40),rings=[];function ring(p,n){for(cons
 
 /* ---------- poissons ---------- */
 const PX=.03,EP=PX*2.2,quads={},quad=sp=>{const w=SPECIES[sp].w||W,h=SPECIES[sp].h||H;return quads[w+'x'+h]??=new THREE.BoxGeometry(w*PX,h*PX,EP);},shG=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
-function fishMat(cv){return new THREE.ShaderMaterial({uniforms:{...U,map:{value:ptex(cv)},fr:{value:new THREE.Vector2()},k:{value:1},self:{value:0},flash:{value:0},hue:{value:0},dis:{value:0},gris:{value:0},gs:{value:new THREE.Vector2(cv.width/COLS,cv.height/ROWS)},hdMap:{value:null},hd:{value:0},nr:{value:0},pl:{value:new THREE.Vector4(0,0,1,1)},ey:{value:new THREE.Vector4()},er:{value:new THREE.Vector2()},gz:{value:new THREE.Vector2()}},
+function fishMat(cv){return new THREE.ShaderMaterial({uniforms:{...U,map:{value:ptex(cv)},fr:{value:new THREE.Vector2()},k:{value:1},self:{value:0},flash:{value:0},hue:{value:0},dis:{value:0},gris:{value:0},gs:{value:new THREE.Vector2(cv.width/COLS,cv.height/ROWS)},hdMap:{value:null},hd:{value:0},hs:{value:HS},nr:{value:0},pl:{value:new THREE.Vector4(0,0,1,1)},ey:{value:new THREE.Vector4()},er:{value:new THREE.Vector2()},gz:{value:new THREE.Vector2()}},
   // de près, la profondeur est ramenée juste derrière la vitre : le poisson déborde devant le décor, jamais devant le cadre
   // et le poisson est une vraie plaque : deux pixels d'épaisseur. Le rayon la traverse case par case, on le voit donc en tranche fine de profil
   vertexShader:`varying vec3 q,e;varying vec3 p;uniform mat4 uTankInv;uniform vec3 uCamT;uniform vec4 pl;uniform vec2 gs;uniform float nr;void main(){vec3 T=vec3(gs*${PX.toFixed(3)},${EP.toFixed(4)});q=position/T+.5;e=(position-(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz)/T;p=(uTankInv*modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
   if(nr>0.){vec3 d=p-uCamT;float s=(pl.w-dot(pl.xyz,uCamT))/dot(pl.xyz,d);if(s>0.){p=uCamT+d*mix(1.,s,nr);vec4 q=projectionMatrix*viewMatrix*inverse(uTankInv)*vec4(p,1.);gl_Position.z=q.z/q.w*gl_Position.w;}}}`,
-  fragmentShader:`varying vec3 q,e;varying vec3 p;uniform sampler2D map;uniform vec2 fr,gs;uniform sampler2D hdMap;uniform vec4 ey;uniform vec2 er,gz;uniform float hd,hue,dis,gris,k,flash,self,uNight,uStud;uniform vec4 uLant;${GL}
+  fragmentShader:`varying vec3 q,e;varying vec3 p;uniform sampler2D map;uniform vec2 fr,gs;uniform sampler2D hdMap;uniform vec4 ey;uniform vec2 er,gz;uniform float hd,hs,hue,dis,gris,k,flash,self,uNight,uStud;uniform vec4 uLant;${GL}
   vec4 iris(vec4 t,vec2 o){o.x/=er.y;vec2 d=o/vec2(1.12,er.x*.68);float r=dot(d,d);if(r<1.)t.rgb=vec3(.045,.018,.09);vec2 a=(o-vec2(-.55,-er.x*.36))/vec2(.62,.78),b=(o-vec2(.62,er.x*.42))/vec2(.34,.36);if(dot(a,a)<1.)t.rgb=vec3(1.);if(dot(b,b)<1.)t.rgb=vec3(.72,.86,1.);return t;}
   // la couleur d'une case ; c rend sa position dans la grille. Alpha nul : rien ici
   vec4 lit(vec2 u,out vec2 c){vec2 g=gs;c=u*g;vec2 ce=floor(c);if(u.x<0.||u.x>=1.||u.y<0.||u.y>=1.||dis>0.&&fract(sin(dot(ce,vec2(41.3,17.9)))*9137.31)<dis)return vec4(0.);vec4 t;
   // chaque gros pixel se divise à son tour quand le poisson approche
-  if(hd>0.&&fract(sin(dot(ce,vec2(12.9898,78.233)))*43758.5453)<hd){vec2 v=u;v.y+=sin(u.x*5.-uT*4.2)*.022*(1.-u.x)*(1.-u.x)*hd;g*=${HS}.;c=v*g;vec2 q=(floor(c)+.5)/g;t=texture2D(hdMap,(q+fr)/vec2(${COLS}.,${ROWS}.));if(t.a<.5||q.y<0.||q.y>1.)return vec4(0.);
+  if(hd>0.&&fract(sin(dot(ce,vec2(12.9898,78.233)))*43758.5453)<hd){vec2 v=u;v.y+=sin(u.x*5.-uT*4.2)*.022*(1.-u.x)*(1.-u.x)*hd;g*=hs;c=v*g;vec2 q=(floor(c)+.5)/g;t=texture2D(hdMap,(q+fr)/vec2(${COLS}.,${ROWS}.));if(t.a<.5||q.y<0.||q.y>1.)return vec4(0.);
     if(er.x>0.){vec2 e=vec2(q.x,1.-q.y)*gs-.5,l=vec2(1.72*er.y,er.x-.08),a=e-ey.xy,b=e-ey.zw;if(dot(a/l,a/l)<1.)t=iris(t,a-gz);else if(dot(b/l,b/l)<1.)t=iris(t,b-gz);}}
   else{t=texture2D(map,((ce+.5)/g+fr)/vec2(${COLS}.,${ROWS}.));if(t.a<.5)return vec4(0.);}t.a=1.;return t;}
   void main(){vec2 c;vec3 o0=q;float bas=step(min(q.z,1.-q.z),.004);vec2 u=q.xy;vec4 t=vec4(0.);float cote=0.;
@@ -202,7 +202,7 @@ function fishMat(cv){return new THREE.ShaderMaterial({uniforms:{...U,map:{value:
   if(t.a<.5){vec3 d=normalize(e*vec3(gs,2.2));d/=vec3(gs,2.2);vec2 g=gs*(hd>.5?2.:1.),D=d.xy*g,x=u*g+sign(D)*1e-3,ce=floor(x),st=sign(D);vec2 iv=1./max(abs(D),vec2(1e-5)),tm=(st*(ce-x)+max(st,0.))*iv;tm=mix(vec2(1e9),abs(tm),step(1e-5,abs(D)));float fin=((d.z>0.?1.:0.)-q.z)/(abs(d.z)<1e-5?1e-5:d.z),l=0.;if(bas<.5){t=lit((ce+.5)/g,c);cote=1.;}
     for(int i=0;i<44&&t.a<.5;i++){float ax=step(tm.y,tm.x);l=mix(tm.x,tm.y,ax);if(l>fin)break;if(ax>.5){ce.y+=st.y;tm.y+=iv.y;}else{ce.x+=st.x;tm.x+=iv.x;}t=lit((ce+.5)/g,c);cote=1.+ax;}
     if(t.a<.5)discard;o0=q+d*l;}
-  vec2 f=cote>0.?vec2(fract(cote>1.5?o0.x*gs.x:o0.y*gs.y),fract(o0.z*2.)):fract(c);float w=cote>0.?max(fwidth(o0.x*gs.x),fwidth(o0.y*gs.y)):max(fwidth(q.x*gs.x),fwidth(q.y*gs.y))*(hd>.5?${HS}.:1.),e=min(min(f.x,1.-f.x),min(f.y,1.-f.y));float led=mix(1.,mix(.72,1.04,smoothstep(.0,.13,e)),clamp(1.-w*3.2,0.,1.));
+  vec2 f=cote>0.?vec2(fract(cote>1.5?o0.x*gs.x:o0.y*gs.y),fract(o0.z*2.)):fract(c);float w=cote>0.?max(fwidth(o0.x*gs.x),fwidth(o0.y*gs.y)):max(fwidth(q.x*gs.x),fwidth(q.y*gs.y))*(hd>.5?hs:1.),e=min(min(f.x,1.-f.x),min(f.y,1.-f.y));float led=mix(1.,mix(.72,1.04,smoothstep(.0,.13,e)),clamp(1.-w*3.2,0.,1.));
   if(cote>0.)led*=cote>1.5?.9:.74;
   vec3 o=t.rgb*led*k;if(uStud>0.&&cote<.5){vec2 h=f-.5;float r=length(h),b=dot(h/max(r,1e-3),vec2(-.55,.83)),a=clamp(1.-w*2.6,0.,1.),tp=smoothstep(.39,.34,r);float s=mix(.8-.22*smoothstep(-.2,-.9,b)*smoothstep(.62,.4,r),1.04,tp)+smoothstep(.27,.36,r)*tp*b*.5+smoothstep(.1,.03,length(h-vec2(-.13,.17)))*.5;s*=mix(.72,1.,smoothstep(.0,.05,e));o=t.rgb*k*mix(.97,s,a);}if(hue>0.){vec3 a=vec3(.57735);float hc=cos(hue+c.x*.06),hs=sin(hue+c.x*.06);o=max(vec3(0.),o*hc+cross(a,o)*hs+a*dot(a,o)*(1.-hc));}o=mix(o,wcol(p.y),(1.-exp(-wpath(p)*uDens*.42))*.75);vec3 ld=p-uLant.xyz;o*=mix(1.,max(self,.17+uLant.w*exp(-dot(ld,ld)*2.1)),uNight);o=mix(o,vec3(dot(o,vec3(.3,.59,.11)))*vec3(.72,.82,1.),gris);o+=flash*.6;gl_FragColor=vec4(o,1.);
   #include <tonemapping_fragment>
@@ -231,7 +231,7 @@ function fineOf(l){const f=l.f,k=vu(f).join('|');let o=fines.get(k);if(!o){o={s:
 let fineN=0;
 function detail(l,dt){const u=l.mat.uniforms,on=(l.nk>.12||l.big>(l.fine?4.6:5.6))&&(l.fine||fineN<3||near.l===l);
   if(on&&!l.fine)l.fine=fineOf(l);if(l.fine){fineN++;const o=l.fine;if(!o.s.done){if(!fineBusy){fineBusy=true;o.s.next();}}else if(!o.tex){o.tex=ptex(o.s.canvas);texs.delete(o.s.canvas);}
-    if(o.tex)u.hdMap.value=o.tex;}
+    if(o.tex){u.hdMap.value=o.tex;u.hs.value=o.s.canvas.width/COLS/u.gs.value.x;}}
   u.hd.value=clamp(u.hd.value+(on&&l.fine?.tex?dt*2.2:-dt*3),0,1);if(!on&&u.hd.value===0){l.fine=null;u.hdMap.value=null;}
   if(u.hd.value>0){const fr=u.fr.value,e=l.fine?.s.eyes[(ROWS-1-fr.y)*COLS+fr.x]||[];u.er.value.set(e.length?e[0][2]:0,l.f.adult?1:.78);if(e.length){const b=e[1]||e[0];u.ey.value.set(e[0][0],e[0][1],b[0],b[1]);}}}
 let fineBusy=false;
@@ -271,7 +271,7 @@ function stain(ou='avant'){const[tire,pos,face]=PAROI[ou];let a,b,k=0;do{[a,b]=t
 // l'œuf arrive dans un sachet suspendu au-dessus de la télé ; quatre touches le font éclater
 function layEgg(spc,quick,e){trayOff();vie.abrege();S.pending={sp:spc,k:0,e:e||{},u:quick&&S.pending?.u||uid()};if(near.l)leave(near.l);stopFollow();const t=e?.m&&!e.par?7+ORDRE.indexOf(e.m):vie.oeufType(spc),o=new THREE.Sprite(new THREE.SpriteMaterial({map:ptex(icon('egg',t*4)),alphaTest:.5,toneMapped:false}));egg={t,o,hd:hdSheet(spc,false,e?.tint,undefined,e?.g)};fxs.show(o,t,quick,t>6?MONDES[e.m].oeuf[1]:0);zoomT=Math.min(zoomT,1);if(game)fxs.hide(true);}
 // le petit poisson du sachet, dans tout son détail : sa plaque, sa taille à l'écran, et ce qui l'anime
-function petit(f){while(!egg.hd.done)egg.hd.next(true);const tex=ptex(egg.hd.canvas);texs.delete(egg.hd.canvas);const K=SPECIES[f.sp],W0=K.w||W,mat=fishMat(sheet(...vu(f))),m=new THREE.Mesh(quad(f.sp),mat),eyes=egg.hd.eyes,u=mat.uniforms;u.hdMap.value=tex;u.hd.value=1;u.self.value=1;m.renderOrder=22;m.frustumCulled=false;
+function petit(f){while(!egg.hd.done)egg.hd.next(true);const tex=ptex(egg.hd.canvas);texs.delete(egg.hd.canvas);const K=SPECIES[f.sp],W0=K.w||W,mat=fishMat(sheet(...vu(f))),m=new THREE.Mesh(quad(f.sp),mat),eyes=egg.hd.eyes,u=mat.uniforms;u.hdMap.value=tex;u.hs.value=egg.hd.canvas.width/COLS/u.gs.value.x;u.hd.value=1;u.self.value=1;m.renderOrder=22;m.frustumCulled=false;
   return{m,tex,big:Math.min(2.5,1.75/(Math.max(W0,(K.h||H)*1.05)*PX*.7)),tick(dt,t,dive){const c=dive?0:Math.floor(t*7)%COLS,r=dive?2:t%2.7<.13?1:0;u.fr.value.set(c,ROWS-1-r);const e=eyes[r*COLS+c]||[];u.er.value.set(e.length?e[0][2]:0,.78);if(e.length){const b=e[1]||e[0];u.ey.value.set(e[0][0],e[0][1],b[0],b[1]);}u.gz.value.set(Math.sin(t*2)*.25,.05);u.flash.value*=Math.exp(-dt*3);}};}
 function tapEgg(){const p=S.pending;if(!p||!egg){fxs.skip();return;}p.k++;snd.knock();buzz(15);fxs.poke(p.k);
   if(p.k<4){egg.o.material.map=ptex(icon('egg',egg.t*4+p.k));say(p.k<3?'Encore !':'Le sachet va craquer…',2);save();return;}

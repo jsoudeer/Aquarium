@@ -3,6 +3,7 @@
 import {especes} from './especes.js';
 import {natifs} from './natifs.js';
 import {formes,VOIES,DEJA} from './formes.js';
+import {SPRITES} from './sprites.js';
 export const W=36,H=34,COLS=4,ROWS=3; // 4 temps de nage ; rangées : normal, yeux fermés, bouche ouverte
 
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
@@ -39,18 +40,18 @@ const tone=(r,t)=>t<-.72?r.h:t<-.4?mix(r.h,r.l,(t+.72)/.32):t<.02?mix(r.l,r.m,(t
 const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16-.47);
 // étiquettes : 1 corps, 2 nageoire, 3 détail, 4 œil, 5 joue et bouche, 6 accessoire
 class Hd extends Px{
-  constructor(w,h){super(w*HS,h*HS);this.gw=w;this.gh=h;this.m=new Uint8Array(this.w*this.h);this.z=new Uint8Array(this.w*this.h);this.n=1;this.e=1/HS;this.hd=true;this.look=[];}
+  constructor(w,h,hs=HS){super(w*hs,h*hs);this.hs=hs;this.gw=w;this.gh=h;this.m=new Uint8Array(this.w*this.h);this.z=new Uint8Array(this.w*this.h);this.n=1;this.e=1/hs;this.hd=true;this.look=[];}
   q(v){return v;}
-  make(){const p=new Hd(this.gw,this.gh);p.ox=this.ox;p.oy=this.oy;return p;}
+  make(){const p=new Hd(this.gw,this.gh,this.hs);p.ox=this.ox;p.oy=this.oy;return p;}
   put(i,c,t,z){this.a[i]=c;this.m[i]=c<0?0:t;if(c<0)this.z[i]=0;else if(z)this.z[i]=z;}
-  set(x,y,c,t=3){const X=Math.round((x+this.ox)*HS),Y=Math.round((y+this.oy)*HS);for(let j=0;j<HS;j++)for(let i=0;i<HS;i++){const a=X+i,b=Y+j;if(a>=0&&b>=0&&a<this.w&&b<this.h)this.put(b*this.w+a,c,t,t<3?1:0);}}
-  get(x,y){const X=Math.round(x)+this.ox,Y=Math.round(y)+this.oy;return X<0||Y<0||X>=this.gw||Y>=this.gh?-1:this.a[(Y*HS+2)*this.w+X*HS+2];}
+  set(x,y,c,t=3){const{hs}=this,X=Math.round((x+this.ox)*hs),Y=Math.round((y+this.oy)*hs),I=Math.round((x+this.ox+1)*hs)-X,J=Math.round((y+this.oy+1)*hs)-Y;for(let j=0;j<J;j++)for(let i=0;i<I;i++){const a=X+i,b=Y+j;if(a>=0&&b>=0&&a<this.w&&b<this.h)this.put(b*this.w+a,c,t,t<3?1:0);}}
+  get(x,y){const X=Math.round(x)+this.ox,Y=Math.round(y)+this.oy;return X<0||Y<0||X>=this.gw||Y>=this.gh?-1:this.a[Math.floor((Y+.5)*this.hs)*this.w+Math.floor((X+.5)*this.hs)];}
   ell(cx,cy,rx,ry,f,t){const big=rx*ry>9,z=t?0:big?++this.n:0,F=typeof f==='function';t??=big?1:3;
-    const{ox,oy}=this,x0=Math.max(0,Math.floor((cx+ox-rx)*HS)),x1=Math.min(this.w-1,Math.ceil((cx+ox+rx+1)*HS)),y0=Math.max(0,Math.floor((cy+oy-ry)*HS)),y1=Math.min(this.h-1,Math.ceil((cy+oy+ry+1)*HS));
-    for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const gx=(i+.5)/HS-.5-ox,gy=(j+.5)/HS-.5-oy,u=(gx-cx)/rx,v=(gy-cy)/ry;if(u*u+v*v>1)continue;const c=F?f(u,v,Math.round(gx),Math.round(gy),i,j):f;if(c!==-1)this.put(j*this.w+i,c,t,z);}}
+    const{ox,oy}=this,x0=Math.max(0,Math.floor((cx+ox-rx)*this.hs)),x1=Math.min(this.w-1,Math.ceil((cx+ox+rx+1)*this.hs)),y0=Math.max(0,Math.floor((cy+oy-ry)*this.hs)),y1=Math.min(this.h-1,Math.ceil((cy+oy+ry+1)*this.hs));
+    for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const gx=(i+.5)/this.hs-.5-ox,gy=(j+.5)/this.hs-.5-oy,u=(gx-cx)/rx,v=(gy-cy)/ry;if(u*u+v*v>1)continue;const c=F?f(u,v,Math.round(gx),Math.round(gy),i,j):f;if(c!==-1)this.put(j*this.w+i,c,t,z);}}
   poly(p,f){const{ox,oy}=this,F=typeof f==='function',xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),X0=Math.min(...xs),X1=Math.max(...xs),Y0=Math.min(...ys),Y1=Math.max(...ys),z=(X1-X0)*(Y1-Y0)>14?++this.n:0;
-    for(let j=Math.max(0,Math.floor((Y0+oy)*HS));j<=Math.min(this.h-1,Math.ceil((Y1+oy+1)*HS));j++)for(let i=Math.max(0,Math.floor((X0+ox)*HS));i<=Math.min(this.w-1,Math.ceil((X1+ox+1)*HS));i++){const x=(i+.5)/HS-.5-ox,y=(j+.5)/HS-.5-oy;let n=false;for(let a=0,b=p.length-1;a<p.length;b=a++){const[ax,ay]=p[a],[bx,by]=p[b];if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)n=!n;}if(n){const c=F?f(Math.round(x),Math.round(y)):f;if(c>=0)this.put(j*this.w+i,c,2,z);}}}
-  line(x0,y0,x1,y1,c){const n=Math.max(Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*HS),1);for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(c===-1)this.set(x,y,c);else this.ell(x,y,.5,.5,c,2);}}
+    for(let j=Math.max(0,Math.floor((Y0+oy)*this.hs));j<=Math.min(this.h-1,Math.ceil((Y1+oy+1)*this.hs));j++)for(let i=Math.max(0,Math.floor((X0+ox)*this.hs));i<=Math.min(this.w-1,Math.ceil((X1+ox+1)*this.hs));i++){const x=(i+.5)/this.hs-.5-ox,y=(j+.5)/this.hs-.5-oy;let n=false;for(let a=0,b=p.length-1;a<p.length;b=a++){const[ax,ay]=p[a],[bx,by]=p[b];if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)n=!n;}if(n){const c=F?f(Math.round(x),Math.round(y)):f;if(c>=0)this.put(j*this.w+i,c,2,z);}}}
+  line(x0,y0,x1,y1,c){const n=Math.max(Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*this.hs),1);for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(c===-1)this.set(x,y,c);else this.ell(x,y,.5,.5,c,2);}}
   // l'iris est peint ici, la pupille par la carte graphique pour pouvoir suivre le doigt
   eyeHd(cx,cy,ry,st){const e=this.baby?.78:1;ry*=e;
     if(st===1){for(let i=-1.9;i<=1.9;i+=.2)this.ell(cx+i*e,cy+(1-i*i*.24)*e,.34,.34,INK,4);return;}
@@ -356,7 +357,7 @@ export const MOTIFS={raye:['Rayé',22],pois:['À pois',22],degrade:['Dégradé',
 const PEAU={18:[0xfffaf0,0xf7e7d2,0xf7e7d2,0xe3cdb4],23:[0xfffaf0,0xffeed2,0xffeed2,0xddc4c0]};
 const IRIS=[0xffb3d9,0xffe3a8,0xb8ffd9,0xa8e0ff,0xd5b8ff];
 function motif(p,r,b,mo,m2,sp){
-  const hd=!!p.hd,k=hd?HS:1,{w,h,a}=p,R=ramp(m2),K=[r.h,r.l,r.m,r.d],Q=[R.h,R.l,R.m,R.d],B=PEAU[sp],memo=new Map();
+  const hd=!!p.hd,k=hd?(p.hs):1,{w,h,a}=p,R=ramp(m2),K=[r.h,r.l,r.m,r.d],Q=[R.h,R.l,R.m,R.d],B=PEAU[sp],memo=new Map();
   // position d'une couleur sur la rampe du corps, -1 si elle n'en fait pas partie
   const rgb=c=>[c>>16&255,c>>8&255,c&255],pos=(c,L)=>{let m=hd?15:1,t=-1;const[x,y,z]=rgb(c);for(let i=0;i<3;i++){const[A,D,E]=rgb(L[i]),[F,G,I]=rgb(L[i+1]),u=F-A,v=G-D,o=I-E,n=u*u+v*v+o*o||1,q=Math.max(0,Math.min(1,((x-A)*u+(y-D)*v+(z-E)*o)/n)),d=Math.hypot(x-A-u*q,y-D-v*q,z-E-o*q);if(d<m){m=d;t=i+q;}}return t;},
     niv=c=>{let t=memo.get(c);if(t===undefined){t=pos(c,K);if(t<0&&B)t=pos(c,B);memo.set(c,t);}return t;};
@@ -365,7 +366,7 @@ function motif(p,r,b,mo,m2,sp){
   const ici={raye:(x,y)=>((x+Math.sin(y*.55)*1.1)%6+6)%6<2.3,pois:(x,y)=>{const j=Math.floor(y/4.4),u=((x+(j&1)*2.7)%5.4+5.4)%5.4-2.7,v=(y%4.4)-2.2;return u*u+v*v<2.6;},
     degrade:(x,y,i,j)=>(y*k-y0)/(y1-y0+1)+BAY[(j&3)*4+(i&3)]*.5<.42,masque:(x,y)=>e.some(([u,v])=>Math.hypot(x-u,(y-v)*1.15)<5.6),marbre:(x,y)=>Math.sin(x*.62+Math.sin(y*.5)*2.1)+Math.sin(y*.72-x*.21)>.62,
     etoile:(x,y)=>{const u=((x%8)+8)%8-4,v=(((y+(Math.floor(x/8)&1)*4)%8)+8)%8-4;return Math.abs(u)*Math.abs(v)<.55&&Math.abs(u)+Math.abs(v)<2.3;}}[mo],te=typeof mo==='function'?mo:TENUES[mo]?.[1];
-  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=j*w+i,c=a[o];if(c<0||hd&&p.m[o]>3)continue;const t=niv(c);if(t<0)continue;const x=hd?(i+.5)/HS-.5:i,y=hd?(j+.5)/HS-.5:j;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=j*w+i,c=a[o];if(c<0||hd&&p.m[o]>3)continue;const t=niv(c);if(t<0)continue;const x=hd?(i+.5)/(p.hs)-.5:i,y=hd?(j+.5)/(p.hs)-.5:j;
     if(te){const c2=te(x,y,c,(y*k-y0)/(y1-y0+1));if(c2>=0)a[o]=ombre(c2,t);continue;}
     if(mo==='nacre'){a[o]=mix(c,IRIS[(((x+y*1.4+Math.sin(y*.6)*2)/3.2|0)%5+5)%5],.55);continue;}
     if(ici?.(x,y,i,j))a[o]=mil(t);}}
@@ -387,8 +388,22 @@ export const TEINTES=Object.fromEntries(Object.keys(TENUES).map(k=>[k,TENUES[k][
 const ombre=(c,t)=>t<.5?mix(c,0xfffbe0,.38):t<1.3?mix(c,0xfffbe0,.14):t<2.3?c:mix(c,0x2a1650,.3);
 // gènes d'un poisson, en une chaîne : motif:couleur du motif:couleur des nageoires:tenue portée
 export const genes=g=>{const[m,a,b,te]=(g||'').split(':');return{m,m2:a?parseInt(a,16):0xffffff,t2:b?parseInt(b,16):undefined,te:te||''};};
+// ---- dessins importés : une carte de rôles, que le code colore, anime et habille comme les autres
+const ROLES='abcdefghijklmnopqrstuvwx0123',demi=r=>[r.h,mix(r.h,r.l,.5),r.l,mix(r.l,r.m,.5),r.m,mix(r.m,r.d,.5),r.d,r.x];
+function poser(p,{q,st,r,b,f}){const D=p.spr,[X0,Y0]=D.pos,[ex,ey,ew,eh]=D.oeil,[bx,by]=D.bouche,C=[...demi(r),...demi(ramp(b)),...demi(f),INK,0xffffff,0xff8fa8,0x6f7bff],s=[0,1,0,-1][q],
+  met=(x,y,c,t)=>p.put((y+Y0)*p.w+x+X0,c,t,0),
+  // la queue ondule : plus on s'éloigne du corps, plus la colonne monte ou descend, toujours d'un nombre entier de pixels
+  vague=x=>x<D.queue?Math.round(Math.sin(q*Math.PI/2-(D.queue-x)*.05)*3.4*((D.queue-x)/D.queue)**1.3):0;
+  // 1 : peau qui prend les motifs ; 9 : nageoires, œil et bouche, qui les refusent
+  const couche=(L,dy)=>{for(let y=0;y<D.h;y++)for(let x=0;x<D.w;x++){const k=ROLES.indexOf(L[y][x]);if(k>=0)met(x,y+dy(x),C[k],D.nag[y][x]==='1'||k>23?9:1);}};
+  couche(D.corps,vague);
+  if(st===1){for(let y=ey;y<ey+eh;y++)for(let x=ex;x<ex+ew;x++)if('01h3'.includes(D.corps[y][x]))met(x,y,C[3],1);for(let i=0;i<ew;i++)for(let e=0;e<2;e++)met(ex+i,ey+Math.round(eh*.5+Math.sin((i+.5)/ew*Math.PI)*2)+e-1,INK,9);}
+  if(st===2)for(let y=0;y<5;y++)for(let x=-4;x<2;x++)if((y>0&&y<4)||(x>-4&&x<1))met(bx+x,by+y,y>2?0xff6a88:0x5a1030,9);
+  couche(D.pec,()=>s);
+  p.eyes=[[Math.round((ex+X0)/p.hs),Math.round((ey+Y0)/p.hs)]];}
+const finesse=(sp,adult)=>adult&&SPRITES[sp]?SPRITES[sp].d:HS;
 function peint(p,sp,adult,tint,g,s){const G=genes(g),[m,b,f]=SPECIES[sp].c,dore=G.m==='dore',r=ramp(dore?0xffbf1f:G.m==='nacre'?mix(tint??m,0xffffff,.62):tint??m);
-  DRAW[sp](p,{...s,k:adult?1:.66,ad:adult,r,b:dore?0xfff4c4:b,f:ramp(G.te?TENUES[G.te][0]:dore?0xffe27a:G.t2??f)});if(G.te)motif(p,r,b,G.te,0,sp%EVO);else if(G.m&&!dore)motif(p,r,b,G.m,G.m2,sp%EVO);return r;}
+  (p.spr?poser:DRAW[sp])(p,{...s,k:adult?1:.66,ad:adult,r,b:dore?0xfff4c4:b,f:ramp(G.te?TENUES[G.te][0]:dore?0xffe27a:G.t2??f)});if(G.te)motif(p,r,b,G.te,0,sp%EVO);else if(G.m&&!dore)motif(p,r,b,G.m,G.m2,sp%EVO);return r;}
 // garde-robe : chaque accessoire se pose sur la tête ou les yeux, repérés à chaque image
 const OR2=ramp(0xffc22e),RED=ramp(0xe0263c),GOLD=ramp(0xffc22e),NAVY=ramp(0x2f3a6b);
 export const ACCS=[
@@ -435,15 +450,16 @@ for(const f of FO.liste){const B=SPECIES[f.i];SPECIES[f.id]={...B,n:f.n,t:f.t,c:
 const VDE=TOUTES.map(i=>[...VOIES].flatMap((v,k)=>[DEJA[i]===v&&{v,sp:EVO+i},FO.par.has(200+100*k+i)&&{v,sp:200+100*k+i}].filter(Boolean)));
 export const voiesDe=sp=>VDE[base(sp)],voieDe=sp=>sp<EVO?'':voiesDe(sp).find(x=>x.sp===sp)?.v||'',NF=FO.liste.length+NB;
 // feuille détaillée, peinte une image à la fois pour ne jamais bloquer l'animation : appeler next() jusqu'à ce que done soit vrai
-export function hdFrame(sp,adult,tint,hat,g,i){if(FO.par.has(sp))return FO.peindre(sp,tint,hat,g,i,true);const w=(SPECIES[sp].w||W)*HS,h=(SPECIES[sp].h||H)*HS,f=SPECIES[sp].c[2],st=i/COLS|0,q=i%COLS,p=new Hd(w/HS,h/HS);p.baby=!adult;let a,k=null;
-  fine=true;iris=ramp(mix(f,0x3aa0ff,.25));try{const r=peint(p,sp,adult,tint,g,{s:[0,1,0,-1][q],q,st});k=hat&&wear(p,hat);a=finish(p,r.x,SKIN[sp%EVO]);if(k)k=finish(k,0x241426,'',true);}finally{fine=false;}
+const aplat=p=>{const o=new Uint8ClampedArray(p.w*p.h*4);p.a.forEach((c,i)=>{if(c>=0){o[i*4]=c>>16&255;o[i*4+1]=c>>8&255;o[i*4+2]=c&255;o[i*4+3]=255;}});return o;}; // ni flou ni dégradé
+export function hdFrame(sp,adult,tint,hat,g,i){if(FO.par.has(sp))return FO.peindre(sp,tint,hat,g,i,true);const z=finesse(sp,adult),w=(SPECIES[sp].w||W)*z,h=(SPECIES[sp].h||H)*z,f=SPECIES[sp].c[2],st=i/COLS|0,q=i%COLS,p=new Hd(w/z,h/z,z);p.baby=!adult;p.spr=z!==HS&&SPRITES[sp];let a,k=null;
+  fine=true;iris=ramp(mix(f,0x3aa0ff,.25));try{const r=peint(p,sp,adult,tint,g,{s:[0,1,0,-1][q],q,st});k=hat&&wear(p,hat);a=p.spr?aplat(p):finish(p,r.x,SKIN[sp%EVO]);if(k){if(p.spr)k.outline(0x241426);k=p.spr?aplat(k):finish(k,0x241426,'',true);}}finally{fine=false;}
   if(k)for(let j=0;j<a.length;j+=4)if(k[j+3]){a[j]=k[j];a[j+1]=k[j+1];a[j+2]=k[j+2];a[j+3]=255;}
   return{a,w,h,look:hat==='lunettes'?[]:p.look};}
 // l'atelier peint les images à part, sans jamais retenir l'animation ; s'il est indisponible, on les peint ici, une par une
 let shop=null,jobs=new Map(),jobN=0;
 function atelier(){if(shop!==null)return shop;try{if(self.__manual)throw 0;shop=new Worker(new URL('./atelier.js',import.meta.url),{type:'module'});shop.onmessage=e=>jobs.get(e.data.id)?.(e.data);shop.onerror=()=>{shop=false;for(const f of jobs.values())f(null);};}catch{shop=false;}return shop;}
 export function hdSheet(sp,adult,tint,hat,gx){
-  const w=(SPECIES[sp].w||W)*HS,h=(SPECIES[sp].h||H)*HS,c=document.createElement('canvas');c.width=w*COLS;c.height=h*ROWS;const g=c.getContext('2d'),eyes=[],N=COLS*ROWS,id=++jobN,args=[sp,adult,tint,hat,gx];let left=N,away=false;
+  const z=finesse(sp,adult),w=(SPECIES[sp].w||W)*z,h=(SPECIES[sp].h||H)*z,c=document.createElement('canvas');c.width=w*COLS;c.height=h*ROWS;const g=c.getContext('2d'),eyes=[],N=COLS*ROWS,id=++jobN,args=[sp,adult,tint,hat,gx];let left=N,away=false;
   const lay=(i,a,look)=>{if(eyes[i])return;g.putImageData(new ImageData(a,w,h),(i%COLS)*w,(i/COLS|0)*h);eyes[i]=look;if(!--left){o.done=true;jobs.delete(id);}};
   const o={canvas:c,eyes,done:false,next(now){if(o.done)return true;if(!now&&!away&&atelier()){away=true;jobs.set(id,m=>{if(m)lay(m.i,new Uint8ClampedArray(m.px),m.look);else away=false;});shop.postMessage({id,args,N});}
     if(away&&!now)return false;let i=0;while(eyes[i])i++;const r=hdFrame(...args,i);lay(i,r.a,r.look);return o.done;}};return o;}
