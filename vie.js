@@ -303,7 +303,7 @@ export function makeVie(G){
   o.promesse=()=>{const s=S();if(s.pending||fxs.state)return null;for(const f of s.fish){const z=DOUBLES[base(f.sp)];if((f.et||0)>=3&&z!==undefined&&!s.owned.includes(z)&&(SPECIES[z].lv||1)<=s.size)return{f,z};}return null;};
   o.jumeaux=f=>S().fish.filter(x=>x!==f&&base(x.sp)===base(f.sp));
   o.fusionner=(f,d)=>{const s=S();f.et=Math.min(5,(f.et||0)+1+(d.et||0));if(f.sp>=EVO!==d.sp>=EVO)(f.sp<EVO?f:d).ep=0;if(d.sp>=EVO&&f.sp<EVO){f.sp=d.sp;f.adult=true;f.love=100;f.pr=d.pr;}if(!f.adult&&d.adult){f.adult=true;f.love=100;}f.ep=Math.max(f.ep||0,d.ep||0);f.dc=Math.max(f.dc||0,d.dc||0);if(!genes(f.g).m&&genes(d.g).m)f.g=d.g;f.h=f.v=f.c=f.j=100;s.fish=s.fish.filter(x=>x!==d);finir(s,cle(d));if(s.rap?.includes(d.id))s.rap=null;G.redress(f);G.sync();const l=live.get(f.id);if(l){G.costume(l,f.sp);pop('star',l.pos,7,.2);l.mat.uniforms.flash.value=2.4;l.joy=2;}snd.win();o.xp(15);G.save();};
-  o.confier=f=>{const s=S(),n=15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);s.fish=s.fish.filter(x=>x!==f);finir(s,cle(f));if(s.rap?.includes(f.id))s.rap=null;G.gain(n);G.sync();G.save();return n;};o.prix=f=>15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);
+  o.confier=f=>{const s=S(),n=15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);s.fish=s.fish.filter(x=>x!==f);(s.oc??={})[base(f.sp)]=now();finir(s,cle(f));if(s.rap?.includes(f.id))s.rap=null;G.gain(n);G.sync();G.save();return n;};o.prix=f=>15+15*(f.adult|0)+45*(f.sp>=EVO)+20*!!genes(f.g).m+10*(f.et||0);
 
   /* ---- compagnons et flâneurs : ceux qui n'ont pas fini de grandir ou d'évoluer passent d'abord ---- */
   const nbComp=()=>COMPAGNONS[Math.min(3,D.n)];o.compagnon=f=>!!f.ac;

@@ -32,12 +32,15 @@ export function fusion(x,y){x=structuredClone(x);y=structuredClone(y);for(const 
   for(const k of['owned','acc','mo'])o[k]=union(a[k],b[k]);
   for(const k of['best','ins'])if(a[k]||b[k])o[k]=meilleur(a[k],b[k]);
   for(const k of['mot','ten','tro'])if(a[k]||b[k])o[k]=meilleur(a[k],b[k],ou);
-  for(const k of['obj','dor','duos','tips','su','reg','vuj'])if(a[k]||b[k])o[k]=meilleur(a[k],b[k],(p,q)=>p===true||q===true?true:mx(p,q)||p||q);
+  for(const k of['obj','dor','oc','duos','tips','su','reg','vuj'])if(a[k]||b[k])o[k]=meilleur(a[k],b[k],(p,q)=>p===true||q===true?true:mx(p,q)||p||q);
   {const t=totaux(livre);for(const k of['treats','bon','sv'])if(a[k]||b[k])o[k]={};for(const k in t){const n=Math.max(0,t[k]),[p,q]=k.split('.');if(q)(o[p]??={})[q]=n;else o[p]=n;}o.egg??=0;o.coins??=0;}
   // les poissons : le même animal des deux côtés garde ses progrès, un nouveau venu reçoit un numéro libre
   const L=a.fish.map(f=>({...f})),vus=new Map(L.map(f=>[cle(f),f])),pris=new Set(L.map(f=>f.id)),num=new Map();let next=mx(a.next,b.next);const neuf=()=>{while(pris.has(next))next++;return next++;};
   for(const f of b.fish){const m=vus.get(cle(f));if(m){Object.assign(m,poisson(m,f));num.set(f.id,m.id);continue;}const n={...f};if(pris.has(n.id))n.id=neuf();n.shown=false;pris.add(n.id);num.set(f.id,n.id);vus.set(cle(n),n);L.push(n);}
-  {const R=L.filter(f=>!fini.has(cle(f)));if(R.length>=2)L.splice(0,L.length,...R);}
+  {const R=L.filter(f=>!fini.has(cle(f)));
+    // deux jumeaux réunis à l'envers sur chaque appareil : chacun a effacé celui de l'autre. L'espèce nageait des deux côtés, elle reste, sous un numéro neuf
+    const la=l=>new Set(l.map(f=>base(f.sp))),r=la(R),q=la(b.fish);for(const i of la(a.fish))if(q.has(i)&&!r.has(i)){const J=L.filter(f=>base(f.sp)===i).sort((x,y)=>cle(x)<cle(y)?-1:1),f=J.slice(1).reduce(poisson,J[0]);R.push({...f,shown:J.some(x=>x.shown),u:cle(J[0])+'*'});}
+    if(R.length>=2)L.splice(0,L.length,...R);}
   o.fish=L;o.next=Math.max(next,...L.map(f=>f.id+1));
   // l'amitié suit les nouveaux numéros
   const lb={};for(const k in b.liens||{}){const[p,q]=k.split('-').map(i=>num.get(+i));if(p&&q)lb[p<q?p+'-'+q:q+'-'+p]=b.liens[k];}o.liens=meilleur(a.liens,lb);
